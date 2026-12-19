@@ -1,0 +1,42 @@
+{
+  "name": "owner",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/owner/src",
+  "projectType": "application",
+  "tags": [
+    "type:app",
+    "scope:app"
+  ],
+  "targets": {
+    "dev": {
+      "command": "vite --port 5174",
+      "options": {
+        "cwd": "apps/owner"
+      }
+    },
+    "build": {
+      "command": "vite build",
+      "options": {
+        "cwd": "apps/owner"
+      }
+    },
+    "typecheck": {
+      "command": "tsc -p apps/owner/tsconfig.json --noEmit"
+    },
+    "lint": {
+      "command": "eslint apps/owner/src"
+    },
+    "test": {
+      "command": "vitest run",
+      "options": {
+        "cwd": "apps/owner"
+      }
+    },
+    "e2e": {
+      "command": "playwright test",
+      "options": {
+        "cwd": "apps/owner"
+      }
+    }
+  }
+}

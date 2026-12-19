@@ -1,0 +1,166 @@
+import { useLocation, useNavigate } from 'react-router-dom'
+import type { ReactNode } from 'react'
+import { cn, ROUTES } from '@servd/core'
+import { useAuth } from '@servd/api'
+import { NavItem, Spacer } from '@servd/ui'
+import {
+  Home,
+  ClipboardList,
+  Utensils,
+  QrCode,
+  Wallet,
+  BarChart2,
+  Settings,
+  HelpCircle,
+  Sparkles,
+} from '@icons'
+import { RestaurantSwitcher } from './restaurant-switcher'
+import { useOrdersCount } from './api/use-orders-count'
+
+interface NavEntry {
+  label: string
+  icon: ReactNode
+  path: string
+  /** Exact-match active (default is prefix match on the path). */
+  end?: boolean
+  /** Expandable children shown indented under this item (Reports). */
+  children?: ReadonlyArray<{ label: string; path: string }>
+}
+
+const NAV: NavEntry[] = [
+  { label: 'Home', icon: <Home size={16} />, path: ROUTES.OWNER.DASHBOARD.absPath },
+  { label: 'Orders', icon: <ClipboardList size={16} />, path: ROUTES.OWNER.ORDERS.absPath },
+  { label: 'Menus', icon: <Utensils size={16} />, path: ROUTES.OWNER.MENU.absPath, end: true },
+  { label: 'Tables & QR', icon: <QrCode size={16} />, path: ROUTES.OWNER.TABLES.absPath },
+  { label: 'Finance', icon: <Wallet size={16} />, path: ROUTES.OWNER.PAYOUTS.absPath },
+  {
+    label: 'Reports',
+    icon: <BarChart2 size={16} />,
+    path: ROUTES.OWNER.REPORTS.absPath,
+    children: [
+      { label: 'Report summary', path: ROUTES.OWNER.REPORTS.absPath },
+      { label: 'Sales report', path: ROUTES.OWNER.REPORTS_SALES.absPath },
+      { label: 'Sales by order', path: ROUTES.OWNER.REPORTS_ORDERS.absPath },
+      { label: 'Sales by payment method', path: ROUTES.OWNER.REPORTS_PAYMENTS.absPath },
+      { label: 'Waiter calls', path: ROUTES.OWNER.REPORTS_WAITER_CALLS.absPath },
+    ],
+  },
+  { label: 'Settings', icon: <Settings size={16} />, path: ROUTES.OWNER.SETTINGS.absPath },
+]
+
+function isActive(pathname: string, entry: NavEntry): boolean {
+  return entry.end ? pathname === entry.path : pathname.startsWith(entry.path)
+}
+
+/** The indented children revealed under an expandable nav item (Reports). Matches the old
+ * `ReportsSubnav` (Figma 4001:27934): a left-hairline rail with 14px rows, active row is the neutral
+ * nav-active pill with semibold text. */
+function NavSubnav({
+  items,
+  pathname,
+  onNavigate,
+}: {
+  items: ReadonlyArray<{ label: string; path: string }>
+  pathname: string
+  onNavigate: (path: string) => void
+}) {
+  return (
+    <div className="flex flex-col pb-[4px] pl-[21px]">
+      <div className="flex flex-col gap-[2px] border-l border-border pl-[10px]">
+        {items.map((item) => {
+          const active = pathname === item.path
+          return (
+            <a
+              key={`${item.label}-${item.path}`}
+              href={item.path}
+              aria-current={active ? 'page' : undefined}
+              onClick={(e) => {
+                e.preventDefault()
+                onNavigate(item.path)
+              }}
+              className={cn(
+                'rounded-[6px] py-[7px] pl-[10px] pr-[8px] text-[14px] leading-[20px] tracking-[-0.004em] whitespace-nowrap transition-colors',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus',
+                active
+                  ? 'bg-nav-item-active font-semibold text-text'
+                  : 'font-medium text-text-muted hover:bg-action-ghost-hover hover:text-text',
+              )}
+            >
+              {item.label}
+            </a>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * The owner sidebar nav content: the restaurant switcher, the primary nav items (Orders carries a live
+ * incoming-count badge; Reports expands an indented sub-nav of its 5 report views; Reports also shows a
+ * "New" badge), and a Help item pushed to the bottom with a growing `Spacer`. Supplied into
+ * `AppShell`'s `primaryNav` slot. Ported from the old `owner-shell.tsx` + `owner-nav.tsx`, styled to
+ * Figma `Servd / Side nav` (168:7069).
+ */
+export function ShellNav({ onNavigate }: { onNavigate?: () => void }) {
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const { user } = useAuth()
+  const ordersCount = useOrdersCount(user?.homeBranchId)
+
+  function go(path: string) {
+    navigate(path)
+    onNavigate?.()
+  }
+
+  return (
+    <>
+      <RestaurantSwitcher />
+      <div className="h-[12px] shrink-0" />
+      <nav aria-label="Main" className="flex flex-col gap-[2px]">
+        {NAV.map((entry) => {
+          const active = isActive(pathname, entry)
+          const badge =
+            entry.label === 'Orders' && ordersCount > 0
+              ? ordersCount
+              : entry.label === 'Reports'
+                ? (
+                    <span className="flex shrink-0 items-center gap-[4px] rounded-pill bg-badge-bg px-[8px] py-[2px] text-[11px] font-semibold leading-[14px] tracking-[-0.04em] text-brand">
+                      <Sparkles size={12} />
+                      New
+                    </span>
+                  )
+                : undefined
+          return (
+            <div key={entry.path} className="flex flex-col">
+              <NavItem
+                as="a"
+                href={entry.path}
+                icon={entry.icon}
+                label={entry.label}
+                state={active ? 'active' : 'default'}
+                badge={badge}
+                onClick={(e) => {
+                  e.preventDefault()
+                  go(entry.path)
+                }}
+              />
+              {entry.children && active ? (
+                <NavSubnav items={entry.children} pathname={pathname} onNavigate={go} />
+              ) : null}
+            </div>
+          )
+        })}
+      </nav>
+      <Spacer grow />
+      <NavItem
+        as="a"
+        href="https://help.servd.app"
+        icon={<HelpCircle size={16} />}
+        label="Help centre"
+        badge={3}
+        onClick={(e) => e.preventDefault()}
+      />
+    </>
+  )
+}

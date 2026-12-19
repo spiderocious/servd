@@ -1,0 +1,30 @@
+{
+  "name": "guest",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/guest/src",
+  "projectType": "application",
+  "tags": [
+    "type:app",
+    "scope:app"
+  ],
+  "targets": {
+    "dev": {
+      "command": "vite --port 5173",
+      "options": {
+        "cwd": "apps/guest"
+      }
+    },
+    "build": {
+      "command": "vite build",
+      "options": {
+        "cwd": "apps/guest"
+      }
+    },
+    "typecheck": {
+      "command": "tsc -p apps/guest/tsconfig.json --noEmit"
+    },
+    "lint": {
+      "command": "eslint apps/guest/src"
+    }
+  }
+}

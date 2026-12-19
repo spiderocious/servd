@@ -1,0 +1,167 @@
+/*
+ * @servd/ui — the canonical Tailwind v4 theme entry.
+ *
+ * Every app imports THIS file (not tokens.css directly). It:
+ *   1. pulls in the raw design tokens (tokens.css, light + dark themes),
+ *   2. loads Tailwind,
+ *   3. maps EVERY token into @theme so components can use shorthand utilities
+ *      (`bg-brand`, `text-text-muted`, `rounded-pill`) and never the verbose
+ *      `bg-[var(--color-...)]` arbitrary form.
+ *
+ * This is the foundation's fix for the old frontend's 422 "could be shorthand" hints:
+ * there, the @theme map was INCOMPLETE (e.g. no mapping for action-secondary-hover,
+ * action-ghost-hover, brand-hover), which forced screens into arbitrary values. Here the
+ * map is a complete superset, so there is always a shorthand and the lint rule's
+ * "no raw Tailwind" is actually achievable.
+ *
+ * Fonts are imported by each app's own index.html/entry (not here) to avoid a network
+ * @import in the shared layer.
+ */
+
+@import './tokens.css';
+@import 'tailwindcss';
+
+/*
+ * Monorepo content scanning: Tailwind v4 auto-detects sources relative to the CSS file and the
+ * app root, which does NOT reach the @servd/ui package source from inside an app. We must point
+ * it at the ui package explicitly so utilities used in components (bg-brand, rounded-pill, …) are
+ * generated. `@source` is relative to THIS file (packages/ui/src/tokens/theme.css).
+ */
+@source '../**/*.{ts,tsx}';
+
+@theme {
+  /* ── Brand ── */
+  --color-brand: var(--color-brand-primary);
+  --color-brand-hover: var(--color-brand-primary-hover);
+  --color-brand-muted: var(--color-brand-primary-muted);
+
+  /* ── Page & panel ── */
+  --color-page: var(--color-page-bg);
+  --color-panel: var(--color-panel-bg);
+
+  /* ── Text ── */
+  --color-text: var(--color-text-primary);
+  --color-text-secondary: var(--color-text-secondary);
+  --color-text-muted: var(--color-text-muted);
+  --color-text-disabled: var(--color-text-disabled);
+  --color-text-on-dark: var(--color-text-on-dark);
+  --color-text-danger: var(--color-text-danger);
+  --color-text-link: var(--color-text-link);
+
+  /* ── Border ── */
+  --color-border: var(--color-border-subtle);
+  --color-border-strong: var(--color-border-strong);
+  --color-border-focus: var(--color-border-focus);
+
+  /* ── Status: positive / warning / negative / info ── */
+  --color-positive: var(--color-positive-fg);
+  --color-positive-bg: var(--color-positive-bg);
+  --color-positive-border: var(--color-positive-border);
+  --color-positive-solid: var(--color-positive-solid);
+  --color-warning: var(--color-warning-fg);
+  --color-warning-bg: var(--color-warning-bg);
+  --color-warning-border: var(--color-warning-border);
+  --color-warning-solid: var(--color-warning-solid);
+  --color-negative: var(--color-negative-fg);
+  --color-negative-bg: var(--color-negative-bg);
+  --color-negative-border: var(--color-negative-border);
+  --color-negative-solid: var(--color-negative-solid);
+  --color-info: var(--color-info-fg);
+  --color-info-bg: var(--color-info-bg);
+  --color-info-border: var(--color-info-border);
+  --color-info-solid: var(--color-info-solid);
+
+  /* ── Interactive (the ones the old frontend @theme MISSED — now mapped) ── */
+  --color-action-primary: var(--color-action-primary);
+  --color-action-primary-hover: var(--color-action-primary-hover);
+  --color-action-secondary-bg: var(--color-action-secondary-bg);
+  --color-action-secondary-border: var(--color-action-secondary-border);
+  --color-action-secondary-hover: var(--color-action-secondary-hover);
+  --color-action-ghost-hover: var(--color-action-ghost-hover);
+  --color-destructive: var(--color-action-destructive);
+  --color-destructive-hover: var(--color-action-destructive-hover);
+
+  /* ── Toast ── */
+  --color-toast-bg: var(--color-toast-bg);
+  --color-toast-fg: var(--color-toast-fg);
+  --color-overlay: var(--color-overlay);
+
+  /* ── Reports / finance / nav / chart ── */
+  --color-kbd-bg: var(--color-kbd-bg);
+  --color-badge-bg: var(--color-badge-bg);
+  --color-nav-item-active: var(--color-nav-item-active);
+  --color-chart-bar: var(--color-chart-bar);
+  --color-tooltip-bg: var(--color-tooltip-bg);
+  --color-paid-bg: var(--color-paid-bg);
+  --color-paid-fg: var(--color-paid-fg);
+  --color-done-fg: var(--color-done-fg);
+  --color-passed-fg: var(--color-passed-fg);
+  --color-method-transfer: var(--color-method-transfer);
+  --color-method-ussd: var(--color-method-ussd);
+
+  /* ── Kitchen ticket states ── */
+  --color-ticket-new: var(--color-ticket-new);
+  --color-ticket-preparing: var(--color-ticket-preparing);
+  --color-ticket-late: var(--color-ticket-late);
+  --color-ticket-ready: var(--color-ticket-ready);
+
+  /* ── Waiter palette ── */
+  --color-w-info-bg: var(--color-w-info-bg);
+  --color-w-neutral-bg: var(--color-w-neutral-bg);
+  --color-w-neutral-fg: var(--color-w-neutral-fg);
+  --color-w-negative-fg: var(--color-w-negative-fg);
+  --color-w-free-dot: var(--color-w-free-dot);
+  --color-w-go: var(--color-w-go);
+  --color-w-badge: var(--color-w-badge);
+  --color-w-pink-bg: var(--color-w-pink-bg);
+  --color-w-pink-fg: var(--color-w-pink-fg);
+  --color-w-scrim: var(--color-w-scrim);
+
+  /* ── Radius ── */
+  --radius-input: var(--radius-input);
+  --radius-card: var(--radius-card);
+  --radius-drawer: var(--radius-drawer);
+  --radius-pill: var(--radius-pill);
+
+  /* ── Fonts ── */
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+  --font-sans: var(--font-body);
+
+  /* ── Shadows ── */
+  --shadow-card: var(--shadow-1);
+  --shadow-modal: var(--shadow-2);
+  --shadow-toast: var(--shadow-toast);
+  --shadow-drawer: var(--shadow-drawer);
+  --shadow-w-switch: var(--shadow-w-switch);
+}
+
+/* ── Utilities ──
+ * scrollbar-none: hide the scrollbar on an overflow container while keeping it scrollable.
+ * The old frontend referenced a `scrollbar-none` class that had no CSS behind it (a dead class);
+ * defined here as the real cross-browser utility so scroll rows (CategoryPill.Row, tab rails) read
+ * as intended. Added by RFC #2 Agent 1 — flagged to foundation as a shared utility. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ── Keyframes ──
+ * The overlay / toast entrance animations, ported verbatim from the old frontend index.css so the
+ * `animate-[confirm-dialog-in_…]` / `animate-[toast-in_…]` / `animate-[tooltip-in_…]` arbitrary
+ * animations resolve. Added by RFC #2 Agent 1 for ConfirmDialog (+ Toast/Tooltip to come). */
+@keyframes confirm-dialog-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes tooltip-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}

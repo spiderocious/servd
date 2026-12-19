@@ -1,0 +1,233 @@
+import { useMemo, useState } from 'react'
+import {
+  Badge,
+  Banner,
+  Button,
+  DataTable,
+  FormField,
+  Input,
+  Modal,
+  Row,
+  Select,
+  Spacer,
+  Spinner,
+  Stack,
+  Text,
+} from '@servd/ui'
+import type { DataTableColumn, MenuItem } from '@servd/ui'
+import { Plus } from '@icons'
+import { useCreateOperator, useOperators, useUpdateOperator } from './api/use-operators'
+import type { AdminView } from '../../api/types'
+
+/**
+ * Admin · Operators (super_admin).
+ *
+ * @figma-screen Admin · Operators (no Figma design — built in the owner visual language)
+ * @figma-status no-design
+ * @route /admin/operators
+ *
+ * The operator roster: a DataTable of platform operators with per-row actions (change role,
+ * activate/deactivate) and an "Invite operator" modal (OTP-based — no password; the operator verifies
+ * on first sign-in). Gated on `admin:users` (super_admin in practice).
+ */
+const ROLES = [
+  { value: 'super_admin', label: 'Super admin' },
+  { value: 'support', label: 'Support' },
+  { value: 'finance_ops', label: 'Finance ops' },
+  { value: 'read_only', label: 'Read only' },
+] as const
+
+function roleLabel(role: string): string {
+  return ROLES.find((r) => r.value === role)?.label ?? role
+}
+
+export function OperatorsScreen() {
+  const { data, isLoading, isError } = useOperators()
+  const update = useUpdateOperator()
+  const [inviteOpen, setInviteOpen] = useState(false)
+  const [roleEdit, setRoleEdit] = useState<AdminView | null>(null)
+
+  const columns: DataTableColumn<AdminView>[] = useMemo(
+    () => [
+      {
+        key: 'name',
+        header: 'Operator',
+        cardTitle: true,
+        cell: (o) => (
+          <Stack gap={1}>
+            <Text weight="medium">{o.name || o.email}</Text>
+            <Text size="body-sm" tone="text-muted">
+              {o.email}
+            </Text>
+          </Stack>
+        ),
+      },
+      { key: 'role', header: 'Role', cell: (o) => <Badge variant="brand">{roleLabel(o.role)}</Badge> },
+      {
+        key: 'status',
+        header: 'Status',
+        cell: (o) => (
+          <Badge variant={o.active ? 'positive' : 'default'}>{o.active ? 'Active' : 'Inactive'}</Badge>
+        ),
+      },
+      {
+        key: 'lastSeen',
+        header: 'Last seen',
+        align: 'end',
+        cell: (o) => (
+          <Text size="body-sm" tone="text-muted">
+            {o.lastSeenAt ? formatWhen(o.lastSeenAt) : 'Never'}
+          </Text>
+        ),
+      },
+    ],
+    [],
+  )
+
+  const rowActions = (o: AdminView): MenuItem[] => [
+    { label: 'Change role', onSelect: () => setRoleEdit(o) },
+    {
+      label: o.active ? 'Deactivate' : 'Activate',
+      onSelect: () => update.mutate({ id: o.id, req: { active: !o.active } }),
+    },
+  ]
+
+  return (
+    <Stack gap={6}>
+      <Row gap={4} align="center">
+        <Text as="h1" size="display" weight="medium">
+          Operators
+        </Text>
+        <Spacer grow />
+        <Button variant="primary" leftIcon={<Plus size={16} />} onClick={() => setInviteOpen(true)}>
+          Invite operator
+        </Button>
+      </Row>
+
+      {isError ? (
+        <Banner type="negative" message="Couldn't load operators." />
+      ) : isLoading ? (
+        <div style={{ paddingBlock: 48, display: 'flex', justifyContent: 'center' }}>
+          <Spinner size="lg" />
+        </div>
+      ) : (
+        <DataTable
+          label="Operators"
+          columns={columns}
+          rows={data ?? []}
+          rowKey={(o) => o.id}
+          rowActions={rowActions}
+          emptyState={
+            <Stack gap={2} align="center">
+              <Text weight="medium">No operators yet</Text>
+            </Stack>
+          }
+        />
+      )}
+
+      <InviteModal open={inviteOpen} onClose={() => setInviteOpen(false)} />
+      {/* key remounts the modal per operator so the role select re-seeds from the right row. */}
+      {roleEdit ? <RoleModal key={roleEdit.id} operator={roleEdit} onClose={() => setRoleEdit(null)} /> : null}
+    </Stack>
+  )
+}
+
+function InviteModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const create = useCreateOperator()
+  const [email, setEmail] = useState('')
+  const [name, setName] = useState('')
+  const [role, setRole] = useState<string>('support')
+
+  function reset() {
+    setEmail('')
+    setName('')
+    setRole('support')
+  }
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!email.trim()) return
+    create.mutate(
+      { email: email.trim(), name: name.trim(), role },
+      {
+        onSuccess: () => {
+          onClose()
+          reset()
+        },
+      },
+    )
+  }
+
+  return (
+    <Modal open={open} title="Invite operator" onClose={onClose}>
+      <form onSubmit={submit} noValidate>
+        <Stack gap={5}>
+          <Text size="body-sm" tone="text-muted">
+            The operator signs in with an email OTP — no password is set here; they verify on first
+            sign-in.
+          </Text>
+          <FormField label="Work email" htmlFor="op-email" required>
+            <Input id="op-email" type="email" placeholder="name@servd.africa" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </FormField>
+          <FormField label="Name" htmlFor="op-name" hint="Optional.">
+            <Input id="op-name" value={name} onChange={(e) => setName(e.target.value)} />
+          </FormField>
+          <FormField label="Role" htmlFor="op-role" required>
+            <Select id="op-role" value={role} onChange={(e) => setRole(e.target.value)}>
+              {ROLES.map((r) => (
+                <option key={r.value} value={r.value}>
+                  {r.label}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+          <Row gap={3} justify="end">
+            <Button variant="secondary" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" loading={create.isPending} disabled={!email.trim()}>
+              Send invite
+            </Button>
+          </Row>
+        </Stack>
+      </form>
+    </Modal>
+  )
+}
+
+function RoleModal({ operator, onClose }: { operator: AdminView; onClose: () => void }) {
+  const update = useUpdateOperator()
+  const [role, setRole] = useState<string>(operator.role)
+
+  function submit() {
+    update.mutate({ id: operator.id, req: { role } }, { onSuccess: onClose })
+  }
+
+  return (
+    <Modal open title={`Change role — ${operator.name || operator.email}`} onClose={onClose}>
+      <Stack gap={5}>
+        <FormField label="Role" htmlFor="role-edit">
+          <Select id="role-edit" value={role} onChange={(e) => setRole(e.target.value)}>
+            {ROLES.map((r) => (
+              <option key={r.value} value={r.value}>
+                {r.label}
+              </option>
+            ))}
+          </Select>
+        </FormField>
+        <Row gap={3} justify="end">
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="primary" loading={update.isPending} onClick={submit}>
+            Save role
+          </Button>
+        </Row>
+      </Stack>
+    </Modal>
+  )
+}
+
+function formatWhen(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })
+}

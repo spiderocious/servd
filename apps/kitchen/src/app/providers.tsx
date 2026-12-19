@@ -1,0 +1,26 @@
+import type { ReactNode } from 'react'
+import { BrowserRouter } from 'react-router-dom'
+import { AuthProvider, QueryProvider } from '@servd/api'
+import { OverlayHost, ToastProvider } from '@servd/ui'
+import { ThemeProvider } from './theme/theme-provider'
+
+/**
+ * The kitchen app's provider stack (same shape as owner). Order matters outer→inner:
+ * ThemeProvider → BrowserRouter → QueryProvider → AuthProvider → ToastProvider → children + OverlayHost.
+ */
+export function AppProviders({ children }: { children: ReactNode }) {
+  return (
+    <ThemeProvider>
+      <BrowserRouter>
+        <QueryProvider>
+          <AuthProvider>
+            <ToastProvider>
+              {children}
+              <OverlayHost />
+            </ToastProvider>
+          </AuthProvider>
+        </QueryProvider>
+      </BrowserRouter>
+    </ThemeProvider>
+  )
+}

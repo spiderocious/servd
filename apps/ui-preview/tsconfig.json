@@ -1,0 +1,42 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "jsx": "react-jsx",
+    "types": [
+      "node",
+      "vite/client"
+    ],
+    "resolveJsonModule": true,
+    "baseUrl": ".",
+    "paths": {
+      "@servd/core": [
+        "../../packages/core/dist/index.d.ts"
+      ],
+      "@servd/ui": [
+        "../../packages/ui/dist/index.d.ts"
+      ],
+      "@servd/ui/*": [
+        "../../packages/ui/dist/*"
+      ],
+      "@icons": [
+        "../../packages/ui/dist/icons/index.d.ts"
+      ],
+      "@ui-src/*": [
+        "../../packages/ui/src/*"
+      ]
+    }
+  },
+  "include": [
+    "src",
+    "vite.config.ts"
+  ],
+  "references": [
+    {
+      "path": "../../packages/core"
+    },
+    {
+      "path": "../../packages/ui"
+    }
+  ]
+}

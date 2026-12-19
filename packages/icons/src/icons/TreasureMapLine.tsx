@@ -1,0 +1,22 @@
+import type { SVGProps } from 'react'
+
+export interface IconProps extends SVGProps<SVGSVGElement> {
+  /** Sets both width and height. Defaults to 16 (the export's native box). */
+  size?: number | string
+}
+
+export function TreasureMapLine({ size = 16, ...props }: Readonly<IconProps>) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+      {...props}
+    >
+      <path d="M9.95696 4.80238L5.95699 2.80238L2.66683 4.21245V12.6445L6.04334 11.1975L10.0434 13.1975L13.3335 11.7874V3.35531L9.95696 4.80238ZM1.3335 3.33325L6.00016 1.33325L10.0002 3.33325L14.2022 1.53239C14.3714 1.45987 14.5674 1.53825 14.6399 1.70746C14.6576 1.74895 14.6668 1.79363 14.6668 1.83877V12.6666L10.0002 14.6666L6.00016 12.6666L1.79814 14.4675C1.62892 14.54 1.43297 14.4616 1.36045 14.2924C1.34266 14.2509 1.3335 14.2062 1.3335 14.1611V3.33325ZM4.00016 7.33325H5.3335V8.66658H4.00016V7.33325ZM6.66683 7.33325H8.00016V8.66658H6.66683V7.33325ZM10.6656 7.29152L11.4905 6.46658L12.1976 7.17372L11.3727 7.99865L12.1976 8.82359L11.4905 9.53072L10.6656 8.70578L9.84063 9.53072L9.1335 8.82359L9.95843 7.99865L9.1335 7.17372L9.84063 6.46658L10.6656 7.29152Z" fill="currentColor"/>
+    </svg>
+  )
+}

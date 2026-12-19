@@ -1,0 +1,354 @@
+/**
+ * Mock fixtures for the owner Finance cluster: the cross-branch sales archive, a sale's full detail
+ * and payments, refunds, and the payout flow (balance, accounts, requests).
+ *
+ *   GET   /owner/orders[?cursor=]        → ArchiveView         (cursor-paginated, 8/page)
+ *   GET   /staff/orders/:id              → OrderView           (full order for the sale drawer)
+ *   GET   /staff/orders/:id/payments     → PaymentView[]
+ *   POST  /staff/payments/refund         → PaymentView         ({ paymentId } → status refunded)
+ *   GET   /owner/payout-balance          → PayoutBalance
+ *   GET   /owner/payouts                 → Payout[]
+ *   POST  /owner/payouts                 → Payout              ({ accountId, amountMinor })
+ *   POST  /owner/payouts/:id/approve     → Payout
+ *   POST  /owner/payouts/:id/reject      → Payout
+ *   GET   /owner/payout-accounts         → PayoutAccount[]
+ *   POST  /owner/payout-accounts         → PayoutAccount       ({ bankCode, accountNumber, makeDefault })
+ *   PATCH /owner/payout-accounts/:id/default → PayoutAccount
+ *   GET   /ref/banks                     → Bank[]
+ *   POST  /owner/resolve-account         → NameEnquiry         ({ bankCode, accountNumber })
+ *
+ * Archive + payout state is in-module and mutable so refunds / approvals / new accounts persist for
+ * the session. GET list handlers return fresh copies so react-query re-renders after a mutation.
+ */
+import type { Money } from '@servd/core'
+
+import { registerMocks, mockError, type MockContext } from '../mock-registry'
+
+type OrderStatus = 'incoming' | 'preparing' | 'ready' | 'served' | 'voided'
+type PaymentState = 'unpaid' | 'paid' | 'refunded' | 'partial'
+type PaymentMethod = 'card' | 'transfer' | 'ussd' | 'cash'
+type PaymentStatus = 'pending' | 'successful' | 'failed' | 'refunded' | 'partial'
+type PayoutStatus = 'requested' | 'approved' | 'processing' | 'completed' | 'failed' | 'rejected'
+
+interface ArchiveOrderView {
+  id: string
+  ref: string
+  branchId: string
+  tableId: string | null
+  status: OrderStatus
+  paymentState: PaymentState
+  total: Money
+  placedAt: string
+}
+
+interface OrderLineView {
+  id: string
+  itemId: string
+  itemName: string
+  variationLabel: string | null
+  sideLabels: string[]
+  qty: number
+  unitPrice: Money
+  lineTotal: Money
+  note: string | null
+}
+
+interface OrderView {
+  id: string
+  ref: string
+  branchId: string
+  tableId: string | null
+  status: OrderStatus
+  paymentState: PaymentState
+  paymentMode: string
+  subtotal: Money
+  discount: Money
+  serviceCharge: Money
+  taxTotal: Money
+  total: Money
+  taxLines: { name: string; rate: number; amountMinor: number }[]
+  note: string | null
+  lines: OrderLineView[]
+  placedAt: string
+}
+
+interface PaymentView {
+  id: string
+  ref: string
+  orderId: string | null
+  provider: string
+  providerRef: string | null
+  method: PaymentMethod
+  amount: Money
+  fee: Money
+  status: PaymentStatus
+  createdAt: string
+  paidAt: string | null
+}
+
+interface Payout {
+  id: string
+  accountId: string | null
+  amount: Money
+  status: PayoutStatus
+  providerRef: string | null
+  receiptPdf: string | null
+  failureReason: string | null
+  createdAt: string
+  completedAt: string | null
+}
+
+interface PayoutAccount {
+  id: string
+  bankCode: string
+  accountNumber: string
+  accountName: string
+  verified: boolean
+  isDefault: boolean
+  createdAt: string
+}
+
+const BRANCH_ID = 'br_victoria_island_01'
+
+function ngn(minor: number): Money {
+  return { amount: minor, currency: 'Naira', currencyCode: 'NGN' }
+}
+
+function hoursAgo(h: number): string {
+  return new Date(Date.now() - h * 3_600_000).toISOString()
+}
+function daysAgo(d: number): string {
+  return new Date(Date.now() - d * 86_400_000).toISOString()
+}
+
+// ── Sales archive (cross-branch, header + total only) ─────────────────────────────────────────────
+
+const TABLE_IDS = ['tbl_01', 'tbl_02', 'tbl_03', 'tbl_04', 'tbl_05', 'tbl_06', null]
+const STATES: PaymentState[] = ['paid', 'paid', 'paid', 'paid', 'refunded', 'paid', 'partial']
+
+const ARCHIVE: ArchiveOrderView[] = Array.from({ length: 24 }, (_, i) => {
+  const n = 2486 - i
+  const totalMinor = 800000 + ((i * 737) % 60) * 100000
+  return {
+    id: `arch_${n}`,
+    ref: `SV-${n}`,
+    branchId: BRANCH_ID,
+    tableId: TABLE_IDS[i % TABLE_IDS.length] ?? null,
+    status: 'served' as OrderStatus,
+    paymentState: STATES[i % STATES.length] ?? 'paid',
+    total: ngn(totalMinor),
+    placedAt: hoursAgo(i * 3 + 1),
+  }
+})
+
+const PAGE = 8
+
+// ── Sale detail + payments (keyed by archive id) ──────────────────────────────────────────────────
+
+const SALE_LINES: OrderLineView[] = [
+  { id: 'fl_1', itemId: 'it_1', itemName: 'Jollof rice & chicken', variationLabel: null, sideLabels: ['Extra plantain'], qty: 2, unitPrice: ngn(350000), lineTotal: ngn(700000), note: null },
+  { id: 'fl_2', itemId: 'it_2', itemName: 'Chapman', variationLabel: null, sideLabels: [], qty: 2, unitPrice: ngn(250000), lineTotal: ngn(500000), note: null },
+]
+
+function saleFor(id: string): OrderView {
+  const row = ARCHIVE.find((a) => a.id === id)
+  if (!row) throw mockError({ status: 404, code: 'SV-ORDER-404', message: 'Sale not found.' })
+  const subtotal = SALE_LINES.reduce((s, l) => s + Number(l.lineTotal.amount), 0)
+  const serviceCharge = Math.round(subtotal * 0.05)
+  const taxTotal = Math.round(subtotal * 0.075)
+  return {
+    id: row.id, ref: row.ref, branchId: row.branchId, tableId: row.tableId, status: row.status,
+    paymentState: row.paymentState, paymentMode: 'card',
+    subtotal: ngn(subtotal), discount: ngn(0), serviceCharge: ngn(serviceCharge), taxTotal: ngn(taxTotal),
+    total: row.total,
+    taxLines: [{ name: 'VAT', rate: 7.5, amountMinor: taxTotal }],
+    note: null, lines: SALE_LINES, placedAt: row.placedAt,
+  }
+}
+
+const PAYMENTS_BY_ORDER = new Map<string, PaymentView[]>()
+function paymentsFor(orderId: string): PaymentView[] {
+  if (!PAYMENTS_BY_ORDER.has(orderId)) {
+    const row = ARCHIVE.find((a) => a.id === orderId)
+    const status: PaymentStatus =
+      row?.paymentState === 'refunded' ? 'refunded' : row?.paymentState === 'partial' ? 'partial' : 'successful'
+    PAYMENTS_BY_ORDER.set(orderId, [
+      {
+        id: `pay_${orderId}`, ref: `SV-PAY-${orderId.toUpperCase()}`, orderId,
+        provider: 'payshiga', providerRef: 'PSG-REF-001', method: 'card',
+        amount: row?.total ?? ngn(0), fee: ngn(Math.round(Number(row?.total.amount ?? 0) * 0.015)),
+        status, createdAt: row?.placedAt ?? hoursAgo(1), paidAt: row?.placedAt ?? hoursAgo(1),
+      },
+    ])
+  }
+  return PAYMENTS_BY_ORDER.get(orderId) as PaymentView[]
+}
+
+// ── Payout balance, accounts, requests ────────────────────────────────────────────────────────────
+
+const BALANCE = { available: ngn(12_480_000) } // ₦124,800.00
+
+const BANKS = [
+  { code: '058', name: 'Guaranty Trust Bank' },
+  { code: '044', name: 'Access Bank' },
+  { code: '057', name: 'Zenith Bank' },
+  { code: '033', name: 'United Bank for Africa' },
+  { code: '232', name: 'Sterling Bank' },
+  { code: '050', name: 'Ecobank' },
+]
+
+let accountSeq = 2
+const ACCOUNTS: PayoutAccount[] = [
+  { id: 'pa_01', bankCode: '058', accountNumber: '••••4417', accountName: 'Your Restaurant Ltd', verified: true, isDefault: true, createdAt: daysAgo(90) },
+  { id: 'pa_02', bankCode: '044', accountNumber: '••••0921', accountName: 'Your Restaurant Ltd', verified: true, isDefault: false, createdAt: daysAgo(40) },
+]
+
+let payoutSeq = 3
+const PAYOUTS: Payout[] = [
+  { id: 'po_01', accountId: 'pa_01', amount: ngn(5_000_000), status: 'completed', providerRef: 'PSG-PO-9001', receiptPdf: null, failureReason: null, createdAt: daysAgo(7), completedAt: daysAgo(7) },
+  { id: 'po_02', accountId: 'pa_01', amount: ngn(3_200_000), status: 'processing', providerRef: 'PSG-PO-9002', receiptPdf: null, failureReason: null, createdAt: daysAgo(2), completedAt: null },
+  { id: 'po_03', accountId: 'pa_02', amount: ngn(1_500_000), status: 'requested', providerRef: null, receiptPdf: null, failureReason: null, createdAt: hoursAgo(5), completedAt: null },
+]
+
+function payoutOr404(id: string): Payout {
+  const p = PAYOUTS.find((x) => x.id === id)
+  if (!p) throw mockError({ status: 404, code: 'SV-PAYOUT-404', message: 'Payout not found.' })
+  return p
+}
+
+// ── Handlers ──────────────────────────────────────────────────────────────────────────────────────
+
+registerMocks([
+  {
+    method: 'GET',
+    pattern: '/owner/orders',
+    handler: ({ path }: MockContext) => {
+      const cursor = new URL(`http://x${path}`).searchParams.get('cursor')
+      const start = cursor ? Number(cursor) : 0
+      const slice = ARCHIVE.slice(start, start + PAGE)
+      const next = start + PAGE < ARCHIVE.length ? String(start + PAGE) : ''
+      return { orders: slice.map((o) => ({ ...o })), nextCursor: next }
+    },
+  },
+  {
+    method: 'GET',
+    pattern: '/staff/orders/:id',
+    handler: ({ params }: MockContext): OrderView => saleFor(params.id ?? ''),
+  },
+  {
+    method: 'GET',
+    pattern: '/staff/orders/:id/payments',
+    handler: ({ params }: MockContext): PaymentView[] => paymentsFor(params.id ?? '').map((p) => ({ ...p })),
+  },
+  {
+    method: 'POST',
+    pattern: '/staff/payments/refund',
+    handler: ({ body }: MockContext): PaymentView => {
+      const paymentId = (body as { paymentId?: string } | null)?.paymentId ?? ''
+      for (const [orderId, list] of PAYMENTS_BY_ORDER) {
+        const pay = list.find((p) => p.id === paymentId)
+        if (pay) {
+          pay.status = 'refunded'
+          const row = ARCHIVE.find((a) => a.id === orderId)
+          if (row) row.paymentState = 'refunded'
+          return { ...pay }
+        }
+      }
+      throw mockError({ status: 404, code: 'SV-PAYMENT-404', message: 'Payment not found.' })
+    },
+  },
+  {
+    method: 'GET',
+    pattern: '/owner/payout-balance',
+    handler: () => BALANCE,
+  },
+  {
+    method: 'GET',
+    pattern: '/owner/payouts',
+    handler: (): Payout[] => PAYOUTS.map((p) => ({ ...p })),
+  },
+  {
+    method: 'POST',
+    pattern: '/owner/payouts',
+    handler: ({ body }: MockContext): Payout => {
+      const b = body as { accountId?: string; amountMinor?: number } | null
+      payoutSeq += 1
+      const payout: Payout = {
+        id: `po_0${payoutSeq}`, accountId: b?.accountId ?? null, amount: ngn(Number(b?.amountMinor ?? 0)),
+        status: 'requested', providerRef: null, receiptPdf: null, failureReason: null,
+        createdAt: new Date().toISOString(), completedAt: null,
+      }
+      PAYOUTS.unshift(payout)
+      return { ...payout }
+    },
+  },
+  {
+    method: 'POST',
+    pattern: '/owner/payouts/:id/approve',
+    handler: ({ params }: MockContext): Payout => {
+      const p = payoutOr404(params.id ?? '')
+      p.status = 'processing'
+      return { ...p }
+    },
+  },
+  {
+    method: 'POST',
+    pattern: '/owner/payouts/:id/reject',
+    handler: ({ params }: MockContext): Payout => {
+      const p = payoutOr404(params.id ?? '')
+      p.status = 'rejected'
+      return { ...p }
+    },
+  },
+  {
+    method: 'GET',
+    pattern: '/owner/payout-accounts',
+    handler: (): PayoutAccount[] => ACCOUNTS.map((a) => ({ ...a })),
+  },
+  {
+    method: 'POST',
+    pattern: '/owner/payout-accounts',
+    handler: ({ body }: MockContext): PayoutAccount => {
+      const b = body as { bankCode?: string; accountNumber?: string; makeDefault?: boolean } | null
+      accountSeq += 1
+      const last4 = (b?.accountNumber ?? '0000').slice(-4)
+      const account: PayoutAccount = {
+        id: `pa_0${accountSeq}`, bankCode: b?.bankCode ?? '', accountNumber: `••••${last4}`,
+        accountName: 'Your Restaurant Ltd', verified: true, isDefault: !!b?.makeDefault,
+        createdAt: new Date().toISOString(),
+      }
+      if (account.isDefault) ACCOUNTS.forEach((a) => (a.isDefault = false))
+      ACCOUNTS.push(account)
+      return { ...account }
+    },
+  },
+  {
+    method: 'PATCH',
+    pattern: '/owner/payout-accounts/:id/default',
+    handler: ({ params }: MockContext): PayoutAccount => {
+      const id = params.id ?? ''
+      const target = ACCOUNTS.find((a) => a.id === id)
+      if (!target) throw mockError({ status: 404, code: 'SV-ACCOUNT-404', message: 'Account not found.' })
+      ACCOUNTS.forEach((a) => (a.isDefault = a.id === id))
+      return { ...target }
+    },
+  },
+  {
+    method: 'GET',
+    pattern: '/ref/banks',
+    handler: () => BANKS.map((b) => ({ ...b })),
+  },
+  {
+    method: 'POST',
+    pattern: '/owner/resolve-account',
+    handler: ({ body }: MockContext) => {
+      const num = (body as { accountNumber?: string } | null)?.accountNumber ?? ''
+      // A valid 10-digit number resolves; anything ending in 0 is treated as not found (to exercise
+      // the error path).
+      if (num.length === 10 && !num.endsWith('0')) {
+        return { accountName: 'Your Restaurant Ltd', resolved: true }
+      }
+      return { accountName: '', resolved: false }
+    },
+  },
+])

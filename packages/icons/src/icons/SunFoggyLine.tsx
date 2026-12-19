@@ -1,0 +1,22 @@
+import type { SVGProps } from 'react'
+
+export interface IconProps extends SVGProps<SVGSVGElement> {
+  /** Sets both width and height. Defaults to 16 (the export's native box). */
+  size?: number | string
+}
+
+export function SunFoggyLine({ size = 16, ...props }: Readonly<IconProps>) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+      {...props}
+    >
+      <path d="M5.3335 7.99984H6.66683V9.33317H2.66683V7.99984H4.00016C4.00016 5.7907 5.79102 3.99984 8.00016 3.99984C10.2093 3.99984 12.0002 5.7907 12.0002 7.99984C12.0002 10.209 10.2093 11.9998 8.00016 11.9998V10.6665C9.4729 10.6665 10.6668 9.47257 10.6668 7.99984C10.6668 6.52708 9.4729 5.33317 8.00016 5.33317C6.5274 5.33317 5.3335 6.52708 5.3335 7.99984ZM4.00016 13.3332H10.0002V14.6665H4.00016V13.3332ZM1.3335 10.6665H6.66683V11.9998H1.3335V10.6665ZM7.3335 0.666504H8.66683V2.6665H7.3335V0.666504ZM2.34331 3.28579L3.28612 2.34298L4.70033 3.7572L3.75752 4.7L2.34331 3.28579ZM11.3 12.2425L12.2428 11.2996L13.657 12.7139L12.7142 13.6567L11.3 12.2425ZM12.7142 2.34298L13.657 3.28579L12.2428 4.7L11.3 3.7572L12.7142 2.34298ZM15.3335 7.33317V8.6665H13.3335V7.33317H15.3335Z" fill="currentColor"/>
+    </svg>
+  )
+}

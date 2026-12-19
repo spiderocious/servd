@@ -1,0 +1,281 @@
+import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { formatMoneyWhole, ROUTES } from '@servd/core'
+import {
+  Box,
+  Button,
+  Chart,
+  DateRangePicker,
+  Row,
+  Spacer,
+  Spinner,
+  StatCard,
+  Stack,
+  Text,
+} from '@servd/ui'
+import type { DateRangeOption } from '@servd/ui'
+import { Download, Camera, QrCode, Users, Utensils } from '@icons'
+import { useAuth } from '@servd/api'
+import { useBusinessProfile } from '../../app/shell/api/use-business'
+import {
+  useSales,
+  useSummary,
+  useSummaryCompare,
+  useHasMenu,
+  useHasStaff,
+  useHasTables,
+} from './api/use-dashboard'
+import { DASHBOARD_PLACEHOLDER } from './api/dashboard-placeholders'
+import type { ReportRange, SummaryDelta } from './types/dashboard'
+import { SetupChecklist } from './widgets/setup-checklist'
+import type { SetupStep } from './widgets/setup-checklist'
+import { SellerCard } from './widgets/seller-card'
+
+const RANGES: DateRangeOption[] = [
+  { value: 'today', label: 'Today' },
+  { value: '7d', label: 'Last 7 days' },
+  { value: '30d', label: 'Last 30 days' },
+  { value: '90d', label: 'Last 90 days' },
+  { value: 'mtd', label: 'This month' },
+]
+
+/** Compact NGN label for the chart axis + tooltip, e.g. ₦120k / ₦1.2m (Figma y-axis style). */
+function ngnShort(minor: number): string {
+  const naira = minor / 100
+  if (naira >= 1_000_000) return `₦${trimZero(naira / 1_000_000)}m`
+  if (naira >= 1_000) return `₦${trimZero(naira / 1_000)}k`
+  return `₦${Math.round(naira)}`
+}
+
+/** Drop a trailing ".0" so 120.0 → "120" but 1.2 stays "1.2". */
+function trimZero(n: number): string {
+  return n.toFixed(1).replace(/\.0$/, '')
+}
+
+/**
+ * Owner · Dashboard (Home).
+ *
+ * @figma-screen Owner · Dashboard (home)
+ * @figma-node   173:6867
+ * @figma-url    https://www.figma.com/design/dsroCp3uKgv0ksHAbiB2en/Servd?node-id=173-6867
+ * @figma-verified 2026-12-18 (ported 2026-12-19)
+ * @route /owner/dashboard
+ *
+ * Composition root: a date-range picker, the AI-Snap promo banner, the setup checklist (derived from
+ * real existence signals), the three KPI StatCards, and the day-level sales bar chart.
+ */
+export function DashboardScreen() {
+  const navigate = useNavigate()
+  const { user } = useAuth()
+  const { data: business } = useBusinessProfile()
+
+  const [range, setRange] = useState<ReportRange>('7d')
+
+  const summaryQ = useSummary(range)
+  const compareQ = useSummaryCompare(range)
+  const salesQ = useSales(range)
+  const menu = useHasMenu()
+  const tables = useHasTables()
+  const staff = useHasStaff()
+
+  const today = new Date().toDateString()
+  const todayIndex = useMemo(
+    () => (salesQ.data ?? []).findIndex((p) => new Date(p.day).toDateString() === today),
+    [salesQ.data, today],
+  )
+  const salesData = useMemo(
+    () =>
+      (salesQ.data ?? []).map((p, i) => ({
+        // Figma labels the current day "Today" rather than its date.
+        label: i === todayIndex ? 'Today' : dayLabel(p.day),
+        value: Number(p.gross.amount),
+      })),
+    [salesQ.data, todayIndex],
+  )
+  const greetingName = user?.name?.split(' ')[0] ?? DASHBOARD_PLACEHOLDER.ownerFirstName
+
+  const steps: SetupStep[] = [
+    {
+      // "Add your logo" has no backend existence signal — shown Done to match Figma (flagged gap).
+      id: 'logo',
+      label: "Add your restaurant's logo",
+      description: 'Guests see it on the menu and QR codes.',
+      done: true,
+      ctaLabel: 'Add logo',
+      route: ROUTES.OWNER.SETTINGS.absPath,
+      icon: <Camera size={18} />,
+    },
+    {
+      id: 'menu',
+      label: 'Create your first menu',
+      description: 'Add items by hand or snap a photo with AI Snap.',
+      done: menu.has,
+      ctaLabel: 'Create',
+      route: ROUTES.OWNER.MENU_ADD.absPath,
+      icon: <Utensils size={18} />,
+    },
+    {
+      id: 'tables',
+      label: 'Add your tables',
+      description: 'Each table gets its own QR code.',
+      done: tables.has,
+      ctaLabel: 'Add tables',
+      route: ROUTES.OWNER.TABLES.absPath,
+      icon: <QrCode size={18} />,
+    },
+    {
+      id: 'staff',
+      label: 'Invite your kitchen team',
+      description: 'Add staff so the kitchen gets order alerts.',
+      done: staff.has,
+      ctaLabel: 'Add staff',
+      route: ROUTES.OWNER.SETTINGS_STAFF_INVITE.absPath,
+      icon: <Users size={18} />,
+    },
+  ]
+  const summary = summaryQ.data
+  const deltas = compareQ.data?.deltas
+  const busiest = useMemo(() => busiestDay(salesQ.data ?? []), [salesQ.data])
+
+  return (
+    <Box
+      style={{
+        width: '100%',
+        paddingInline: 'clamp(24px, 6vw, 96px)',
+        paddingTop: 48,
+        paddingBottom: 64,
+      }}
+    >
+      <Stack gap={8}>
+        <Row gap={3} align="center">
+          <Text as="h1" size="display" weight="medium">
+            Welcome back, {greetingName}
+          </Text>
+          <Spacer grow />
+          <DateRangePicker value={range} onChange={(v) => setRange(v as ReportRange)} options={RANGES} />
+          <Button
+            variant="primary"
+            leftIcon={<Download size={16} />}
+            onClick={() => navigate(ROUTES.OWNER.REPORTS.absPath)}
+          >
+            Download sales report
+          </Button>
+        </Row>
+
+        {/* Figma (173:6867) shows the setup card on the home screen; keep it visible (the logo step
+            has no backend signal so the card never fully clears on its own — flagged in FIGMA-PASS-2). */}
+        <SetupChecklist businessName={business?.name ?? 'your restaurant'} steps={steps} />
+
+        {summaryQ.isLoading ? (
+          <Box py={8}>
+            <Spinner size="lg" />
+          </Box>
+        ) : summary ? (
+          <Stack gap={8}>
+            <Row gap={4} align="stretch">
+              <Box style={{ flex: 1, display: 'flex' }}>
+                <StatCard
+                  selected
+                  label="Gross sales"
+                  value={formatMoneyWhole(summary.gross)}
+                  delta={deltaText(deltas?.gross, 'from yesterday')}
+                  deltaDirection={deltaDir(deltas?.gross)}
+                  style={{ width: '100%' }}
+                />
+              </Box>
+              <Box style={{ flex: 1, display: 'flex' }}>
+                {/* Avg prep time: no backend field yet — placeholder, flagged in FIGMA-PASS-2.md. */}
+                <StatCard
+                  label="Avg prep time"
+                  value={DASHBOARD_PLACEHOLDER.avgPrep.label}
+                  delta={DASHBOARD_PLACEHOLDER.avgPrep.delta}
+                  deltaDirection={DASHBOARD_PLACEHOLDER.avgPrep.deltaDirection}
+                  style={{ width: '100%' }}
+                />
+              </Box>
+              <Box style={{ flex: 1, display: 'flex' }}>
+                <StatCard
+                  label="Number of orders"
+                  value={String(summary.orders)}
+                  delta={deltaText(deltas?.orders, 'from yesterday')}
+                  deltaDirection={deltaDir(deltas?.orders)}
+                  style={{ width: '100%' }}
+                />
+              </Box>
+            </Row>
+
+            <Stack gap={5}>
+              <Row align="center">
+                <Text size="body-lg" tone="text-muted">
+                  Gross sales this week
+                </Text>
+                <Spacer grow />
+                {busiest ? (
+                  <Text size="body-sm" tone="text-muted">
+                    Busiest day: {busiest}
+                  </Text>
+                ) : null}
+              </Row>
+              {salesData.length > 0 ? (
+                <Chart
+                  type="bar"
+                  data={salesData}
+                  highlightIndex={todayIndex >= 0 ? todayIndex : undefined}
+                  highlightTooltip
+                  formatValue={ngnShort}
+                  yAxis
+                  height={256}
+                  label="Gross sales this week"
+                />
+              ) : (
+                <Box py={6}>
+                  <Text tone="text-muted" align="center">
+                    No sales in this period yet.
+                  </Text>
+                </Box>
+              )}
+            </Stack>
+
+            {/* Best / lowest selling item — no per-item ranking endpoint; placeholder, flagged. */}
+            <Row gap={4} align="stretch">
+              <SellerCard
+                caption="Best selling item"
+                name={DASHBOARD_PLACEHOLDER.bestSeller.name}
+                sub={DASHBOARD_PLACEHOLDER.bestSeller.sub}
+              />
+              <SellerCard
+                caption="Lowest selling item"
+                name={DASHBOARD_PLACEHOLDER.lowestSeller.name}
+                sub={DASHBOARD_PLACEHOLDER.lowestSeller.sub}
+              />
+            </Row>
+          </Stack>
+        ) : null}
+      </Stack>
+    </Box>
+  )
+}
+
+function dayLabel(day: string): string {
+  return new Date(day).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })
+}
+
+/** The label of the highest-grossing day in the period (Figma "Busiest day: …"). */
+function busiestDay(points: ReadonlyArray<{ day: string; gross: { amount: string | number } }>): string | null {
+  if (points.length === 0) return null
+  const top = points.reduce((a, b) => (Number(b.gross.amount) > Number(a.gross.amount) ? b : a))
+  return new Date(top.day).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' })
+}
+
+/** A signed percent delta → the stat card's trend text, e.g. "+15.5% vs prev. period". */
+function deltaText(pct: SummaryDelta['gross'] | undefined, suffix: string): string | undefined {
+  if (pct === null || pct === undefined) return undefined
+  const sign = pct > 0 ? '+' : ''
+  return `${sign}${pct.toFixed(1)}% ${suffix}`
+}
+
+/** Map a signed delta to the StatCard trend arrow direction. */
+function deltaDir(pct: SummaryDelta['gross'] | undefined): 'up' | 'down' | 'neutral' {
+  if (pct === null || pct === undefined || pct === 0) return 'neutral'
+  return pct > 0 ? 'up' : 'down'
+}

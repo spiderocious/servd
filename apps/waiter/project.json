@@ -1,0 +1,30 @@
+{
+  "name": "waiter",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/waiter/src",
+  "projectType": "application",
+  "tags": [
+    "type:app",
+    "scope:app"
+  ],
+  "targets": {
+    "dev": {
+      "command": "vite --port 5176",
+      "options": {
+        "cwd": "apps/waiter"
+      }
+    },
+    "build": {
+      "command": "vite build",
+      "options": {
+        "cwd": "apps/waiter"
+      }
+    },
+    "typecheck": {
+      "command": "tsc -p apps/waiter/tsconfig.json --noEmit"
+    },
+    "lint": {
+      "command": "eslint apps/waiter/src"
+    }
+  }
+}

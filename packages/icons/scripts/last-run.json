@@ -1,0 +1,97 @@
+{
+  "total": 2940,
+  "out": 2936,
+  "collisions": [
+    {
+      "name": "QuestionnaireFill",
+      "keptFile": "Property 1=Communication, Property 2=questionnaire-fill.svg",
+      "droppedFile": "Property 1=Icons, Property 2=System, Property 3=Questionnaire-Fill.svg",
+      "identical": true
+    },
+    {
+      "name": "QuestionnaireLine",
+      "keptFile": "Property 1=Communication, Property 2=questionnaire-line.svg",
+      "droppedFile": "Property 1=Icons, Property 2=System, Property 3=Questionnaire-Line.svg",
+      "identical": true
+    },
+    {
+      "name": "ShieldCheckLine",
+      "keptFile": "Property 1=Icons, Property 2=System, Property 3=shield-check-line.svg",
+      "droppedFile": "Property 1=Icons, Property 2=Weather, Property 3=Shield-Check-Line.svg",
+      "identical": true
+    },
+    {
+      "name": "ShieldCheckFill",
+      "keptFile": "Property 1=Icons, Property 2=System, Property 3=shield-check-fill.svg",
+      "droppedFile": "Property 1=Icons, Property 2=Weather, Property 3=Shield-Check-fill.svg",
+      "identical": true
+    },
+    {
+      "name": "TaskLine",
+      "keptFile": "Property 1=Document, Property 2=task-line.svg",
+      "droppedFile": "Property 1=Icons, Property 2=Weather, Property 3=Task-Line.svg",
+      "identical": false,
+      "renamedTo": "TaskLineIcons"
+    },
+    {
+      "name": "TaskFill",
+      "keptFile": "Property 1=Document, Property 2=task-fill.svg",
+      "droppedFile": "Property 1=Icons, Property 2=Weather, Property 3=Task-fill.svg",
+      "identical": false,
+      "renamedTo": "TaskFillIcons"
+    },
+    {
+      "name": "VerifiedBadgeLine",
+      "keptFile": "Property 1=Business, Property 2=verified-badge-line.svg",
+      "droppedFile": "Property 1=Icons, Property 2=Weather, Property 3=Verified-Badge-Line.svg",
+      "identical": false,
+      "renamedTo": "VerifiedBadgeLineIcons"
+    },
+    {
+      "name": "VerifiedBadgeFill",
+      "keptFile": "Property 1=Business, Property 2=verified-badge-fill.svg",
+      "droppedFile": "Property 1=Icons, Property 2=Weather, Property 3=Verified-Badge-fill.svg",
+      "identical": false,
+      "renamedTo": "VerifiedBadgeFillIcons"
+    },
+    {
+      "name": "UserMultipleGroup",
+      "keptFile": "Property 1=User-Multiple-Group--Streamline-Sharp-1.svg",
+      "droppedFile": "Property 1=User-Multiple-Group--Streamline-Sharp.svg",
+      "identical": false,
+      "renamedTo": "UserMultipleGroupOthers"
+    }
+  ],
+  "oddballs": [
+    {
+      "file": "Property 1=User-Multiple-Group--Streamline-Sharp-1.svg",
+      "leaf": "User-Multiple-Group"
+    },
+    {
+      "file": "Property 1=User-Multiple-Group--Streamline-Sharp.svg",
+      "leaf": "User-Multiple-Group"
+    }
+  ],
+  "byCategory": {
+    "Editor": 152,
+    "Icons": 403,
+    "Health": 84,
+    "Design": 211,
+    "Device": 194,
+    "Media": 296,
+    "Alert": 16,
+    "Logos": 300,
+    "Map": 172,
+    "Buildings": 64,
+    "Arrows": 196,
+    "Document": 244,
+    "Finance": 156,
+    "Games": 50,
+    "Food & Drink": 36,
+    "Ecommerce": 36,
+    "Development": 66,
+    "Communication": 96,
+    "Business": 107,
+    "Others": 57
+  }
+}

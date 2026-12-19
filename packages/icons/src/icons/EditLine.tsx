@@ -1,0 +1,22 @@
+import type { SVGProps } from 'react'
+
+export interface IconProps extends SVGProps<SVGSVGElement> {
+  /** Sets both width and height. Defaults to 16 (the export's native box). */
+  size?: number | string
+}
+
+export function EditLine({ size = 16, ...props }: Readonly<IconProps>) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+      {...props}
+    >
+      <path d="M4.27614 10.5933L11.0375 3.83183L10.0947 2.88901L3.33333 9.65046V10.5933H4.27614ZM4.82843 11.9266H2V9.09813L9.62333 1.4748C9.88373 1.21445 10.3058 1.21445 10.5661 1.4748L12.4518 3.36042C12.7121 3.62077 12.7121 4.04288 12.4518 4.30323L4.82843 11.9266ZM2 13.2599H14V14.5933H2V13.2599Z" fill="currentColor"/>
+    </svg>
+  )
+}

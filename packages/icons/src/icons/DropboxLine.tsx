@@ -1,0 +1,22 @@
+import type { SVGProps } from 'react'
+
+export interface IconProps extends SVGProps<SVGSVGElement> {
+  /** Sets both width and height. Defaults to 16 (the export's native box). */
+  size?: number | string
+}
+
+export function DropboxLine({ size = 16, ...props }: Readonly<IconProps>) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+      {...props}
+    >
+      <path d="M5.76709 11.5071L8.0283 12.9477L10.2895 11.5071L11.5296 12.2971L8.0283 14.5277L4.52697 12.2971L5.76709 11.5071ZM5.18254 5.98667L6.7781 4.95155L5.16099 3.9023L3.52391 4.91321L5.18254 5.98667ZM6.40893 6.78036L8.00316 7.81216L9.59703 6.78056L8.00296 5.74627L6.40893 6.78036ZM9.23016 8.60629L10.8461 9.65209L12.4793 8.65069L10.8225 7.57569L9.23016 8.60629ZM8.00296 4.15689L10.8277 2.32434L14.9772 4.88676L12.0488 6.78203L14.9781 8.68263L10.8269 11.2279L8.00316 9.40036L5.17948 11.2279L1.02686 8.68269L3.95702 6.78176L1.02904 4.88676L5.17863 2.32434L8.00296 4.15689ZM9.22783 4.95162L10.8234 5.98689L12.4824 4.91321L10.8453 3.90229L9.22783 4.95162ZM6.77616 8.60629L5.18341 7.57543L3.5261 8.65063L5.16014 9.65216L6.77616 8.60629Z" fill="currentColor"/>
+    </svg>
+  )
+}

@@ -1,0 +1,68 @@
+import { useMutation, useQueries, useQueryClient } from '@tanstack/react-query'
+import { apiClient, EP } from '@servd/api'
+import type { PermissionItem, RoleInput, RoleView, StaffInput, StaffView } from '../types/team'
+
+export const teamKeys = {
+  roles: () => ['owner', 'roles'] as const,
+  staff: () => ['owner', 'staff'] as const,
+  permissions: () => ['owner', 'permissions'] as const,
+}
+
+/** Roles, staff and the permission catalogue together — every Staff/Roles screen needs ≥2 of 3. */
+export function useTeam() {
+  const [rolesQ, staffQ, permsQ] = useQueries({
+    queries: [
+      {
+        queryKey: teamKeys.roles(),
+        queryFn: () => apiClient.get<RoleView[]>(EP.OWNER_ROLES),
+        staleTime: 2 * 60 * 1000,
+      },
+      {
+        queryKey: teamKeys.staff(),
+        queryFn: () => apiClient.get<StaffView[]>(EP.OWNER_STAFF),
+        staleTime: 60 * 1000,
+      },
+      {
+        queryKey: teamKeys.permissions(),
+        queryFn: () => apiClient.get<{ permissions: PermissionItem[] }>(EP.OWNER_PERMISSIONS),
+        staleTime: 30 * 60 * 1000,
+      },
+    ],
+  })
+  return {
+    roles: rolesQ.data ?? [],
+    staff: staffQ.data ?? [],
+    permissions: permsQ.data?.permissions ?? [],
+    isLoading: rolesQ.isLoading || staffQ.isLoading || permsQ.isLoading,
+    isError: rolesQ.isError || staffQ.isError || permsQ.isError,
+  }
+}
+
+export function useRole(roleId: string | undefined) {
+  const { roles, isLoading, isError } = useTeam()
+  return { role: roles.find((r) => r.id === roleId) ?? null, roles, isLoading, isError }
+}
+
+export function useCreateRole() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (input: RoleInput) => apiClient.post<RoleView>(EP.OWNER_ROLES, input),
+    onSuccess: () => qc.invalidateQueries({ queryKey: teamKeys.roles() }),
+  })
+}
+
+export function useUpdateRole(roleId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (input: RoleInput) => apiClient.patch<RoleView>(EP.OWNER_ROLE(roleId), input),
+    onSuccess: () => qc.invalidateQueries({ queryKey: teamKeys.roles() }),
+  })
+}
+
+export function useCreateStaff() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (input: StaffInput) => apiClient.post<StaffView>(EP.OWNER_STAFF, input),
+    onSuccess: () => qc.invalidateQueries({ queryKey: teamKeys.staff() }),
+  })
+}

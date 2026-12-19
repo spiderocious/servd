@@ -1,0 +1,22 @@
+import type { SVGProps } from 'react'
+
+export interface IconProps extends SVGProps<SVGSVGElement> {
+  /** Sets both width and height. Defaults to 16 (the export's native box). */
+  size?: number | string
+}
+
+export function GitRepositoryCommitsLine({ size = 16, ...props }: Readonly<IconProps>) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+      {...props}
+    >
+      <path d="M12 10.6666V9.33325H12.6667V2.66659H4V9.35685C4.10887 9.34132 4.22016 9.33325 4.33333 9.33325H5.33333V10.6666H4.33333C3.78105 10.6666 3.33333 11.1143 3.33333 11.6666C3.33333 12.2189 3.78105 12.6666 4.33333 12.6666H6.66667V13.9999H4.33333C3.04467 13.9999 2 12.9553 2 11.6666V3.33325C2 2.22869 2.89543 1.33325 4 1.33325H13.3333C13.7015 1.33325 14 1.63173 14 1.99992V13.3333C14 13.7015 13.7015 13.9999 13.3333 13.9999H10.6667V12.6666H12.6667V10.6666H12ZM4.66667 3.33325H6V4.66659H4.66667V3.33325ZM4.66667 5.33325H6V6.66659H4.66667V5.33325ZM9.33333 11.3333V15.3333H8V11.3333H6L8.66667 7.99992L11.3333 11.3333H9.33333Z" fill="currentColor"/>
+    </svg>
+  )
+}

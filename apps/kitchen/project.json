@@ -1,0 +1,30 @@
+{
+  "name": "kitchen",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/kitchen/src",
+  "projectType": "application",
+  "tags": [
+    "type:app",
+    "scope:app"
+  ],
+  "targets": {
+    "dev": {
+      "command": "vite --port 5175",
+      "options": {
+        "cwd": "apps/kitchen"
+      }
+    },
+    "build": {
+      "command": "vite build",
+      "options": {
+        "cwd": "apps/kitchen"
+      }
+    },
+    "typecheck": {
+      "command": "tsc -p apps/kitchen/tsconfig.json --noEmit"
+    },
+    "lint": {
+      "command": "eslint apps/kitchen/src"
+    }
+  }
+}

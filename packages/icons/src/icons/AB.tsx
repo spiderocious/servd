@@ -1,0 +1,22 @@
+import type { SVGProps } from 'react'
+
+export interface IconProps extends SVGProps<SVGSVGElement> {
+  /** Sets both width and height. Defaults to 16 (the export's native box). */
+  size?: number | string
+}
+
+export function AB({ size = 16, ...props }: Readonly<IconProps>) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+      {...props}
+    >
+      <path d="M3.33333 10V11.3333C3.33333 12.0363 3.96667 12.6667 4.66667 12.6667H6.66667V14H4.66667C3.19391 14 2 12.8061 2 11.3333V10H3.33333ZM12 6.66667L14.9333 14H13.4967L12.696 12H9.96933L9.17 14H7.734L10.6667 6.66667H12ZM11.3333 8.59013L10.502 10.6667H12.1633L11.3333 8.59013ZM2 2H6C7.1046 2 8 2.89543 8 4C8 4.51252 7.8072 4.98001 7.4902 5.33392C7.80747 5.68723 8 6.15446 8 6.66667C8 7.77127 7.1046 8.66667 6 8.66667H2V2ZM6 6H3.33333V7.33333H6C6.36819 7.33333 6.66667 7.03487 6.66667 6.66667C6.66667 6.3 6.36667 6 6 6ZM11.3333 2C12.8061 2 14 3.19391 14 4.66667V6H12.6667V4.66667C12.6667 3.93029 12.0697 3.33333 11.3333 3.33333H9.33333V2H11.3333ZM6 3.33333H3.33333V4.66667H6C6.36819 4.66667 6.66667 4.36819 6.66667 4C6.66667 3.63333 6.36667 3.33333 6 3.33333Z" fill="currentColor"/>
+    </svg>
+  )
+}

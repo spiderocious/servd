@@ -1,0 +1,52 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
+
+/**
+ * App-local theme provider for the admin console. Owns the `data-theme` attribute on `<html>`
+ * (tokens.css keys dark mode off `[data-theme="dark"]`) and persists the choice. App infrastructure
+ * (document/localStorage side effects), not a @servd/ui primitive — mirrors the owner app's provider.
+ */
+
+type Theme = 'light' | 'dark'
+
+const STORAGE_KEY = 'servd.admin.theme'
+
+interface ThemeContextValue {
+  theme: Theme
+  toggleTheme(): void
+  setTheme(theme: Theme): void
+}
+
+const ThemeContext = createContext<ThemeContextValue | null>(null)
+
+function readInitialTheme(): Theme {
+  const stored = localStorage.getItem(STORAGE_KEY)
+  if (stored === 'light' || stored === 'dark') return stored
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+}
+
+export function ThemeProvider({ children }: { children: ReactNode }) {
+  const [theme, setThemeState] = useState<Theme>(readInitialTheme)
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    localStorage.setItem(STORAGE_KEY, theme)
+  }, [theme])
+
+  const setTheme = useCallback((next: Theme) => setThemeState(next), [])
+  const toggleTheme = useCallback(() => setThemeState((t) => (t === 'light' ? 'dark' : 'light')), [])
+
+  const value = useMemo<ThemeContextValue>(
+    () => ({ theme, toggleTheme, setTheme }),
+    [theme, toggleTheme, setTheme],
+  )
+
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
+}
+
+/** Throws outside its provider (persona invariant: context hooks must not silently no-op). */
+export function useTheme(): ThemeContextValue {
+  const ctx = useContext(ThemeContext)
+  if (!ctx) throw new Error('useTheme must be used within <ThemeProvider>')
+  return ctx
+}

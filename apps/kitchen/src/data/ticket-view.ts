@@ -1,0 +1,68 @@
+import type { TicketItem } from '@servd/ui'
+import type { OrderLineView, OrderView, StaffTableView, TicketLineView, TicketView } from './types'
+
+/** Compose a line's variation + sides + free-text note into the single sub-line the ticket shows,
+ * e.g. "Large · extra yaji · No onions". Figma 2107:394 renders the variation/sides under the name. */
+function lineSubLabel(parts: {
+  variationLabel: string | null
+  sideLabels: string[]
+  note: string | null
+}): string | null {
+  const bits = [parts.variationLabel, ...parts.sideLabels, parts.note].filter(
+    (b): b is string => !!b && b.trim().length > 0,
+  )
+  return bits.length > 0 ? bits.join(' · ') : null
+}
+
+/** Map a ticket line (preferred — carries done state) to the `KitchenTicket` item shape. */
+export function ticketLineToItem(l: TicketLineView, doneLabel: string | null): TicketItem {
+  return {
+    quantity: l.qty,
+    name: l.itemName,
+    note: lineSubLabel(l),
+    done: l.done,
+    doneLabel,
+  }
+}
+
+/** Map a raw order line (fallback when no ticket exists yet) to the `KitchenTicket` item shape. */
+export function orderLineToItem(l: OrderLineView): TicketItem {
+  return { quantity: l.qty, name: l.itemName, note: lineSubLabel(l) }
+}
+
+/** Bare table label for the ticket header; counter/pickup orders get an honest fallback. */
+export function tableHeaderLabel(tableId: string | null, tables: StaffTableView[]): string {
+  if (!tableId) return 'Counter'
+  return tables.find((t) => t.id === tableId)?.label.replace(/^Table\s*/i, '') ?? '—'
+}
+
+function minsBetween(a: string, bMs: number) {
+  return Math.max(0, Math.floor((bMs - new Date(a).getTime()) / 60_000))
+}
+
+export function timerLabel(order: OrderView, now: number): string {
+  if (order.status === 'ready') return `Ready ${minsBetween(order.readyAt ?? order.placedAt, now)}:00`
+  return `${minsBetween(order.startedAt ?? order.placedAt, now)}:00`
+}
+
+export function isLate(order: OrderView, now: number): boolean {
+  if (order.status !== 'preparing' || !order.startedAt) return false
+  return minsBetween(order.startedAt, now) > order.prepTargetMinutes
+}
+
+export function doneAgoLabel(doneAt: string | null, now: number): string | null {
+  if (!doneAt) return null
+  const mins = minsBetween(doneAt, now)
+  return mins < 1 ? 'just now' : `${mins}m ago`
+}
+
+export function columnFor(order: OrderView): 'new' | 'preparing' | 'ready' | null {
+  if (order.status === 'incoming') return 'new'
+  if (order.status === 'preparing') return 'preparing'
+  if (order.status === 'ready') return 'ready'
+  return null
+}
+
+export function ticketForOrder(tickets: TicketView[], orderId: string): TicketView | undefined {
+  return tickets.find((t) => t.orderId === orderId)
+}

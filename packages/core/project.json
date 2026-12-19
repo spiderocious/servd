@@ -1,0 +1,18 @@
+{
+  "name": "core",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/core/src",
+  "projectType": "library",
+  "tags": ["type:core", "scope:shared"],
+  "targets": {
+    "typecheck": {
+      "command": "tsc -p packages/core/tsconfig.json --noEmit"
+    },
+    "build": {
+      "command": "tsc -p packages/core/tsconfig.json"
+    },
+    "lint": {
+      "command": "eslint packages/core/src"
+    }
+  }
+}

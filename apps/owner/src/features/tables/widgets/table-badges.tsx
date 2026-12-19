@@ -1,0 +1,33 @@
+import { Badge, Center, Text } from '@servd/ui'
+import { QrCode } from '@icons'
+import type { OwnerTable } from '../types/tables'
+
+/** A small bordered QR glyph tile shown beside a table's guest URL. Ported from the inline `MiniQr`
+ * (`owner-tables-screen.tsx:33`). */
+export function MiniQr() {
+  return (
+    <Center
+      style={{ width: 34, height: 34, borderRadius: 6, flexShrink: 0, backgroundColor: 'var(--color-panel)', border: '1px solid var(--color-border)' }}
+    >
+      <QrCode size={18} />
+    </Center>
+  )
+}
+
+/** The brand-tinted square tile showing a table's short label, in the first table-row cell. Ported
+ * from the row's label tile (`owner-tables-screen.tsx:206`). The tint is a design token, so a
+ * token-only `Center`. */
+export function TableLabelTile({ label }: { label: string }) {
+  return (
+    <Center style={{ width: 36, height: 36, borderRadius: 8, backgroundColor: 'var(--color-badge-bg)', flexShrink: 0 }}>
+      <Text as="span" size="sm" weight="semibold" style={{ color: 'var(--color-brand)' }}>
+        {label}
+      </Text>
+    </Center>
+  )
+}
+
+/** active → positive, paused → negative. Ported from `StatusPill` (`owner-tables-screen.tsx:23`). */
+export function TableStatusBadge({ status }: { status: OwnerTable['status'] }) {
+  return <Badge variant={status === 'paused' ? 'negative' : 'positive'}>{status === 'paused' ? 'Paused' : 'Active'}</Badge>
+}

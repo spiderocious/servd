@@ -1,0 +1,29 @@
+import type { SVGProps } from 'react'
+
+export interface IconProps extends SVGProps<SVGSVGElement> {
+  /** Sets both width and height. Defaults to 16 (the export's native box). */
+  size?: number | string
+}
+
+export function MailAiLine({ size = 16, ...props }: Readonly<IconProps>) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+      {...props}
+    >
+      <g clipPath="url(#mailailine__clip0_6117_22453)">
+      <path d="M13.8091 5.41882L13.6447 5.79594C13.5244 6.07203 13.1426 6.07203 13.0222 5.79594L12.8579 5.41882C12.5649 4.7464 12.0372 4.21102 11.3786 3.91814L10.8722 3.6929C10.5984 3.5711 10.5984 3.17262 10.8722 3.05083L11.3503 2.83818C12.0258 2.53776 12.563 1.98257 12.8509 1.2873L13.0197 0.879769C13.1374 0.595741 13.5296 0.595741 13.6472 0.879769L13.816 1.2873C14.104 1.98257 14.6412 2.53776 15.3167 2.83818L15.7948 3.05083C16.0686 3.17262 16.0686 3.5711 15.7948 3.6929L15.2884 3.91814C14.6298 4.21102 14.1021 4.7464 13.8091 5.41882ZM1.3335 2.66675C1.3335 2.29856 1.63198 2.00008 2.00016 2.00008H9.3335V3.33342H3.00363L8.00016 7.77475L10.9322 5.16848L11.8181 6.16502L8.00016 9.55875L2.66683 4.81798V12.6667H13.3335V7.33342H14.6668V13.3334C14.6668 13.7016 14.3684 14.0001 14.0002 14.0001H2.00016C1.63198 14.0001 1.3335 13.7016 1.3335 13.3334V2.66675Z" fill="currentColor"/>
+      </g>
+      <defs>
+      <clipPath id="mailailine__clip0_6117_22453">
+      <rect width="16" height="16" fill="white"/>
+      </clipPath>
+      </defs>
+    </svg>
+  )
+}

@@ -1,0 +1,22 @@
+import type { SVGProps } from 'react'
+
+export interface IconProps extends SVGProps<SVGSVGElement> {
+  /** Sets both width and height. Defaults to 16 (the export's native box). */
+  size?: number | string
+}
+
+export function FlowChart({ size = 16, ...props }: Readonly<IconProps>) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+      {...props}
+    >
+      <path d="M3.99984 14.3333C2.71117 14.3333 1.6665 13.2887 1.6665 12C1.6665 10.7113 2.71117 9.66667 3.99984 9.66667C5.05664 9.66667 5.94935 10.3693 6.23638 11.3328L9.99984 11.3329V10L11.3332 9.99961V6.16227L9.83784 4.66626H5.99984V6.00003H1.99984V2.00003H5.99984V3.33293H9.83784L11.9998 1.1716L14.8282 4.00003L12.6665 6.16093V9.99961L13.9998 10V14H9.99984V12.6663L6.2365 12.6669C5.9496 13.6306 5.05679 14.3333 3.99984 14.3333ZM3.99984 11C3.44755 11 2.99984 11.4477 2.99984 12C2.99984 12.5523 3.44755 13 3.99984 13C4.55212 13 4.99984 12.5523 4.99984 12C4.99984 11.4477 4.55212 11 3.99984 11ZM12.6665 11.3333H11.3332V12.6667H12.6665V11.3333ZM11.9998 3.05721L11.057 4.00003L11.9998 4.94283L12.9426 4.00003L11.9998 3.05721ZM4.6665 3.33336H3.33317V4.66669H4.6665V3.33336Z" fill="currentColor"/>
+    </svg>
+  )
+}

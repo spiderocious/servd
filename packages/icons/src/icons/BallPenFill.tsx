@@ -1,0 +1,22 @@
+import type { SVGProps } from 'react'
+
+export interface IconProps extends SVGProps<SVGSVGElement> {
+  /** Sets both width and height. Defaults to 16 (the export's native box). */
+  size?: number | string
+}
+
+export function BallPenFill({ size = 16, ...props }: Readonly<IconProps>) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+      {...props}
+    >
+      <path d="M11.8995 7.86993L11.4281 7.39853L4.82843 13.9982H2V11.1697L9.54247 3.62727L13.3137 7.39853C13.5741 7.65886 13.5741 8.08099 13.3137 8.34133L8.59967 13.0553L7.65687 12.1125L11.8995 7.86993ZM12.3709 1.74165L14.2565 3.62727C14.5169 3.88761 14.5169 4.30973 14.2565 4.57007L13.3137 5.51288L10.4853 2.68445L11.4281 1.74165C11.6885 1.4813 12.1105 1.4813 12.3709 1.74165Z" fill="currentColor"/>
+    </svg>
+  )
+}

@@ -1,0 +1,22 @@
+import type { SVGProps } from 'react'
+
+export interface IconProps extends SVGProps<SVGSVGElement> {
+  /** Sets both width and height. Defaults to 16 (the export's native box). */
+  size?: number | string
+}
+
+export function SwordLine({ size = 16, ...props }: Readonly<IconProps>) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+      {...props}
+    >
+      <path d="M11.6374 2L13.9992 2.00223L14.0005 4.35099L10.3559 7.99467L12.2414 9.88047L13.1846 8.93807L14.1275 9.88087L12.4776 11.5308L14.3632 13.4164L13.4204 14.3592L11.5348 12.4736L9.88484 14.1235L8.94204 13.1807L9.88444 12.2375L7.99857 10.352L6.11337 12.2372L7.05644 13.1807L6.1136 14.1235L4.46393 12.4733L2.57807 14.3592L1.63525 13.4164L3.52112 11.5305L1.87096 9.88087L2.81377 8.93807L3.75635 9.88013L5.64125 7.99467L2.00105 4.35412L1.99922 2L4.36321 2.00223L7.99857 5.638L11.6374 2ZM6.58392 8.93733L4.69855 10.8227L5.17055 11.294L7.05524 9.40867L6.58392 8.93733ZM12.6666 3.334H12.1886L8.94124 6.58L9.41257 7.05133L12.6666 3.79867V3.334ZM3.33322 3.334V3.80067L10.8272 11.2947L11.2986 10.8233L3.80989 3.33467L3.33322 3.334Z" fill="currentColor"/>
+    </svg>
+  )
+}

@@ -1,0 +1,22 @@
+import type { SVGProps } from 'react'
+
+export interface IconProps extends SVGProps<SVGSVGElement> {
+  /** Sets both width and height. Defaults to 16 (the export's native box). */
+  size?: number | string
+}
+
+export function Projector2Line({ size = 16, ...props }: Readonly<IconProps>) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+      {...props}
+    >
+      <path d="M14.6665 12.6667V14H13.3332V12.6667H2.6665V14H1.33317V12.6667C0.964984 12.6667 0.666504 12.3682 0.666504 12V4C0.666504 3.63181 0.964984 3.33333 1.33317 3.33333H8.3517C9.0841 2.515 10.1485 2 11.3332 2C12.5178 2 13.5822 2.515 14.3146 3.33333H14.6665C15.0347 3.33333 15.3332 3.63181 15.3332 4V12C15.3332 12.3682 15.0347 12.6667 14.6665 12.6667ZM7.56077 4.66667H1.99984V11.3333H13.9998V8.98147C13.2922 9.61487 12.3576 10 11.3332 10C9.12404 10 7.33317 8.20913 7.33317 6C7.33317 5.53249 7.41337 5.08371 7.56077 4.66667ZM11.3332 8.66667C12.8059 8.66667 13.9998 7.47273 13.9998 6C13.9998 4.52724 12.8059 3.33333 11.3332 3.33333C9.86044 3.33333 8.6665 4.52724 8.6665 6C8.6665 7.47273 9.86044 8.66667 11.3332 8.66667ZM3.33317 8.66667H4.6665V10H3.33317V8.66667ZM5.33317 8.66667H6.6665V10H5.33317V8.66667Z" fill="currentColor"/>
+    </svg>
+  )
+}

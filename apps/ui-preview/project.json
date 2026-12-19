@@ -1,0 +1,13 @@
+{
+  "name": "ui-preview",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/ui-preview/src",
+  "projectType": "application",
+  "tags": ["type:app", "scope:app"],
+  "targets": {
+    "dev": { "command": "vite --port 5180", "options": { "cwd": "apps/ui-preview" } },
+    "build": { "command": "vite build", "options": { "cwd": "apps/ui-preview" } },
+    "typecheck": { "command": "tsc -p apps/ui-preview/tsconfig.json --noEmit" },
+    "lint": { "command": "eslint apps/ui-preview/src" }
+  }
+}

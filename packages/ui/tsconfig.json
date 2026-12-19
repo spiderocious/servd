@@ -1,0 +1,19 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "src",
+    "jsx": "react-jsx",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": [],
+    "baseUrl": ".",
+    "paths": {
+      "@servd/core": ["../core/dist/index.d.ts"],
+      "@servd/core/*": ["../core/dist/*"],
+      "@icons": ["src/icons/index.ts"]
+    }
+  },
+  "references": [{ "path": "../core" }],
+  "include": ["src"],
+  "exclude": ["src/_templates", "src/**/*.story.tsx"]
+}

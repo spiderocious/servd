@@ -1,0 +1,22 @@
+import type { SVGProps } from 'react'
+
+export interface IconProps extends SVGProps<SVGSVGElement> {
+  /** Sets both width and height. Defaults to 16 (the export's native box). */
+  size?: number | string
+}
+
+export function MoneyDollarBoxFill({ size = 16, ...props }: Readonly<IconProps>) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+      {...props}
+    >
+      <path d="M2.00309 2.00183H14.0031C14.3713 2.00183 14.6698 2.3003 14.6698 2.6685V13.3351C14.6698 13.7033 14.3713 14.0018 14.0031 14.0018H2.00309C1.63491 14.0018 1.33643 13.7033 1.33643 13.3351V2.6685C1.33643 2.3003 1.63491 2.00183 2.00309 2.00183ZM5.66976 9.33513V10.6685H7.33644V12.0018H8.66977V10.6685H9.33644C10.2569 10.6685 11.0031 9.92233 11.0031 9.0018C11.0031 8.08133 10.2569 7.33513 9.33644 7.33513H6.66977C6.48567 7.33513 6.33643 7.18593 6.33643 7.0018C6.33643 6.81773 6.48567 6.66846 6.66977 6.66846H10.3364V5.33516H8.66977V4.00183H7.33644V5.33516H6.66977C5.74929 5.33516 5.00309 6.08135 5.00309 7.0018C5.00309 7.92233 5.74929 8.66846 6.66977 8.66846H9.33644C9.52051 8.66846 9.66977 8.81773 9.66977 9.0018C9.66977 9.18593 9.52051 9.33513 9.33644 9.33513H5.66976Z" fill="currentColor"/>
+    </svg>
+  )
+}

@@ -1,0 +1,124 @@
+import { cn } from '@servd/core'
+import { X } from '@icons'
+import { useEffect, useRef } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
+
+export type DrawerDirection = 'right' | 'bottom'
+
+/** Panel width for a `right` drawer. `sm` (320px) is the compact detail default; `md` (480px) is the
+ * form-drawer width (e.g. the tax / role editors) used across the design. Ignored for `bottom`. */
+export type DrawerSize = 'sm' | 'md'
+
+export interface DrawerProps {
+  open: boolean
+  direction?: DrawerDirection
+  size?: DrawerSize
+  title?: string
+  onClose?: () => void
+  children: ReactNode
+  className?: string
+  contentClassName?: string
+}
+
+const RIGHT_WIDTH: Record<DrawerSize, string> = {
+  sm: 'w-80',
+  md: 'w-[480px]',
+}
+
+const scrimStyle: CSSProperties = {
+  transition: 'opacity var(--motion-drawer) var(--easing-in-out)',
+}
+const panelStyle: CSSProperties = {
+  transition: 'transform var(--motion-drawer) var(--easing-out)',
+}
+
+/**
+ * Drawer — a side (`right`) or bottom sheet panel with a scrim, an optional header, a scrollable body,
+ * and body-scroll lock while open. Ported from the old frontend `ui/components/drawer.tsx`; same
+ * design + behavior, Tailwind in v4 shorthand (`shadow-modal`, `rounded-l/t-drawer`). The scrim/panel
+ * transitions use the `--motion-drawer` / easing tokens via inline style, as the old component did.
+ *
+ * A11y: locks body scroll, closes on scrim click AND Escape, moves focus into the panel on open and
+ * restores it on close. The old component had `aria-modal="true"` but no Escape / focus handling — a
+ * latent keyboard-a11y gap fixed in the rebuild (surfaced, like the CallCard dark-mode fix). A full
+ * focus-TRAP (tab containment) is still a possible future enhancement.
+ */
+export function Drawer({
+  open,
+  direction = 'right',
+  size = 'sm',
+  title,
+  onClose,
+  children,
+  className,
+  contentClassName,
+}: Readonly<DrawerProps>) {
+  const panelRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const prevOverflow = document.body.style.overflow
+    const prevFocus = document.activeElement as HTMLElement | null
+    document.body.style.overflow = 'hidden'
+    panelRef.current?.focus()
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') onClose?.()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKey)
+      prevFocus?.focus?.()
+    }
+  }, [open, onClose])
+
+  if (!open) return null
+
+  return (
+    <div
+      className={cn('fixed inset-0 z-50', className)}
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+    >
+      <div
+        className="absolute inset-0 bg-black/[0.32]"
+        onClick={onClose}
+        aria-hidden="true"
+        style={scrimStyle}
+      />
+
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        className={cn(
+          'absolute flex flex-col bg-panel shadow-modal focus:outline-none',
+          direction === 'right'
+            ? `top-0 right-0 h-full ${RIGHT_WIDTH[size]} max-w-full rounded-l-drawer`
+            : 'right-0 bottom-0 left-0 max-h-[90dvh] rounded-t-drawer',
+          contentClassName,
+        )}
+        style={panelStyle}
+      >
+        {title || onClose ? (
+          <div className="flex shrink-0 items-center justify-between border-b border-border px-5 pt-5 pb-4">
+            {title ? (
+              <h2 className="text-[17px] font-semibold leading-6 text-text">{title}</h2>
+            ) : null}
+            {onClose ? (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close"
+                className="ml-auto flex h-8 w-8 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-page"
+              >
+                <X size={16} />
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+        <div className="flex-1 overflow-y-auto p-5">{children}</div>
+      </div>
+    </div>
+  )
+}

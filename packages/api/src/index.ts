@@ -1,0 +1,40 @@
+// @servd/api — browser data layer. Depends on @servd/core only. NEVER imported by a backend,
+// never imported by @servd/ui.
+//
+// Ported from the old frontend `shared/` (sprint 007 data-layer port): the apiClient
+// (envelope-aware fetch, 401→refresh→retry, idempotency keys), the EP endpoint registry, the SSE
+// client, the token store, the auth context/provider, the payment launcher, and the react-query
+// foundation (client factory + provider) that every feature's api/ hooks build on.
+//
+// Note: shared TYPES (ApiEnvelope/ApiError/AuthUser/…), money + routes helpers, and resolveError
+// live in @servd/core (framework-free); useToast lives in @servd/ui. Import those from there.
+
+// ── HTTP client + endpoints
+export { apiClient } from './services/api-client'
+export { EP } from './constants/endpoints'
+
+// ── Token store (in-memory access token + localStorage refresh token)
+export { tokenStore } from './services/token-store'
+
+// ── SSE live stream
+export { sseClient } from './services/sse-client'
+
+// ── Payment launcher (provider-agnostic hosted-surface launch + mock routing)
+export { isMockUrl, mockCheckoutUrl, launchPayment } from './services/payment-launcher'
+
+// ── Auth context + JWT audience decode
+export { AuthProvider, useAuth } from './context/auth-context'
+export { decodeAudience } from './auth/decode-audience'
+
+// ── React-query foundation (one client per app, mounted via QueryProvider)
+export { createQueryClient } from './query/query-client'
+export { QueryProvider } from './query/query-provider'
+
+// ── Env (base URL etc.)
+export { ENV } from './config/env'
+
+// ── Mock mode (USE_MOCK): the seam lives inside apiClient; the app installs fixtures at startup.
+// Fixture authors use registerMock/registerMocks/mockError; the app calls installMocks().
+export { installMocks } from './mock/install-mocks'
+export { registerMock, registerMocks, mockError } from './mock/mock-registry'
+export type { MockHandler, MockContext, MockError, HttpMethod } from './mock/mock-registry'

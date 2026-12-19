@@ -1,0 +1,22 @@
+# Netlify — Servd guest app
+# Set this file's folder (apps/guest) as the site's "Base directory" in the Netlify UI.
+# Install runs from the workspace root so the @servd/* source packages resolve.
+
+[build]
+  # From apps/guest → up to workspace root, install once, build just this app.
+  command = "cd ../.. && corepack enable && pnpm install --frozen-lockfile && pnpm --filter @servd/app-guest build"
+  # publish is relative to this base directory (apps/guest).
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+  # Honor the constitution's supply-chain delay and keep CI installs non-interactive.
+  PNPM_VERSION = "11.13.0"
+  NPM_FLAGS = "--version"   # stop Netlify's implicit `npm install`; pnpm handles deps.
+
+# SPA fallback — the app has no router basename and owns its origin root.
+# Without this, any deep link 404s on reload.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

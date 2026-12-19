@@ -1,0 +1,22 @@
+import type { SVGProps } from 'react'
+
+export interface IconProps extends SVGProps<SVGSVGElement> {
+  /** Sets both width and height. Defaults to 16 (the export's native box). */
+  size?: number | string
+}
+
+export function ShadowFill({ size = 16, ...props }: Readonly<IconProps>) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+      {...props}
+    >
+      <path d="M1.3335 1.99992C1.3335 1.63173 1.63198 1.33325 2.00016 1.33325H11.3335C11.7017 1.33325 12.0002 1.63173 12.0002 1.99992V3.99992H14.0002C14.3684 3.99992 14.6668 4.2984 14.6668 4.66658V13.9999C14.6668 14.3681 14.3684 14.6666 14.0002 14.6666H4.66683C4.29864 14.6666 4.00016 14.3681 4.00016 13.9999V11.9999H2.00016C1.63198 11.9999 1.3335 11.7015 1.3335 11.3333V1.99992ZM5.3335 11.9999V13.3333H7.62636L6.29306 11.9999H5.3335ZM7.7073 11.9999L9.04063 13.3333H10.9597L9.62636 11.9999H7.7073ZM13.3335 13.3333V12.3737L12.0002 11.0404V11.3333C12.0002 11.7015 11.7017 11.9999 11.3335 11.9999H11.0406L12.374 13.3333H13.3335ZM13.3335 9.04039L12.0002 7.70705V9.62612L13.3335 10.9595V9.04039ZM13.3335 7.62612V5.33325H12.0002V6.29281L13.3335 7.62612Z" fill="currentColor"/>
+    </svg>
+  )
+}

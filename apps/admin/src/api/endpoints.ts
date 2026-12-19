@@ -1,0 +1,39 @@
+/**
+ * Admin console endpoints (`/admin/*`), relative to `/api/v1` (apiClient composes base URL + the
+ * prefix). The shared `@servd/api` `EP` deliberately EXCLUDES `/admin/*` (see its header comment) —
+ * they belong to this app. Verified 1:1 against the live backend route table
+ * (`backend/internal/modules/admin/admin.routes.go`, re-read 2026-12-19); a static path is a plain
+ * string, a path with a param is a function. Never write an admin path inline in a screen.
+ */
+export const EP_ADMIN = {
+  /* Auth (public — no admin token) */
+  AUTH_LOGIN: '/admin/auth/login',
+  AUTH_VERIFY: '/admin/auth/verify',
+  ME: '/admin/me',
+
+  /* Config / flags — admin:config */
+  CONFIG: '/admin/config',
+
+  /* Providers — admin:providers */
+  PROVIDERS: '/admin/providers',
+
+  /* Businesses — admin:businesses */
+  BUSINESSES: '/admin/businesses',
+  BUSINESS: (id: string) => `/admin/businesses/${id}`,
+  BUSINESS_SUSPEND: (id: string) => `/admin/businesses/${id}/suspend`,
+  BUSINESS_REACTIVATE: (id: string) => `/admin/businesses/${id}/reactivate`,
+
+  /* Money ops — admin:money */
+  MONEY_REFUND: '/admin/money/refund',
+  MONEY_PAYOUT_RETRY: '/admin/money/payout-retry',
+
+  /* Dashboards / trace-a-code / audit — admin:dashboards */
+  OPS_DASHBOARD: '/admin/ops/dashboard',
+  CODES: '/admin/codes',
+  CODE: (code: string) => `/admin/codes/${code}`,
+  AUDIT: '/admin/audit',
+
+  /* Operators — admin:users (super_admin in practice) */
+  OPERATORS: '/admin/operators',
+  OPERATOR: (id: string) => `/admin/operators/${id}`,
+} as const

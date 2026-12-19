@@ -1,0 +1,22 @@
+import type { SVGProps } from 'react'
+
+export interface IconProps extends SVGProps<SVGSVGElement> {
+  /** Sets both width and height. Defaults to 16 (the export's native box). */
+  size?: number | string
+}
+
+export function GamepadLine({ size = 16, ...props }: Readonly<IconProps>) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+      {...props}
+    >
+      <path d="M11.3332 2.66663C13.5423 2.66663 15.3332 4.45749 15.3332 6.66663V9.33329C15.3332 11.5424 13.5423 13.3333 11.3332 13.3333H4.6665C2.45736 13.3333 0.666504 11.5424 0.666504 9.33329V6.66663C0.666504 4.45749 2.45736 2.66663 4.6665 2.66663H11.3332ZM11.3332 3.99996H4.6665C3.23837 3.99996 2.07245 5.12261 2.0031 6.53353L1.99984 6.66663V9.33329C1.99984 10.7614 3.12248 11.9274 4.53341 11.9967L4.6665 12H11.3332C12.7613 12 13.9272 10.8773 13.9966 9.46636L13.9998 9.33329V6.66663C13.9998 5.23849 12.8772 4.07257 11.4662 4.00323L11.3332 3.99996ZM6.6665 5.99996V7.33329H7.99984V8.66663H6.66584L6.6665 9.99996H5.33317L5.3325 8.66663H3.99984V7.33329H5.33317V5.99996H6.6665ZM11.9998 8.66663V9.99996H10.6665V8.66663H11.9998ZM10.6665 5.99996V7.33329H9.33317V5.99996H10.6665Z" fill="currentColor"/>
+    </svg>
+  )
+}

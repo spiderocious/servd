@@ -1,0 +1,21 @@
+{
+  "name": "ui",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/ui/src",
+  "projectType": "library",
+  "tags": ["type:ui", "scope:shared"],
+  "targets": {
+    "typecheck": {
+      "command": "tsc -p packages/ui/tsconfig.json --noEmit"
+    },
+    "build": {
+      "command": "tsc -p packages/ui/tsconfig.json"
+    },
+    "lint": {
+      "command": "eslint packages/ui/src"
+    },
+    "context": {
+      "command": "node packages/ui/cli/servd-ui.mjs check"
+    }
+  }
+}

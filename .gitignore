@@ -1,0 +1,14 @@
+node_modules
+dist
+tmp
+*.tsbuildinfo
+.nx/cache
+.nx/workspace-data
+*.local
+.env
+.DS_Store
+vite.config.*.timestamp*
+
+# @servd/icons: generated discovery gallery (regenerate via scripts/gallery.mjs).
+# The generator stays committed; its 2.8MB output does not.
+packages/icons/gallery/

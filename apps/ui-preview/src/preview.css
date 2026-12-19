@@ -1,0 +1,48 @@
+/* Preview-app chrome only. The components themselves are styled by @servd/ui. */
+
+/* Theme the page surface itself from tokens, so dark mode actually paints a dark
+   background + light inherited text. Without this the body stays browser-default
+   (black text on a transparent page), which in dark mode makes every label that
+   relies on inherited color invisible. */
+html,
+body {
+  margin: 0;
+  background: var(--color-page-bg);
+  color: var(--color-text-primary);
+}
+
+.dsp-shell {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  min-height: 100dvh;
+  background: var(--color-page-bg);
+  color: var(--color-text-primary);
+}
+.dsp-nav {
+  border-right: 1px solid var(--color-border-subtle);
+  background: var(--color-panel-bg);
+  padding: 20px 12px;
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100dvh;
+  overflow-y: auto;
+}
+.dsp-nav h1 { font-size: 15px; font-weight: 700; color: var(--color-text-primary); margin: 0 8px 16px; }
+.dsp-nav .group { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-text-muted); margin: 16px 8px 6px; }
+.dsp-nav button {
+  display: block; width: 100%; text-align: left;
+  padding: 6px 8px; border: 0; background: transparent; border-radius: 8px;
+  font: inherit; font-size: 14px; color: var(--color-text-secondary); cursor: pointer;
+}
+.dsp-nav button:hover { background: var(--color-page-bg); }
+.dsp-nav button[aria-current="true"] { background: var(--color-nav-item-active); color: var(--color-text-primary); font-weight: 600; }
+.dsp-main { padding: 32px 40px; min-width: 0; }
+.dsp-title { font-size: 24px; font-weight: 700; color: var(--color-text-primary); margin: 0; }
+.dsp-meta { font-size: 13px; color: var(--color-text-muted); margin: 4px 0 24px; }
+.dsp-state { border: 1px solid var(--color-border-subtle); border-radius: 12px; margin-bottom: 16px; overflow: hidden; }
+.dsp-state-label { font-size: 12px; font-weight: 600; color: var(--color-text-muted); padding: 10px 14px; border-bottom: 1px solid var(--color-border-subtle); background: var(--color-page-bg); }
+.dsp-state-canvas { padding: 24px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; background: var(--color-page-bg); color: var(--color-text-primary); }
+.dsp-doc { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--color-border-subtle); color: var(--color-text-secondary); font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
+.dsp-empty { color: var(--color-text-muted); }
+.dsp-theme-toggle { margin: 0 8px 12px; }

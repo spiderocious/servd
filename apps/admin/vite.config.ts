@@ -1,0 +1,21 @@
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+import tailwind from '@tailwindcss/vite'
+import { fileURLToPath } from 'node:url'
+
+// @servd/* resolve to package source; Vite transpiles them in-app (fast HMR, no prebuild).
+const r = (p: string) => fileURLToPath(new URL(p, import.meta.url))
+
+export default defineConfig({
+  plugins: [react(), tailwind()],
+  resolve: {
+    alias: {
+      '@servd/core': r('../../packages/core/src/index.ts'),
+      '@servd/api': r('../../packages/api/src/index.ts'),
+      '@servd/ui/tokens/theme.css': r('../../packages/ui/src/tokens/theme.css'),
+      '@servd/ui': r('../../packages/ui/src/index.ts'),
+      '@icons': r('../../packages/ui/src/icons/index.ts'),
+    },
+  },
+  server: { port: 5177 },
+})
