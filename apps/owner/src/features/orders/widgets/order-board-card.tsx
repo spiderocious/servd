@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { formatMoney } from '@servd/core'
-import { Box, Button, Divider, Row, Spacer, Stack, Text } from '@servd/ui'
+import { Box, Button, Divider, Flex, Row, Spacer, Stack, Text } from '@servd/ui'
 import { Play, Check, CheckCircle2, Timer, Clock } from '@icons'
 import type { OrderView } from '../types/orders'
 import { OrderLines } from './order-lines'
@@ -152,7 +152,9 @@ export function OrderBoardCard({
             <span style={{ fontSize: 16, fontWeight: 500 }}>{tileNumber}</span>
           </span>
           <Stack gap={1}>
-            <Row gap={2} align="center">
+            {/* Identity line wraps on narrow widths so the payment chip drops under the name+ref
+                instead of pushing the row past the card edge. */}
+            <Flex direction="row" gap={2} align="center" wrap>
               <Text weight="medium">{tableLabel}</Text>
               <Text size="sm" tone="text-muted">
                 {order.ref}
@@ -160,13 +162,13 @@ export function OrderBoardCard({
               <Chip tone={order.paymentState === 'paid' ? 'green' : 'amber'}>
                 {order.paymentState === 'paid' ? 'Paid' : 'Unpaid'}
               </Chip>
-            </Row>
+            </Flex>
             <Text size="sm" tone="text-muted">
               {meta}
             </Text>
           </Stack>
           <Spacer grow />
-          <Stack gap={2} align="end">
+          <Stack gap={2} align="end" style={{ flexShrink: 0 }}>
             <Text weight="medium">{formatMoney(order.total)}</Text>
             {status}
           </Stack>
@@ -191,9 +193,10 @@ export function OrderBoardCard({
           </Box>
         ) : null}
 
-        {/* Actions */}
+        {/* Actions — wrap onto multiple lines on narrow (phone) widths so no action is clipped; on
+            desktop they fit on one line so wrap is a no-op (layout-only, all actions preserved). */}
         {showActions ? (
-          <Row gap={2} align="center">
+          <Flex direction="row" gap={2} align="center" wrap>
             {order.status === 'incoming' ? (
               <>
                 <Button variant="primary" size="sm" leftIcon={<Play size={16} />} onClick={onStart} loading={busy}>
@@ -235,7 +238,7 @@ export function OrderBoardCard({
                 Collect cash
               </Button>
             ) : null}
-          </Row>
+          </Flex>
         ) : null}
       </Stack>
     </Box>

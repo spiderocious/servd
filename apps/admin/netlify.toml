@@ -1,18 +1,20 @@
 # Netlify — Servd admin app
-# Set this file's folder (apps/admin) as the site's "Base directory" in the Netlify UI.
-# Install runs from the workspace root so the @servd/* source packages resolve.
+#
+# IMPORTANT: web/ is the git repo root, so in the Netlify UI the Base directory is the
+# repository root (web/). The build therefore runs FROM web/ — no 'cd' needed. The
+# "Project to deploy" picker (apps/admin) is only how Netlify locates this netlify.toml.
+#
+# Publish dir is relative to the repo root (web/), hence apps/admin/dist.
 
 [build]
-  # From apps/admin → up to workspace root, install once, build just this app.
-  command = "cd ../.. && corepack enable && pnpm install --frozen-lockfile && pnpm --filter @servd/app-admin build"
-  # publish is relative to this base directory (apps/admin).
-  publish = "dist"
+  command = "corepack enable && pnpm install --frozen-lockfile && pnpm --filter @servd/app-admin build"
+  publish = "apps/admin/dist"
 
 [build.environment]
   NODE_VERSION = "20"
-  # Honor the constitution's supply-chain delay and keep CI installs non-interactive.
   PNPM_VERSION = "11.13.0"
-  NPM_FLAGS = "--version"   # stop Netlify's implicit `npm install`; pnpm handles deps.
+  # Stop Netlify's implicit 'npm install'; pnpm handles deps.
+  NPM_FLAGS = "--version"
 
 # SPA fallback — the app has no router basename and owns its origin root.
 # Without this, any deep link 404s on reload.

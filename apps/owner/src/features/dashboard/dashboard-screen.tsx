@@ -6,12 +6,14 @@ import {
   Button,
   Chart,
   DateRangePicker,
+  Grid,
   Row,
   Spacer,
   Spinner,
   StatCard,
   Stack,
   Text,
+  useBreakpoint,
 } from '@servd/ui'
 import type { DateRangeOption } from '@servd/ui'
 import { Download, Camera, QrCode, Users, Utensils } from '@icons'
@@ -68,6 +70,10 @@ export function DashboardScreen() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const { data: business } = useBusinessProfile()
+
+  // Phone (`base`, <768) reflows the header into two rows and the stat grid into 1-full + 2 (Figma
+  // mobile 2045:6961). Tablet (`md`) + desktop (`lg`) keep the single-row header + 3-across stats.
+  const isPhone = useBreakpoint() === 'base'
 
   const [range, setRange] = useState<ReportRange>('7d')
 
@@ -147,20 +153,41 @@ export function DashboardScreen() {
       }}
     >
       <Stack gap={8}>
-        <Row gap={3} align="center">
-          <Text as="h1" size="display" weight="medium">
-            Welcome back, {greetingName}
-          </Text>
-          <Spacer grow />
-          <DateRangePicker value={range} onChange={(v) => setRange(v as ReportRange)} options={RANGES} />
-          <Button
-            variant="primary"
-            leftIcon={<Download size={16} />}
-            onClick={() => navigate(ROUTES.OWNER.REPORTS.absPath)}
-          >
-            Download sales report
-          </Button>
-        </Row>
+        {isPhone ? (
+          // Phone: title on its own line, then controls on a second row (date picker + full-width
+          // download button) — Figma mobile 2045:6961.
+          <Stack gap={5}>
+            <Text as="h1" size="display" weight="medium">
+              Welcome back, {greetingName}
+            </Text>
+            <Row gap={3} align="center">
+              <DateRangePicker value={range} onChange={(v) => setRange(v as ReportRange)} options={RANGES} />
+              <Spacer grow />
+              <Button
+                variant="primary"
+                leftIcon={<Download size={16} />}
+                onClick={() => navigate(ROUTES.OWNER.REPORTS.absPath)}
+              >
+                Download sales report
+              </Button>
+            </Row>
+          </Stack>
+        ) : (
+          <Row gap={3} align="center">
+            <Text as="h1" size="display" weight="medium">
+              Welcome back, {greetingName}
+            </Text>
+            <Spacer grow />
+            <DateRangePicker value={range} onChange={(v) => setRange(v as ReportRange)} options={RANGES} />
+            <Button
+              variant="primary"
+              leftIcon={<Download size={16} />}
+              onClick={() => navigate(ROUTES.OWNER.REPORTS.absPath)}
+            >
+              Download sales report
+            </Button>
+          </Row>
+        )}
 
         {/* Figma (173:6867) shows the setup card on the home screen; keep it visible (the logo step
             has no backend signal so the card never fully clears on its own — flagged in FIGMA-PASS-2). */}
@@ -172,8 +199,10 @@ export function DashboardScreen() {
           </Box>
         ) : summary ? (
           <Stack gap={8}>
-            <Row gap={4} align="stretch">
-              <Box style={{ flex: 1, display: 'flex' }}>
+            {(() => {
+              // The three KPI cards, built once. Figma: 3-across on tablet/desktop; on phone the Gross
+              // sales card is full-width and the other two share a 2-col row (2045:6961).
+              const grossCard = (
                 <StatCard
                   selected
                   label="Gross sales"
@@ -182,9 +211,9 @@ export function DashboardScreen() {
                   deltaDirection={deltaDir(deltas?.gross)}
                   style={{ width: '100%' }}
                 />
-              </Box>
-              <Box style={{ flex: 1, display: 'flex' }}>
-                {/* Avg prep time: no backend field yet — placeholder, flagged in FIGMA-PASS-2.md. */}
+              )
+              const prepCard = (
+                // Avg prep time: no backend field yet — placeholder, flagged in FIGMA-PASS-2.md.
                 <StatCard
                   label="Avg prep time"
                   value={DASHBOARD_PLACEHOLDER.avgPrep.label}
@@ -192,8 +221,8 @@ export function DashboardScreen() {
                   deltaDirection={DASHBOARD_PLACEHOLDER.avgPrep.deltaDirection}
                   style={{ width: '100%' }}
                 />
-              </Box>
-              <Box style={{ flex: 1, display: 'flex' }}>
+              )
+              const ordersCard = (
                 <StatCard
                   label="Number of orders"
                   value={String(summary.orders)}
@@ -201,8 +230,23 @@ export function DashboardScreen() {
                   deltaDirection={deltaDir(deltas?.orders)}
                   style={{ width: '100%' }}
                 />
-              </Box>
-            </Row>
+              )
+              return isPhone ? (
+                <Stack gap={4}>
+                  {grossCard}
+                  <Grid cols={2} gap={4}>
+                    {prepCard}
+                    {ordersCard}
+                  </Grid>
+                </Stack>
+              ) : (
+                <Grid cols={3} gap={4}>
+                  {grossCard}
+                  {prepCard}
+                  {ordersCard}
+                </Grid>
+              )
+            })()}
 
             <Stack gap={5}>
               <Row align="center">
@@ -236,8 +280,9 @@ export function DashboardScreen() {
               )}
             </Stack>
 
-            {/* Best / lowest selling item — no per-item ranking endpoint; placeholder, flagged. */}
-            <Row gap={4} align="stretch">
+            {/* Best / lowest selling item — no per-item ranking endpoint; placeholder, flagged.
+                2-across on tablet/desktop, stacked on phone (Figma mobile 2045:6961). */}
+            <Grid cols={{ base: 1, md: 2 }} gap={4}>
               <SellerCard
                 caption="Best selling item"
                 name={DASHBOARD_PLACEHOLDER.bestSeller.name}
@@ -248,7 +293,7 @@ export function DashboardScreen() {
                 name={DASHBOARD_PLACEHOLDER.lowestSeller.name}
                 sub={DASHBOARD_PLACEHOLDER.lowestSeller.sub}
               />
-            </Row>
+            </Grid>
           </Stack>
         ) : null}
       </Stack>
