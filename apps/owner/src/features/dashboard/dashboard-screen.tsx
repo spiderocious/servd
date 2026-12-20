@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { formatMoneyWhole, ROUTES } from '@servd/core'
+import { formatMoneyWhole, formatMoney, ROUTES } from '@servd/core'
 import {
   Box,
   Button,
@@ -22,14 +22,15 @@ import { useAuth } from '@servd/api'
 import { useBusinessProfile } from '../../app/shell/api/use-business'
 import {
   useSales,
+  useSalesItems,
+  usePrepTime,
   useSummary,
   useSummaryCompare,
   useHasMenu,
   useHasStaff,
   useHasTables,
 } from './api/use-dashboard'
-import { DASHBOARD_PLACEHOLDER } from './api/dashboard-placeholders'
-import type { ReportRange, SummaryDelta } from './types/dashboard'
+import type { ItemSales, ReportRange, SummaryDelta } from './types/dashboard'
 import { SetupChecklist } from './widgets/setup-checklist'
 import type { SetupStep } from './widgets/setup-checklist'
 import { SellerCard } from './widgets/seller-card'
@@ -54,6 +55,21 @@ function ngnShort(minor: number): string {
 /** Drop a trailing ".0" so 120.0 → "120" but 1.2 stays "1.2". */
 function trimZero(n: number): string {
   return n.toFixed(1).replace(/\.0$/, '')
+}
+
+/** Average prep seconds → a human label: "45 secs", "6 mins", "6m 30s". */
+function formatPrep(seconds: number): string {
+  const s = Math.round(seconds)
+  if (s < 60) return `${s} ${s === 1 ? 'sec' : 'secs'}`
+  const mins = Math.floor(s / 60)
+  const rem = s % 60
+  if (rem === 0) return `${mins} ${mins === 1 ? 'min' : 'mins'}`
+  return `${mins}m ${rem}s`
+}
+
+/** Sales sub-line for a seller card: "₦9,000.00 · 2 orders this week". */
+function sellerSub(item: ItemSales): string {
+  return `${formatMoney(item.gross)} · ${item.orders} ${item.orders === 1 ? 'order' : 'orders'}`
 }
 
 /**
@@ -82,6 +98,8 @@ export function DashboardScreen() {
   const summaryQ = useSummary(range)
   const compareQ = useSummaryCompare(range)
   const salesQ = useSales(range)
+  const itemsQ = useSalesItems(range)
+  const prepQ = usePrepTime(range)
   const menu = useHasMenu()
   const tables = useHasTables()
   const staff = useHasStaff()
@@ -100,7 +118,22 @@ export function DashboardScreen() {
       })),
     [salesQ.data, todayIndex],
   )
-  const greetingName = user?.name?.split(' ')[0] ?? DASHBOARD_PLACEHOLDER.ownerFirstName
+  // Real first name from the restored session; a generic "there" only until /auth/me resolves (never
+  // a fabricated name).
+  const greetingName = user?.name?.split(' ')[0] ?? 'there'
+
+  // Avg prep time, real: "—" until there's at least one completed ticket in the window (readyTickets
+  // is 0 on a business that hasn't cooked anything yet), otherwise m:ss-ish minutes.
+  const prep = prepQ.data
+  const prepValue = prep && prep.readyTickets > 0 ? formatPrep(prep.avgPrepSeconds) : '—'
+  const prepDelta =
+    prep && prep.readyTickets > 0
+      ? `Across ${prep.readyTickets} ${prep.readyTickets === 1 ? 'order' : 'orders'}`
+      : 'No completed orders yet'
+
+  // Best / lowest selling item, real: the backend's top/lowest pointers (null when no sales).
+  const bestSeller = itemsQ.data?.top ?? null
+  const lowestSeller = itemsQ.data?.lowest ?? null
 
   const steps: SetupStep[] = [
     {
@@ -212,12 +245,12 @@ export function DashboardScreen() {
                 />
               )
               const prepCard = (
-                // Avg prep time: no backend field yet — placeholder, flagged in FIGMA-PASS-2.md.
+                // Avg prep time, real (GET /owner/reports/prep-time): ready_at − started_at over
+                // completed tickets. Honest "—" until there's data.
                 <StatCard
                   label="Avg prep time"
-                  value={DASHBOARD_PLACEHOLDER.avgPrep.label}
-                  delta={DASHBOARD_PLACEHOLDER.avgPrep.delta}
-                  deltaDirection={DASHBOARD_PLACEHOLDER.avgPrep.deltaDirection}
+                  value={prepValue}
+                  delta={prepDelta}
                   style={{ width: '100%' }}
                 />
               )
@@ -286,18 +319,19 @@ export function DashboardScreen() {
               </QueryState>
             </Stack>
 
-            {/* Best / lowest selling item — no per-item ranking endpoint; placeholder, flagged.
-                2-across on tablet/desktop, stacked on phone (Figma mobile 2045:6961). */}
+            {/* Best / lowest selling item, real (GET /owner/reports/sales/items top/lowest). Honest
+                "—/No sales yet" when the window has no paid sales. 2-across on tablet/desktop,
+                stacked on phone (Figma mobile 2045:6961). */}
             <Grid cols={{ base: 1, md: 2 }} gap={4}>
               <SellerCard
                 caption="Best selling item"
-                name={DASHBOARD_PLACEHOLDER.bestSeller.name}
-                sub={DASHBOARD_PLACEHOLDER.bestSeller.sub}
+                name={bestSeller?.name ?? '—'}
+                sub={bestSeller ? sellerSub(bestSeller) : 'No sales in this period yet'}
               />
               <SellerCard
                 caption="Lowest selling item"
-                name={DASHBOARD_PLACEHOLDER.lowestSeller.name}
-                sub={DASHBOARD_PLACEHOLDER.lowestSeller.sub}
+                name={lowestSeller?.name ?? '—'}
+                sub={lowestSeller ? sellerSub(lowestSeller) : 'No sales in this period yet'}
               />
             </Grid>
             </Stack>

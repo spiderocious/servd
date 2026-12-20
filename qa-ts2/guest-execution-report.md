@@ -130,9 +130,10 @@ const notFound =
 
 **Evidence:** `screenshots/guest/M-02-BUG-generic-error-for-invalid-code.png` (the bug) vs `M-02b-notfound-ui-only-via-404.png` (the correct UI, reachable only via 404).
 
-### OBS-G02 — Menu GET fires 2–3× per load (P3, likely dev-only)
+### OBS-G02 — Menu GET fires 2–3× per load — **CONFIRMED DEV-ONLY, CLOSED (prod-build verified 2026-12-20)**
 
-`GET /api/v1/menu/:code` fires 2–3 times on each load/Try-again (two OPTIONS + multiple GETs, HAR-confirmed). Consistent with React 18 StrictMode double-invoking the `useMenu` `useEffect` in dev. Verify against a production build; if StrictMode-only, close. Root-cause tied to CC-08 (raw useEffect fetch, not react-query, which would dedupe).
+`GET /api/v1/menu/:code` fired 2–3 times per load in **dev** (two OPTIONS + multiple GETs, HAR-confirmed) — React 18 StrictMode double-invoking the `useMenu` `useEffect`.
+**Prod-build check:** built guest for production (`nx build guest`, `VITE_USE_MOCK=false` → :8091) and served it via `vite preview` on :5373 (bundled `assets/*.js`, not Vite source). Clean measurement, fresh browser profile: **exactly 1 `GET /api/v1/menu/:code` per load** (1 OPTIONS preflight + 1 GET). The StrictMode double-invoke is gone in production — **OBS-G02 does not affect prod; closed.** The underlying CC-08 (raw `useEffect` fetch, not react-query) remains as a separate code-quality note, independent of this now-closed symptom.
 
 ### OBS-G03 — "4 orders" label for 4 units of one item (P3 copy)
 

@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import {
   Avatar,
   Badge,
@@ -17,7 +16,8 @@ import {
   Text,
   useToast,
 } from '@servd/ui'
-import { ApiError, ROUTES, resolveError } from '@servd/core'
+import { ApiError, resolveError } from '@servd/core'
+import { useAuth } from '@servd/api'
 import { WaiterShell } from '../../app/shell/waiter-shell'
 import { useTheme } from '../../app/theme/theme-provider'
 import {
@@ -67,7 +67,7 @@ function openWorkRows(calls: CallView[], orders: OrderView[]): OpenWorkRow[] {
  */
 export function WaiterMeScreen() {
   const { toast } = useToast()
-  const navigate = useNavigate()
+  const auth = useAuth()
   const { theme, toggleTheme } = useTheme()
   const branchId = useBranchId()
   const shiftQ = useShiftQuery()
@@ -91,7 +91,13 @@ export function WaiterMeScreen() {
   const myOpenSessions = (floorQ.data ?? []).filter((f) => f.ownerUserId === ME).map((f) => f.sessionId)
 
   const name = 'You'
-  const logout = () => navigate(ROUTES.WAITER.LOGIN.absPath)
+  // Real logout: end the session so the auth guard hands off to the accounts front door for a fresh
+  // sign-in (W-10 — "Log out" used to only navigate to the PIN lock while keeping the session alive,
+  // which stranded the device as locked-but-authed). "Lock this device" (keep session, PIN re-lock)
+  // is a separate action tracked in waiter-first-login-spec.md.
+  const logout = () => {
+    auth.logout()
+  }
 
   const doneCalls = calls.filter((c) => c.status === 'done')
   const responded = calls.filter((c) => c.responseSeconds !== null)

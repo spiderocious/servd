@@ -55,7 +55,7 @@ export function unitPrice(item: MenuItem, variationId: string | null, sideIds: s
 /** Why a menu load failed — drives which recovery actions the error screen offers:
  *  - `not-found`: the code doesn't match a table (invalid/expired/typo) → re-enter or re-scan the code.
  *  - `network`: the request itself failed (offline, server down, CORS) → the code may be fine → retry. */
-export type MenuErrorKind = 'not-found' | 'network'
+export type MenuErrorKind = 'not-found' | 'no-menu' | 'network'
 
 type MenuState =
   | { status: 'loading' }
@@ -104,6 +104,18 @@ export function useMenu(tableToken: string | undefined, options: UseMenuOptions 
         // token, so a bad code and a real-but-inactive one are indistinguishable (anti-enumeration).
         // So a forbidden/bad-token response is a "wrong code", NOT a connection problem — map it to
         // not-found (re-scan/re-enter), never the network/retry arm (whose retry would just loop).
+        // SV-MENU-ERR-0004 is a DISTINCT case from a bad token: the table is valid, but the
+        // restaurant hasn't published a live menu yet. Don't tell the guest their code is wrong
+        // (it isn't) and don't send them into the network/retry loop — say the menu isn't ready.
+        if (err instanceof ApiError && err.code === 'SV-MENU-ERR-0004') {
+          setState({
+            status: 'error',
+            kind: 'no-menu',
+            message:
+              "This restaurant hasn’t published its menu yet. Please check with a member of staff.",
+          })
+          return
+        }
         const notFound =
           err instanceof ApiError &&
           (err.isNotFound() || err.isForbidden() || err.code === 'SV-MENU-ERR-0005' || err.status === 404)

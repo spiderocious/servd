@@ -18,14 +18,19 @@ const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del']
 export function WaiterLoginScreen() {
   const navigate = useNavigate()
   const { toast } = useToast()
-  const { user } = useAuth()
+  const { user, logout } = useAuth()
   const [pin, setPin] = useState('')
   const [wrong, setWrong] = useState(false)
   const [locked, setLocked] = useState(false)
+  // No active session to unlock (principal-less 401): the PIN can't authenticate from cold, so this
+  // isn't a "wrong PIN" — the waiter needs to sign in again, not retry the keypad.
+  const [noSession, setNoSession] = useState(false)
   const [checking, setChecking] = useState(false)
 
-  const name = user?.name ?? 'there'
-  const firstName = name.split(' ')[0]
+  // Only greet by name when we actually have a restored user; otherwise don't invent one ("there"
+  // read as a real name, giving a "T" avatar and "Welcome back, there").
+  const firstName = user?.name?.split(' ')[0] ?? null
+  const avatarName = user?.name ?? 'Servd'
 
   const press = useCallback(
     (key: string) => {
@@ -43,14 +48,25 @@ export function WaiterLoginScreen() {
       apiClient
         .post(EP.AUTH_PIN_VERIFY, { userId: user?.id ?? 'usr_me', pin: next })
         .then(() => {
-          toast(`Welcome back, ${firstName}`, 'success')
+          toast(firstName ? `Welcome back, ${firstName}` : 'Welcome back', 'success')
           navigate(ROUTES.WAITER.CALLS.absPath)
         })
         .catch((err: unknown) => {
           if (err instanceof ApiError) {
-            if (err.code === 'SV-AUTH-ERR-0106') setLocked(true)
-            else setWrong(true)
-            toast(resolveError(err).message, 'error')
+            if (err.code === 'SV-AUTH-ERR-0106') {
+              setLocked(true)
+              toast(resolveError(err).message, 'error')
+            } else if (err.code === 'SV-AUTH-ERR-0105') {
+              // A genuine wrong PIN against a live session.
+              setWrong(true)
+              toast(resolveError(err).message, 'error')
+            } else {
+              // SV-AUTH-ERR-0001 (no principal) or any other auth failure: there's no session to
+              // unlock. Tell the truth — the PIN wasn't wrong, the session is gone — and point them
+              // to sign in again rather than looping on the keypad.
+              setNoSession(true)
+              toast('Your session has ended. Please sign in again.', 'error')
+            }
           } else {
             // Network/CORS failure (not an ApiError): don't clear silently — tell the waiter the
             // sign-in couldn't reach the server so a dead connection doesn't look like a wrong PIN.
@@ -74,16 +90,18 @@ export function WaiterLoginScreen() {
 
   const message = locked
     ? 'Too many wrong PINs. A manager has to unlock this device.'
-    : wrong
-      ? 'Wrong PIN. Try again.'
-      : ''
+    : noSession
+      ? 'Your session has ended. Please sign in again.'
+      : wrong
+        ? 'Wrong PIN. Try again.'
+        : ''
 
   return (
     <Center style={{ minHeight: '100dvh', padding: 16 }}>
       <Stack gap={4} align="center" style={{ width: '100%', maxWidth: 360, textAlign: 'center' }}>
-        <Avatar name={name} size="lg" tone="green" />
+        <Avatar name={avatarName} size="lg" tone="green" />
         <Text size="xl" weight="semibold">
-          Welcome back, {firstName}
+          {firstName ? `Welcome back, ${firstName}` : 'Welcome back'}
         </Text>
         <Text size="sm" tone="text-muted">
           The app locked while you were away. Enter your 4 digit PIN.
@@ -132,15 +150,22 @@ export function WaiterLoginScreen() {
           )}
         </Grid>
 
-        <Box
-          as="button"
-          onClick={() => navigate(ROUTES.WAITER.LOGIN.absPath)}
-          style={{ background: 'none' }}
-        >
-          <Text size="sm" weight="semibold" tone="text-link">
-            Not {firstName}? Switch user
-          </Text>
-        </Box>
+        {firstName ? (
+          <Box
+            as="button"
+            onClick={() => {
+              // Switching user means ending this session so someone else can sign in fresh. (Cold
+              // sign-in itself is the first-login flow — tracked separately; this at least clears the
+              // locked session honestly instead of navigating to the same lock screen.)
+              logout()
+            }}
+            style={{ background: 'none' }}
+          >
+            <Text size="sm" weight="semibold" tone="text-link">
+              Not {firstName}? Switch user
+            </Text>
+          </Box>
+        ) : null}
       </Stack>
     </Center>
   )

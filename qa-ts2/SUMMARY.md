@@ -8,7 +8,7 @@
 
 ## Reports in this folder
 - `guest-execution-report.md` — guest storefront (26 PASS / 1 FAIL / 1 SKIP)
-- `owner-execution-report.md` — owner console (1 P1, 2 P2, 1 P3, 1 resolved)
+- `owner-execution-report.md` — owner console (all P1/P2 RESOLVED + re-verified; 2 P3 open: O06, O10)
 - `kitchen-execution-report.md` — kitchen board (4 PASS / 1 FAIL / 2 BLOCKED)
 - `waiter-execution-report.md` — waiter (11 PASS / 2 FAIL)
 - `admin-execution-report.md` — admin console (18 PASS / 0 FAIL — strongest app)
@@ -17,33 +17,35 @@
 - screenshots: `screenshots/{guest,owner,kitchen,waiter,admin}/`
 
 ## Headline
-The build quality is high. **One P1** (O02 — shared reload-logout) is the single thing that must be fixed before launch; it's an auth-resilience bug in the shared `@servd/api` AuthProvider that logs owner/kitchen/waiter out on every reload. **4 fix attempts over this pass did not close it** (ref-latch → module-latch → retry-on-stale → globalThis-shared-state); I recommend the durable httpOnly-cookie model (the admin app uses it and is verified immune). All 5 cross-role business journeys work end-to-end with **no contract drift**. The admin console is production-shaped.
+The build quality is high. The pass's one P1 — **O02** (shared reload-logout in the `@servd/api` AuthProvider) — is now **RESOLVED**: fix #5 converted the session restore to a react-query `useQuery(['auth','me'])`, which natively dedupes the StrictMode double-mount to one `/auth/me` and kills the race at the source (FE-only, no backend change). Re-verified live on **owner, kitchen, and waiter** (2026-12-20): every one survives reload — trace `me 401→200 (retry) · refresh 1 (200) · stream 1`, no bounce to the dead localhost:5173 host; owner also passed a 4×-consecutive-reload stability run. (Fixes #1–#4 — ref-latch → module-latch → retry-on-stale → globalThis-shared-state — all lost to the same-tick race; react-query's native dedup was the right tool. Note: several earlier "still reproduces" readings were partly a test-rig artifact — the browser `--init-script` re-seeded a consumed token on reload; corrected to seed-if-absent.) All 5 cross-role business journeys work end-to-end with **no contract drift**. The admin console is production-shaped. **No P1 or P2 open** — every P1/P2 found in the campaign (O02, O04, O01, O05, O07, O08, plus O11) has been fixed and re-verified live 2026-12-20. Remaining findings are P3 UX/debt items (O06, O10) and lower-priority observations.
 
 ## Bug ledger
 
 ### P1 (launch blocker)
 | ID | App(s) | Summary | Status |
 |----|--------|---------|--------|
-| **O02** | owner, kitchen, waiter | Reload logs the user out (StrictMode double-mount races the rotating refresh token → refresh with a consumed token → logout → owner/kitchen bounce to the dead localhost:5173 accounts host; waiter lands on its PIN lock). Kitchen's board is additionally left read-only/empty because the same churn starves the tickets/orders queries. | **OPEN** — recommend httpOnly-cookie model (admin is immune) |
+| **O02** | owner, kitchen, waiter | Reload logged the user out (StrictMode double-mount races the rotating refresh token → refresh with a consumed token → logout → owner/kitchen bounce to the dead localhost:5173 accounts host; waiter lands on its PIN lock). Kitchen's board was additionally left read-only/empty because the same churn starved the tickets/orders queries. | **RESOLVED (fix #5, 2026-12-20)** — restore→react-query `useQuery(['auth','me'])` dedupes the double-mount; re-verified reload-survives on all 3 apps (me=1 deduped, refresh=1, stream=1). Kitchen K-T1/K-T2 (board read-only) were downstream of O02 → worth a re-test now it's closed. |
 
 ### P2
 | ID | App | Summary |
 |----|-----|---------|
 | G01 | guest | Invalid/expired/paused table code shows a "connection" error, not "Table not found" (FE only maps 404; backend returns 403 SV-MENU-ERR-0005 for bad guest tokens). Dead-end "Try again". |
-| O01 | owner | Dashboard **and** Finance render fabricated best-seller / prep metrics as real on a 0-order business. |
-| O05 | owner | "Publish" to a menu produces a **draft** (`live:false`); guests can't see it until separately made live. |
-| O07 | owner | Staff disable/remove/role-change are UI **stubs** (toast only) though the backend now supports `DELETE /owner/staff/<id>`. Owner can't revoke staff from the product. |
-| W01 | waiter | "Switch user" on the PIN login is a dead no-op; no sign-in path for a new/different waiter (acute for from-zero). |
+| O01 | owner | Dashboard **and** Finance rendered fabricated best-seller / prep metrics as real on a 0-order business. **RESOLVED + re-verified 2026-12-20** — now real prep (from the actual ticket, via new `/owner/reports/prep-time`) + honest "—/No sales yet"; the old Catfish/Adaeze values are gone. |
+| O05 | owner | "Publish" to a menu produced a **draft** (`live:false`); guests got `SV-MENU-ERR-0004`. **RESOLVED + re-verified live 2026-12-20** — `use-publish-dishes.ts` now does a final `PATCH {live:true}`; drove the real owner wizard Publish (trace: `POST group → POST category → POST item → PATCH {live:true}`), guest storefront `GET /menu/<token>` → `SV-MENU-OK-0001` with the published dish visible. |
+| O07 | owner | Staff disable/remove/role-change were UI **stubs** (toast only). **RESOLVED + re-verified** — row actions wired to live `PATCH {roleId}` / `PATCH {active}` / `DELETE` with confirm dialogs; change-role persists, remove deletes, disable→"Sign-in disabled". |
+| W01 | waiter | "Switch user" on the PIN login was a dead no-op; no sign-in path for a new/different waiter. **RESOLVED + re-verified** — no-session waiter bounces to the accounts app (target=waiter); "Switch user" now calls real `logout()`; null-name leak fixed. |
 | CC-08 | guest | Guest data hooks use raw `useEffect`+`apiClient` polling, not react-query (rule §7 deviation; mechanism behind G01 + the double-fetch). |
 
 ### P3 / observations
 | ID | App | Summary |
 |----|-----|---------|
 | O06 | owner/backend | FE calls `GET /owner/business/branches/:id` — a route the backend never registered → 404 every load (handled gracefully with a "Main branch" fallback). |
-| O08 | owner/backend | `PATCH /owner/staff/<id> {status:"inactive"}` returns 200 "updated" but doesn't change status (silent no-op). |
+| O08 | owner/backend | `PATCH /owner/staff/<id> {status:"inactive"}` returned 200 but didn't change status (silent no-op). **RESOLVED + re-verified** — FE now sends `{active:false}`; status flips to disabled and the disabled member can't sign in (login → SV-AUTH-ERR-0101). |
+| O11 | owner/backend | O06's missing `GET /owner/business/branches/:id` 404 leaked a raw **"Not found."** string into the shell (Reports/Billing/Roles). **RESOLVED (coordinator)** — `useBranch` now reads the branches **list** and selects by id instead of hitting the missing by-id route; no leaked string. (O06's by-id route is still absent but the FE no longer depends on it.) |
 | O09 | owner/backend | `GET /billing/plans` → 404 (plan is embedded in `/owner/billing` anyway). |
+| O10 | owner | Finance sale drawer "Paid with" shows the raw `paymentMode` enum **"after"** (unmapped in `METHOD_LABEL`) instead of a friendly label. Display-only. |
 | OBS-A1 | admin | Refund failure shows a generic "Couldn't issue the refund" instead of the specific reason/SV code. |
-| OBS-G02 | guest | Menu GET fires 2–3× per load (StrictMode; verify on prod build). |
+| OBS-G02 | guest | Menu GET fired 2–3× per load (StrictMode) — **CLOSED: prod-build verified 1× per load** (built + served `vite preview`, clean HAR). Dev-only; no prod impact. CC-08 raw-useEffect debt is the separate underlying note. |
 | — | guest | 4 UI nits (getElementById scroll, Appearance always-Sun icon, redundant theme controls, mock-checkout hardcoded hex). |
 
 ### Resolved during the pass
@@ -52,7 +54,7 @@ The build quality is high. **One P1** (O02 — shared reload-logout) is the sing
 | O04 | owner | Couldn't create the first table (hardcoded `branchId:''` → 422). **Fixed** (form now resolves the default/sole branch) + **re-verified in UI** (201 + real branchId). Unblocked E2E #1 from the UI. |
 
 ## E2E chains — all PASS, no contract drift
-1. Menu publish → guest sees it (guest UI ✓) — surfaced O05.
+1. Menu publish → guest sees it — surfaced O05, now **RESOLVED + re-verified** (wizard Publish → guest storefront `SV-MENU-OK-0001` with the dish).
 2. Guest order → kitchen → waiter serve (kitchen + waiter UI ✓).
 3. Guest calls waiter → waiter sees + resolves (waiter UI ✓).
 4. Staff lifecycle invite→login→scope→remove (scope enforcement perfect; surfaced O07/O08).

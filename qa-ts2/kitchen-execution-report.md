@@ -20,9 +20,10 @@
 | Reload / auth resilience (K-A) | 0 | **1** | 0 | 0 |
 | Cross-cutting (CC) | — | — | — | — |
 
-**Total: 4 PASS / 1 FAIL / 2 BLOCKED.** Findings: **1×P1** (O02 — here it does more than break reload: it makes the kitchen board **read-only / sometimes empty** during normal operation). No P0. The kitchen **data handoff and state machine are correct**; the UI's ability to drive them is blocked by O02.
+**Total (after O02 fix #5, re-verified 2026-12-20): 6 PASS / 0 FAIL / 0 BLOCKED.** Findings: **0×P1** — O02 (the sole blocker) is RESOLVED; K-T1/K-T2 (board advance) and K-A1 (reload) now PASS. No P0. The kitchen **data handoff, state machine, and UI drive** are all correct end-to-end.
+_(Original pass, pre-fix: 4 PASS / 1 FAIL / 2 BLOCKED — all three failures were O02 or its downstream board-starvation.)_
 
-**Headline:** the owner→guest→kitchen data path works — a guest's order shows up on the board live with the right table, ref and items. But the board's own action buttons ("Start cooking" / "Mark … done") are **disabled**, and on some loads the board renders **empty** altogether. Root cause is O02: the shared `AuthProvider`'s reload-logout churn starves the board's tickets/orders queries of a valid token, so `ticket` is undefined and the buttons gate off (or the orders list never populates). Proven at the API level that the kitchen state machine itself is sound (start → ready both 200). So this is **not** a kitchen-logic bug — it's O02 degrading the kitchen's core live function, which raises O02's real-world severity.
+**Headline:** the owner→guest→kitchen path works end-to-end in the UI — a guest's order shows on the board live with the right table, ref and items, and the board's own actions ("Start cooking" → "Mark ready") advance it through New → Preparing → Ready with the backend status tracking each click. The earlier "disabled buttons / sometimes-empty board" was entirely a **downstream symptom of O02** starving the tickets/orders queries; with the O02 fix #5 (restore→react-query dedup) the session is stable and the board is fully functional. Re-verified live: order `SV-VB46P3` driven new→preparing→ready by UI clicks, `GET /staff/orders/<id>` confirms `status: ready`.
 
 ---
 
@@ -43,8 +44,8 @@
 
 | ID | Result | Notes |
 |----|--------|-------|
-| K-T1 | **BLOCKED (by O02)** | "Start cooking" button is **disabled** — `ticket` is undefined because the tickets query is starved of a valid token (O02 churn). Cannot advance new→preparing from the UI. `K-02-ticket-preparing.png` |
-| K-T2 | **BLOCKED (by O02)** | "Mark … done" likewise disabled. `actionDisabled={busyId === order.id \|\| (order.status !== 'ready' && !ticket)}` (`kitchen-board-screen.tsx:177-178`) → with `ticket` undefined, every non-ready action gates off. `K-04-advance-attempt.png` |
+| K-T1 | **PASS (was BLOCKED — unblocked by O02 fix #5, re-verified 2026-12-20)** | With a stable session, the board loads the live order and "Start cooking" is **enabled**. Clicked it in the UI → order moved **New → Preparing** (column heading flips, buttons become "Mark ready"). `K-07-fix5-board-advanced.png` |
+| K-T2 | **PASS (was BLOCKED — unblocked by O02 fix #5)** | Advanced **Preparing → Ready** by clicking "Mark ready" in the UI → order card moves to the **Ready** column with a green "Ready 0:00" badge + "Waiting for pickup", toast "Ticket marked Ready". Backend confirms `GET /staff/orders/<id>` → `status: ready` (SV-ORD-OK-0003). The full new→preparing→ready advance was driven entirely through the kitchen UI. `K-07-fix5-board-advanced.png` |
 
 ## K-S — Ticket state machine (API isolation — to prove backend is sound)
 
@@ -53,13 +54,13 @@
 | K-S1 | **PASS** | `POST /staff/tickets/<id>/start` → **SV-ORD-OK-0042** "Ticket started" (new→preparing) |
 | K-S2 | **PASS** | `POST /staff/tickets/<id>/ready` → **SV-ORD-OK-0043** "Ticket ready" (preparing→ready) |
 
-> K-S confirms the kitchen flow is sound server-side; only the kitchen **UI** is blocked. Also observed: on a 2nd kitchen open the board rendered **New 0 / Preparing 0 / Ready 0** — the orders query also got starved by O02 and the board came up **empty** (order invisible). So O02's effect on the board is **non-deterministic**: sometimes order-with-disabled-buttons, sometimes empty.
+> K-S confirmed the kitchen flow was sound server-side even while the UI was blocked. **With O02 fix #5 the UI now drives these transitions directly (see K-T1/K-T2 above), so the board is no longer dependent on API isolation.** The earlier non-deterministic empty-board / disabled-buttons behaviour was a downstream symptom of O02 starving the tickets/orders queries of a valid token; a stable session resolves it — re-verified: board loads the order, buttons enabled, full advance works, backend status tracks the UI.
 
 ## K-A — Reload / auth resilience
 
 | ID | Result | Notes |
 |----|--------|-------|
-| K-A1 | **FAIL** | **O02 (P1):** reload `/kitchen/display` → double-wave → logout → hard bounce to dead `localhost:5173/login?target=kitchen&redirect_uri=…5275%2Fauth%2Fcallback`. STILL reproduces after the fix attempt. `K-03-reload-logout.png`, `K-04-reload-o02-recheck.png` |
+| K-A1 | **PASS (was FAIL — O02 fix #5, re-verified 2026-12-20)** | Reload `/kitchen/display` → **stays on `/kitchen/display`**, session survives. Trace: `me 401→200 (retry) · refresh 1 (200) · stream 1` — no double-wave, no bounce to localhost:5173. Fix #5 (restore→react-query `useQuery(['auth','me'])` dedups the StrictMode double-mount). See owner report O02 section for full cross-app traces. `K-03-reload-logout.png` (old failure, retained). |
 
 ---
 
@@ -75,7 +76,10 @@
 
 ## New Bugs Found
 
-### O02 — Reload logs the kitchen out AND leaves the board read-only / empty during operation (P1, SHARED)
+### O02 — Reload logs the kitchen out AND leaves the board read-only / empty during operation (P1, SHARED) — **RESOLVED (fix #5, re-verified 2026-12-20)**
+
+> **UPDATE 2026-12-20 — RESOLVED.** Fix #5 converted the session restore to a react-query `useQuery(['auth','me'])`, which dedupes the StrictMode double-mount to one `/auth/me`. Re-verified live on kitchen: reload `/kitchen/display` → **stays on `/kitchen/display`**, trace `me 401→200 (retry) · refresh 1 (200) · stream 1` — no bounce, no double-wave. Because the board's read-only/empty behaviour (K-T1/K-T2 BLOCKED) was a *downstream* symptom of O02 starving the tickets/orders queries, the board's actions should now be re-testable with a stable session — recommend a follow-up pass on K-T1/K-T2 now that O02 is closed. See the owner report's O02 section for the full fix #5 trace + test-rig note. The root-cause history below is retained for context.
+
 
 **Scope:** the cross-app `AuthProvider` in `@servd/api` is shared by **owner + kitchen + waiter** (admin exempt). Kitchen is the worst-affected surface because its core screen is a **live query board**: the O02 token churn doesn't just break reload, it starves the board's `GET /staff/branches/<id>/tickets` and orders queries of a valid token, so:
 - `ticket` stays undefined → action buttons disabled (`K-02`), OR

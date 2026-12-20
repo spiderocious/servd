@@ -200,8 +200,12 @@ export const EP = {
   /** FLAG-21: period summary alongside the preceding equal-length window + signed % deltas. */
   OWNER_REPORTS_SUMMARY_COMPARE: '/owner/reports/summary/compare',
   OWNER_REPORTS_SALES: '/owner/reports/sales',
-  /** FLAG-21: per-item sales breakdown, best-selling first (`?top=N` caps the list). */
+  /** FLAG-21: per-item sales breakdown, best-selling first (`?top=N` caps the list). Carries
+   * `top`/`lowest` convenience pointers (null when there are no sales) for the dashboard tiles. */
   OWNER_REPORTS_SALES_ITEMS: '/owner/reports/sales/items',
+  /** Avg kitchen prep time (ready_at − started_at) over ready tickets in the window; readyTickets=0
+   * when there's no data yet, so the UI can show an honest "—" instead of a fabricated number. */
+  OWNER_REPORTS_PREP_TIME: '/owner/reports/prep-time',
   /** FLAG-21: per-order itemized archive (header + subtotal/VAT/service/total per order). Sample
    * data only in dev — there is no real per-order itemized endpoint yet (honestly disclosed). */
   OWNER_REPORTS_ORDERS: '/owner/reports/orders',

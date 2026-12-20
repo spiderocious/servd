@@ -1,11 +1,11 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect } from 'react'
 import type { ReactNode } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { AuthAudience, AuthTokens, AuthUser } from '@servd/core'
 import { apiClient } from '../services/api-client'
 import { tokenStore } from '../services/token-store'
 import { EP } from '../constants/endpoints'
 import { decodeAudience } from '../auth/decode-audience'
-import { getShared } from '../services/global-singleton'
 
 interface AuthContextValue {
   user: AuthUser | null
@@ -24,94 +24,87 @@ const AuthContext = createContext<AuthContextValue>({
   logout: () => {},
 })
 
-// Single-flight session restore. StrictMode does mount → UNMOUNT → remount in development, and the
-// remount is a genuinely fresh component instance — so a `useRef` latch does NOT survive it and the
-// restore would run twice. The second run fires a second /auth/me → refresh, and because the backend
-// rotates (and invalidates) the refresh token on each use, that second refresh uses an already-
-// consumed token → 401 → the session is wrongly cleared on every reload. A single shared promise,
-// used by every AuthProvider mount in this page load, fixes it: the first mount kicks off exactly one
-// /auth/me (with apiClient's own single-flight refresh underneath), and every later mount awaits the
-// SAME promise instead of launching its own. Reset on login/logout so a fresh session re-restores.
-//
-// CRITICAL: the promise lives on the process-global bucket, NOT module scope. @servd/api can evaluate
-// twice under Vite + StrictMode's remount (see global-singleton.ts); a module-level `let` would be
-// duplicated, so the second module instance's restore would run again with its own empty promise.
-// Anchoring on globalThis means both instances share ONE restore.
-interface RestoreState {
-  promise: Promise<AuthUser | null> | null
-}
-function restoreState(): RestoreState {
-  const shared = getShared() as { restore?: RestoreState }
-  if (!shared.restore) shared.restore = { promise: null }
-  return shared.restore
-}
+/** The single react-query key for the restored session. */
+const AUTH_ME_KEY = ['auth', 'me'] as const
 
-function restoreSession(): Promise<AuthUser | null> {
-  const state = restoreState()
-  if (state.promise) return state.promise
-  state.promise = (async () => {
-    if (!tokenStore.getRefreshToken()) return null
-    try {
-      return await apiClient.get<AuthUser>(EP.AUTH_ME)
-    } catch {
-      tokenStore.clear()
-      return null
-    }
-  })()
-  return state.promise
+/**
+ * Session restore, owned by react-query.
+ *
+ * WHY react-query and not a hand-rolled useEffect: the restore is the ONE auth call that fires on
+ * every page load, and React StrictMode double-invokes effects in development (mount → unmount →
+ * remount). A raw `useEffect` therefore fired /auth/me TWICE in the same tick; because the backend
+ * rotates and invalidates the refresh token on each use, the second restore's underlying refresh ran
+ * with an already-consumed token → 401 → the session was wrongly cleared on every reload. Every
+ * prior guard (useRef latch, module singleton, globalThis singleton) fought the symptom; they all
+ * lost to a same-tick race because two callers read "nothing in flight yet" before either wrote the
+ * marker. react-query is the right tool: it DEDUPES concurrent fetches of the same key natively, so a
+ * StrictMode double-mount yields exactly ONE /auth/me. The whole data layer already uses react-query
+ * (AuthProvider is mounted inside QueryProvider for exactly this), so this is also the idiomatic fix.
+ *
+ * `queryFn` never throws: no refresh token → not logged in (null); a failed /auth/me clears the dead
+ * session and resolves null. So the query only ever holds `AuthUser | null`, never an error state.
+ */
+async function restoreSession(): Promise<AuthUser | null> {
+  if (!tokenStore.getRefreshToken()) return null
+  try {
+    return await apiClient.get<AuthUser>(EP.AUTH_ME)
+  } catch {
+    tokenStore.clear()
+    return null
+  }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(null)
-  const [audience, setAudience] = useState<AuthAudience | null>(null)
-  const [loading, setLoading] = useState(true)
+  const queryClient = useQueryClient()
 
-  const login = useCallback((tokens: AuthTokens, nextUser: AuthUser) => {
-    tokenStore.setTokens(tokens)
-    // A new session supersedes any prior restore — let a future mount restore afresh.
-    restoreState().promise = null
-    setUser(nextUser)
-    setAudience(decodeAudience(tokens.accessToken))
-  }, [])
+  // One deduped restore per load. `enabled` keeps us from hitting /auth/me when there's no persisted
+  // session at all. `staleTime: Infinity` + `retry: false` mean the restored session is resolved once
+  // and never refetched or retried on its own (a 401 is handled by api-client's refresh, not here).
+  const { data: user = null, isPending } = useQuery({
+    queryKey: AUTH_ME_KEY,
+    queryFn: restoreSession,
+    enabled: !!tokenStore.getRefreshToken(),
+    staleTime: Infinity,
+    gcTime: Infinity,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  })
+
+  // With no refresh token the query is disabled and never resolves, so it would report "pending"
+  // forever — treat a disabled query as "done, no session" so the app renders its logged-out state.
+  const loading = isPending && !!tokenStore.getRefreshToken()
+
+  const accessToken = tokenStore.getAccessToken()
+  const audience: AuthAudience | null = user && accessToken ? decodeAudience(accessToken) : null
+
+  const login = useCallback(
+    (tokens: AuthTokens, nextUser: AuthUser) => {
+      tokenStore.setTokens(tokens)
+      // Seed the cache so the whole app sees the session immediately, no refetch.
+      queryClient.setQueryData(AUTH_ME_KEY, nextUser)
+    },
+    [queryClient],
+  )
 
   const logout = useCallback(() => {
     apiClient.post(EP.AUTH_LOGOUT, {}).catch(() => {
       // Best-effort — the session is cleared client-side regardless of whether the server call lands.
     })
     tokenStore.clear()
-    restoreState().promise = null
-    setUser(null)
-    setAudience(null)
-  }, [])
+    // Drop the cached session so `user` falls back to null everywhere.
+    queryClient.setQueryData(AUTH_ME_KEY, null)
+  }, [queryClient])
 
-  useEffect(() => {
-    // Session restore via the module-scoped single-flight (survives StrictMode's remount; see above).
-    // A refresh token survived a reload but there's no access token in memory yet, so make a
-    // deliberate /auth/me — apiClient's 401 handling refreshes underneath.
-    let active = true
-    // restoreSession never rejects (it catches + clears internally) and resolves to the user or null.
-    restoreSession().then((me) => {
-      if (!active) return
-      const token = tokenStore.getAccessToken()
-      setUser(me)
-      setAudience(token ? decodeAudience(token) : null)
-      setLoading(false)
-    })
-    return () => {
-      active = false
-    }
-  }, [])
-
-  // Any 401-triggered refresh failure inside api-client calls tokenStore.clear() directly; mirror
-  // that into component state via the store's subscribe hook so a stale `user` doesn't linger.
+  // Any 401-triggered refresh failure inside api-client calls tokenStore.clear() directly (it has no
+  // React context). Mirror that into the cache so a stale `user` doesn't linger after the session dies.
   useEffect(() => {
     return tokenStore.subscribe(() => {
-      if (!tokenStore.getAccessToken()) {
-        setUser((prev) => (prev ? null : prev))
-        setAudience((prev) => (prev ? null : prev))
+      if (!tokenStore.getAccessToken() && !tokenStore.getRefreshToken()) {
+        queryClient.setQueryData(AUTH_ME_KEY, null)
       }
     })
-  }, [])
+  }, [queryClient])
 
   return (
     <AuthContext.Provider value={{ user, audience, loading, login, logout }}>

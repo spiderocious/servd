@@ -5,6 +5,7 @@ import type {
   ItemSalesView,
   OrdersReport,
   PaymentSlice,
+  PrepTimeView,
   ReportRange,
   SalesPoint,
   SummaryComparison,
@@ -21,6 +22,7 @@ export const reportKeys = {
   sales: (range: ReportRange) => ['owner', 'reports', 'sales', range] as const,
   salesItems: (range: ReportRange, top: number) =>
     ['owner', 'reports', 'sales', 'items', range, top] as const,
+  prepTime: (range: ReportRange) => ['owner', 'reports', 'prep-time', range] as const,
   orders: (range: ReportRange) => ['owner', 'reports', 'orders', range] as const,
   payments: (range: ReportRange) => ['owner', 'reports', 'payments', range] as const,
   waiterCalls: (range: ReportRange) => ['owner', 'reports', 'waiter-calls', range] as const,
@@ -68,6 +70,16 @@ export function useSalesItems(range: ReportRange, top = 5) {
     queryKey: reportKeys.salesItems(range, top),
     queryFn: () =>
       apiClient.get<ItemSalesView>(`${EP.OWNER_REPORTS_SALES_ITEMS}?range=${range}&top=${top}`),
+    staleTime: STALE,
+  })
+}
+
+/** Average kitchen prep time over the window (ready_at − started_at). `readyTickets === 0` means no
+ * completed tickets yet, so the Summary card shows an honest "—". */
+export function usePrepTime(range: ReportRange) {
+  return useQuery({
+    queryKey: reportKeys.prepTime(range),
+    queryFn: () => apiClient.get<PrepTimeView>(`${EP.OWNER_REPORTS_PREP_TIME}?range=${range}`),
     staleTime: STALE,
   })
 }

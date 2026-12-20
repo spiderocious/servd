@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ROUTES } from '@servd/core'
+import { ApiError, ROUTES, resolveError } from '@servd/core'
 import {
   Badge,
   Box,
   Button,
+  ConfirmDialog,
   type DataTableColumn,
   DataTable,
   type MenuItem,
@@ -17,7 +18,7 @@ import {
   useToast,
 } from '@servd/ui'
 import { Plus } from '@icons'
-import { useTeam } from '../api/use-team'
+import { useRemoveStaff, useTeam, useUpdateStaff } from '../api/use-team'
 import { roleName } from '../parts/permission-catalogue'
 import type { StaffView } from '../types/team'
 import { PersonCell, toneForId } from '../widgets/person-cell'
@@ -33,16 +34,57 @@ const statusOf = (s: string) =>
 
 type StaffFilter = 'all' | 'active' | 'invited' | 'disabled'
 
-// Last-active has no backend field (StaffView has no lastSeen) — placeholder, flagged.
-const LAST_ACTIVE = ['Now', '5 mins ago', '2 hours ago', 'Yesterday', '12 Nov', 'Sent 2 days ago']
-const lastActiveFor = (s: StaffView, i: number) =>
-  s.status === 'invited' ? 'Sent 2 days ago' : (LAST_ACTIVE[i % LAST_ACTIVE.length] ?? 'Recently')
+/** A pending destructive/disable action awaiting confirmation. */
+type PendingAction = { kind: 'remove' | 'disable' | 'enable'; staff: StaffView } | null
 
 export function StaffTab() {
   const navigate = useNavigate()
   const { toast } = useToast()
   const { staff, roles, isLoading } = useTeam()
+  const updateStaff = useUpdateStaff()
+  const removeStaff = useRemoveStaff()
   const [filter, setFilter] = useState<StaffFilter>('all')
+  const [pending, setPending] = useState<PendingAction>(null)
+
+  const changeRole = (s: StaffView, roleId: string) => {
+    if (roleId === s.roleId) return
+    updateStaff.mutate(
+      { id: s.id, patch: { roleId } },
+      {
+        onSuccess: () => toast(`${s.name}'s role updated.`, 'success'),
+        onError: (e) =>
+          toast(e instanceof ApiError ? resolveError(e).message : 'Could not change the role.', 'error'),
+      },
+    )
+  }
+
+  const runPending = () => {
+    if (!pending) return
+    const { kind, staff: s } = pending
+    if (kind === 'remove') {
+      removeStaff.mutate(s.id, {
+        onSuccess: () => {
+          toast(`${s.name} removed.`, 'success')
+          setPending(null)
+        },
+        onError: (e) =>
+          toast(e instanceof ApiError ? resolveError(e).message : 'Could not remove the member.', 'error'),
+      })
+      return
+    }
+    const active = kind === 'enable'
+    updateStaff.mutate(
+      { id: s.id, patch: { active } },
+      {
+        onSuccess: () => {
+          toast(active ? `${s.name} can sign in again.` : `${s.name}'s access disabled.`, 'success')
+          setPending(null)
+        },
+        onError: (e) =>
+          toast(e instanceof ApiError ? resolveError(e).message : 'Could not update access.', 'error'),
+      },
+    )
+  }
 
   const counts = useMemo(() => {
     const c = { all: staff.length, active: 0, invited: 0, disabled: 0 }
@@ -80,25 +122,66 @@ export function StaffTab() {
       cell: (s) => <Badge variant={statusOf(s.status).variant}>{statusOf(s.status).label}</Badge>,
     },
     {
-      key: 'lastActive',
-      header: 'Last active',
-      cell: (s) => <Text tone="text-muted">{lastActiveFor(s, staff.indexOf(s))}</Text>,
+      // No per-user last-seen field on StaffView yet — show enrolment state honestly instead of a
+      // fabricated "2 hours ago". (A real lastSeen lands with the auth last_seen_at work.)
+      key: 'status-detail',
+      header: 'Access',
+      cell: (s) => (
+        <Text tone="text-muted">
+          {s.status === 'invited' ? 'Invite sent' : s.status === 'disabled' ? 'Sign-in disabled' : 'Can sign in'}
+        </Text>
+      ),
     },
   ]
 
-  // Role change / disable / remove aren't on the backend yet (only invite) — actions toast, flagged.
-  const rowActions = (s: StaffView): MenuItem[] => [
-    { label: 'Change role', onSelect: () => toast('Changing a role isn’t available yet.', 'info') },
-    {
-      label: s.status === 'disabled' ? 'Enable access' : 'Disable access',
-      onSelect: () => toast('Disabling access isn’t available yet.', 'info'),
-    },
-    {
-      label: 'Remove',
-      destructive: true,
-      onSelect: () => toast('Removing a teammate isn’t available yet.', 'info'),
-    },
-  ]
+  // Role change / disable / remove are all backed by the live API (PATCH /owner/staff/:id {roleId}
+  // or {active}, DELETE /owner/staff/:id). Destructive + disable go through a confirm dialog.
+  const rowActions = (s: StaffView): MenuItem[] => {
+    const otherRoles = roles.filter((r) => r.id !== s.roleId)
+    return [
+      ...otherRoles.map((r) => ({
+        label: `Change role to ${r.name}`,
+        onSelect: () => changeRole(s, r.id),
+      })),
+      {
+        label: s.status === 'disabled' ? 'Enable access' : 'Disable access',
+        onSelect: () =>
+          setPending({ kind: s.status === 'disabled' ? 'enable' : 'disable', staff: s }),
+      },
+      {
+        label: 'Remove',
+        destructive: true,
+        onSelect: () => setPending({ kind: 'remove', staff: s }),
+      },
+    ]
+  }
+
+  const confirmCopy = (() => {
+    if (!pending) return { title: '', description: '', confirmLabel: 'Confirm', danger: false }
+    const name = pending.staff.name
+    if (pending.kind === 'remove')
+      return {
+        title: `Remove ${name}?`,
+        description:
+          'They lose access to this restaurant and are taken off the team. Any session they already have ends within 15 minutes. You can invite them again later.',
+        confirmLabel: 'Remove',
+        danger: true,
+      }
+    if (pending.kind === 'disable')
+      return {
+        title: `Disable ${name}'s access?`,
+        description:
+          "They keep their role but can't sign in until you enable them again. Any active session ends within 15 minutes.",
+        confirmLabel: 'Disable access',
+        danger: true,
+      }
+    return {
+      title: `Enable ${name}'s access?`,
+      description: 'They can sign in again with their existing PIN / login.',
+      confirmLabel: 'Enable access',
+      danger: false,
+    }
+  })()
 
   return (
     <Stack gap={5}>
@@ -157,6 +240,17 @@ export function StaffTab() {
           </Text>
         </>
       )}
+
+      <ConfirmDialog
+        open={pending !== null}
+        title={confirmCopy.title}
+        description={confirmCopy.description}
+        confirmLabel={confirmCopy.confirmLabel}
+        danger={confirmCopy.danger}
+        loading={removeStaff.isPending || updateStaff.isPending}
+        onConfirm={runPending}
+        onCancel={() => setPending(null)}
+      />
     </Stack>
   )
 }

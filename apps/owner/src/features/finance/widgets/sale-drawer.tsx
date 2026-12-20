@@ -10,11 +10,23 @@ const SALE_BADGE: Record<PaymentState, { variant: BadgeProps['variant']; label: 
   partial: { variant: 'warning', label: 'Part-refunded' },
   unpaid: { variant: 'default', label: 'Unpaid' },
 }
+// `paymentMode` carries either a payment METHOD (card/transfer/ussd/cash) or a pay-TIMING mode
+// (`after` = pay after ordering / at the table, `before` = pay upfront). Map both so the drawer never
+// leaks a raw enum token (BUG-NEW-O10); anything unmapped is title-cased rather than shown verbatim.
 const METHOD_LABEL: Record<string, string> = {
   card: 'Card',
   transfer: 'Bank transfer',
   ussd: 'USSD',
   cash: 'Cash',
+  after: 'Paid at table',
+  before: 'Paid upfront',
+}
+
+/** A human label for a payment mode: the mapped value, or a title-cased fallback for any new token. */
+function paymentModeLabel(mode: string): string {
+  if (METHOD_LABEL[mode]) return METHOD_LABEL[mode]
+  if (!mode) return '—'
+  return mode.charAt(0).toUpperCase() + mode.slice(1)
 }
 
 const dateLabel = (iso: string) =>
@@ -109,7 +121,7 @@ export function SaleDrawer({
             <Stack gap={2}>
               <Line label="Date" value={dateLabel(sale.placedAt)} />
               <Line label="Table" value={sale.tableId ? (tableLabels.get(sale.tableId) ?? '—') : '—'} />
-              <Line label="Paid with" value={METHOD_LABEL[sale.paymentMode] ?? sale.paymentMode} />
+              <Line label="Paid with" value={paymentModeLabel(sale.paymentMode)} />
               <Line label="Payment reference" value={refundable?.ref ?? payments[0]?.ref ?? '—'} />
             </Stack>
           </Box>

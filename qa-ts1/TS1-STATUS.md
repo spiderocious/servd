@@ -51,15 +51,39 @@ Full E2E (operator qa-admin@servd.test). Suspend/reactivate + audit all GREEN:
 - **Provider switch**: confirm modal w/ platform-wide warning, `PUT /admin/providers` works, reversible, DB-verified restored to mock.
 - **Operators**: invite (POST 201, role assignment) + deactivate (PATCH 200). AD2-F2 (P3): deactivate has no confirm (inconsistent w/ other destructive actions). Left `ts1-qa-readonly` operator Inactive (cleanup note in report).
 
-## Not yet done (depth) — lower marginal value, awaiting coordinator steer
-- Admin money ops (refunds/payout-retry — needs a captured payment to act on; can seed via guest pay flow).
-- Owner Settings tabs (Taxes/Billing/Roles/Security — not individually exercised).
-- Kitchen station-routing; guest pay flow (mock checkout).
-- Waiter reload (W-10) + O02 waiter definitive browser-verify (coordinator; rig re-seed confounds it).
+## Admin MONEY OPS done (2026-12-20) — go-live money core ✅
+Captured payment seeded via the **REAL guest-pay UI** (order SV-8WBJY7 → Pay now → mock checkout → `POST /webhooks/mock` charge.success → payment `818e88f4…` **successful** ₦3,500, order **paid**; DB-verified).
+- **MO-01 partial refund (PASS):** admin UI `POST /admin/money/refund` 200 → payment **successful→partial**, `refund_lines` ₦1,000, audit `partial_refund` (details.paymentId, where=admin-console). Confirm-gated.
+- **MO-02 over-refund guard (PASS):** ₦3,000 on ₦2,500 remaining → rejected, **no money moved** (still 1 refund_line). Cumulative-ceiling invariant held under lock.
+- **MO-03 retry non-existent payout (PASS):** rejected, nothing created.
+- **MO-04 retry failed payout (PASS):** seeded `failed` payout → admin UI retry 200 → audit `payout_retried` → **real worker loop ran** (`outbox`: `payout.approved` then `payout.failed` ~1s later; re-failed on the authoritative `available→payout` ledger hold, reason "insufficient available balance at execution"). Money-safety invariant held E2E.
+- **MO-F1 (P2):** admin money business-rule rejections (over-refund / not-refundable / payout not-found/not-requeuable) are returned as **HTTP 500 `SV-ADMIN-ERR-0040` (server fault)** + generic toast, not an actionable 4xx (admin.service.go wraps every `money.Refund`/`RetryPayout` error as `CodePersist`). Data-safety correct; status-code semantics off. See admin-money-ops-report.md.
+
+## Owner SETTINGS pass — Taxes PASS, rest blocked by O02 race (2026-12-20)
+- **Taxes (PASS):** `GET /owner/taxes` + `POST /taxes/preview` 200 (live server-side preview); toggling a tax pref fired `PUT /owner/business/settings` 200 (persistence path verified); honest zero-tax empty state + correct "₦5,000 stays ₦5,000" preview. No fabrication.
+- **Billing/Roles/Security: NOT REACHED** — blocked by the **O02 StrictMode double-restore race** on the owner build: a freshly-minted valid refresh token is consumed by the first restore `/auth/me→/auth/refresh`, the StrictMode-second refresh sends the now-stale token → 401 → clear → redirect to the (dev-absent) accounts login. Landed once (race won), failed 4+ consecutive retries. Exactly what coordinator's **fix #5** targets. Re-run Settings after #5, or hand to TS2.
+- **Env facts learned (for TS2/future):** owner MUST run on **:5174** — backend `CORS_ALLOW_ORIGINS` = only 5173–5177; a custom port gets no ACAO → every :8090 fetch CORS-fails → logout. Created `apps/owner/.env.local` (real-API) to force owner off mock. agent-browser token injection works only via `AGENT_BROWSER_INIT_SCRIPTS` env on a fresh session (the `--init-script` flag didn't execute).
+- **S-F1 (P2):** owner dashboard `GET /owner/reports/prep-time?range=7d → 404` (this backend build has no such route — the real-data wiring for O01/O05; coordinator's fix adds it, re-verify post-deploy).
+- **S-F2 (P3):** `GET /owner/business/branches/<id> → 404` while the list `→ 200`; UI tolerates it.
+
+## Still open (depth) — HANDED OFF / closed
+- Owner **Billing/Roles/Security tabs → HANDED TO TS2** (coordinator decision 2026-12-20). Blocked on TS1's rig only: cold token-injection seeds just the refresh token, so owner cold-boots with no in-memory access token → forced restore-refresh race. Fix #5 IS working (first refresh now flips 401→200); the residual failures were re-injecting a CONSUMED refresh token each retry (the known clobbering trap). NOT an app gap. TS2's rig holds owner sessions through reload → it takes the 3 tabs.
+- Kitchen station-routing; guest full pay flow beyond capture — left as lower-value; core kitchen lifecycle already PASS (TS2, post fix #5).
+- Waiter reload (W-10) + O02 waiter verify — coordinator/TS2 confirmed PASS post fix #5.
+
+## ✅ TS1 CAMPAIGN COMPLETE — clean stopping point (2026-12-20)
+Coordinator confirmed stand-down. TS1 coverage delivered:
+- **5 apps live pass** (guest, owner, admin, kitchen, waiter) + **full order/call lifecycle** (guest→kitchen→waiter, SSE live).
+- **Deep owner** (money/finance/reports clean, honest zeros) + **deep admin** (suspend/reactivate/audit, provider-switch, operators).
+- **Admin MONEY OPS** — the single strongest go-live signal: money-safety invariant held under over-refund (rejected under lock, no money moved) and payout-retry (real worker loop re-failed on the authoritative ledger balance hold). Captured payment seeded via the REAL guest-pay UI.
+- **Owner Taxes** PASS (reads + live preview + PUT persistence).
+- **Findings** going into the merged go-live report: MO-F1, AD2-F1, AD2-F2, O05, O06, W-01, W-10, W-02, G01, S-F1, S-F2, guest maxLength, SV-MENU-ERR-0004 copy, infra schema-drift (fixed). Env facts logged (:5174 CORS constraint; apps/owner/.env.local test side-effect).
+- Coordinator FIXED this session: O01/O05 (real prep-time), W-01/W-10/W-02 (waiter real first-login + real logout + null-name), infra schema-drift. O06/AD2-F1/MO-F1 logged for backend/product.
 
 ## Open findings ledger
 - **P1:** W-01 (waiter cold-PIN login impossible — product decision w/ W-10); G01 (guest bad-code copy "table not found" vs real anti-enum 403). Infra P1: schema-drift signup 500 (fixed; deploy must migrate).
-- **P2:** O01+O05 (fabricated "18 min" prep on dashboard + reports summary, 0-order biz); O06 (payout client cap unenforced — backend-verify); AD2-F1 (suspend modal overstates: blocks money not orders); W-10 (waiter re-lock keeps session — by design, bundled w/ W-01).
-- **P3/nit:** guest maxLength on code field; guest "Table not found" copy for SV-MENU-ERR-0004 (no live menu); W-02 ("Welcome back, there" null leak); AD2-F2 (operator deactivate no confirm).
+- **P2:** O01+O05 (fabricated "18 min" prep on dashboard + reports summary, 0-order biz) **[coordinator: FIXED — wired to real GET /owner/reports/prep-time]**; O06 (payout client cap unenforced — backend-verify); AD2-F1 (suspend modal overstates: blocks money not orders) **[logged, product choice]**; W-10 (waiter re-lock keeps session) **[FIXED — real logout]**; **MO-F1 (money business-rule rejections surface as 500 not 4xx)**; **S-F1 (owner dashboard prep-time 404 on this build — fix pending deploy)**.
+- **P3/nit:** guest maxLength on code field; guest "Table not found" copy for SV-MENU-ERR-0004 (no live menu); W-02 ("Welcome back, there" null leak) **[FIXED]**; AD2-F2 (operator deactivate no confirm); **S-F2 (owner branch-detail 404 while list 200)**.
+- **Coordinator FIXED this session:** O01/O05 (real prep-time), W-01/W-10/W-02 (waiter real first-login + real logout + null-name), infra schema-drift. O06/AD2-F1 logged/handed off.
 
-Artifacts: guest-, owner-, admin-, kitchen-, waiter-, lifecycle-execution-report.md · mode2-audit-and-auth-map.md · this file. Screenshots under qa-ts1/screenshots/{guest,owner,admin,kitchen,waiter}/.
+Artifacts: guest-, owner-, admin-, kitchen-, waiter-, lifecycle-, **admin-money-ops-**, **owner-settings-**execution-report.md · mode2-audit-and-auth-map.md · this file. Screenshots under qa-ts1/screenshots/{guest,owner,admin,kitchen,waiter}/.

@@ -64,6 +64,15 @@ export interface ItemSalesView {
   to: string
 }
 
+/** Average kitchen prep time over the window (GET /owner/reports/prep-time). `readyTickets` is the
+ * sample size — 0 means no completed tickets yet, so the Summary card shows an honest "—". */
+export interface PrepTimeView {
+  readyTickets: number
+  avgPrepSeconds: number
+  from: string
+  to: string
+}
+
 /** One waiter's handled-call stats, from `GET /owner/reports/waiter-calls/breakdown`. */
 export interface WaiterCallStat {
   waiterId: string

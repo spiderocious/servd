@@ -126,6 +126,8 @@ export function MenuScreen({ demo = false }: { demo?: boolean } = {}) {
   }
   if (menu.status === 'error') {
     const notFound = menu.errorKind === 'not-found'
+    const noMenu = menu.errorKind === 'no-menu'
+    const title = notFound ? 'Table not found' : noMenu ? 'Menu not ready yet' : "Couldn't load the menu"
     return (
       <Box bg="page" style={{ minHeight: '100dvh' }}>
         <Center style={{ minHeight: '100dvh', padding: 24 }}>
@@ -139,7 +141,7 @@ export function MenuScreen({ demo = false }: { demo?: boolean } = {}) {
             </Box>
             <Stack gap={1} align="center">
               <Text as="h2" size="lg" weight="semibold" align="center">
-                {notFound ? 'Table not found' : "Couldn't load the menu"}
+                {title}
               </Text>
               <Text tone="text-muted" align="center">
                 {menu.errorMessage ?? 'Please try again.'}

@@ -4,7 +4,7 @@ import type { BranchView, BusinessView } from '../types/shell'
 
 /** Query keys for the shell's business/branch reads — exported so settings mutations can invalidate. */
 export const businessProfileKey = () => ['owner', 'business', 'profile'] as const
-export const branchKey = (branchId: string) => ['owner', 'business', 'branch', branchId] as const
+export const branchesKey = () => ['owner', 'business', 'branches'] as const
 
 /** The owner's business profile — drives the restaurant switcher's name. Profile changes rarely. */
 export function useBusinessProfile() {
@@ -15,12 +15,21 @@ export function useBusinessProfile() {
   })
 }
 
-/** A single branch (the owner's home branch) — the switcher's secondary line. */
+/**
+ * A single branch (the owner's home branch) — the switcher's secondary line.
+ *
+ * Resolves from the branches LIST (`GET /owner/business/branches`, which 200s) and finds the match by
+ * id, rather than the by-id route `GET /owner/business/branches/:id` the backend never implemented —
+ * that 404'd on every load and leaked a raw "Not found." error into Reports/Billing/Roles (O06/O11).
+ * The list carries the full `BranchView` (incl. `state`), so the switcher's secondary line is
+ * unchanged, and there's no error to surface when the branch simply isn't in the list.
+ */
 export function useBranch(branchId: string | null | undefined) {
   return useQuery({
-    queryKey: branchKey(branchId ?? ''),
-    queryFn: () => apiClient.get<BranchView>(EP.OWNER_BUSINESS_BRANCH(branchId as string)),
+    queryKey: branchesKey(),
+    queryFn: () => apiClient.get<BranchView[]>(EP.OWNER_BUSINESS_BRANCHES),
     enabled: !!branchId,
     staleTime: 10 * 60 * 1000,
+    select: (branches) => branches.find((b) => b.id === branchId) ?? null,
   })
 }

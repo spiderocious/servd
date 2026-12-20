@@ -1,7 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { apiClient, EP } from '@servd/api'
 import type { MenuGroup } from '../../menu-group/types/menu'
-import type { ReportRange, SalesPoint, SummaryComparison, SummaryView } from '../types/dashboard'
+import type {
+  ItemSalesView,
+  PrepTimeView,
+  ReportRange,
+  SalesPoint,
+  SummaryComparison,
+  SummaryView,
+} from '../types/dashboard'
 
 /* ── Query keys ──────────────────────────────────────────────────────────────────────────────── */
 
@@ -9,6 +16,8 @@ export const dashboardKeys = {
   summary: (range: ReportRange) => ['owner', 'reports', 'summary', range] as const,
   compare: (range: ReportRange) => ['owner', 'reports', 'summary', 'compare', range] as const,
   sales: (range: ReportRange) => ['owner', 'reports', 'sales', range] as const,
+  salesItems: (range: ReportRange) => ['owner', 'reports', 'sales', 'items', range] as const,
+  prepTime: (range: ReportRange) => ['owner', 'reports', 'prep-time', range] as const,
   groups: () => ['owner', 'menu-groups'] as const,
   tables: () => ['owner', 'tables'] as const,
   staff: () => ['owner', 'staff'] as const,
@@ -40,6 +49,27 @@ export function useSales(range: ReportRange) {
   return useQuery({
     queryKey: dashboardKeys.sales(range),
     queryFn: () => apiClient.get<SalesPoint[]>(`${EP.OWNER_REPORTS_SALES}?range=${range}`),
+    staleTime: 60 * 1000,
+  })
+}
+
+/** Per-item sales for the window. We only need the `top`/`lowest` tiles, so cap the list with
+ * `?top=1` — the backend still computes top/lowest from the full ranking. */
+export function useSalesItems(range: ReportRange) {
+  return useQuery({
+    queryKey: dashboardKeys.salesItems(range),
+    queryFn: () =>
+      apiClient.get<ItemSalesView>(`${EP.OWNER_REPORTS_SALES_ITEMS}?range=${range}&top=1`),
+    staleTime: 60 * 1000,
+  })
+}
+
+/** Average kitchen prep time for the window. `readyTickets === 0` means no completed tickets yet, so
+ * the caller renders an honest "—" instead of a fabricated figure. */
+export function usePrepTime(range: ReportRange) {
+  return useQuery({
+    queryKey: dashboardKeys.prepTime(range),
+    queryFn: () => apiClient.get<PrepTimeView>(`${EP.OWNER_REPORTS_PREP_TIME}?range=${range}`),
     staleTime: 60 * 1000,
   })
 }

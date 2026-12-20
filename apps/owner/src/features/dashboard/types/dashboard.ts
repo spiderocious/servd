@@ -40,3 +40,36 @@ export interface SummaryComparison {
   previous: SummaryView
   deltas: SummaryDelta
 }
+
+/** One menu item's sales over the window (GET /owner/reports/sales/items). */
+export interface ItemSales {
+  itemId: string
+  name: string
+  categoryId: string | null
+  categoryName: string | null
+  qty: number
+  orders: number
+  gross: Money
+  refund: Money
+  refundedQty: number
+  net: Money
+}
+
+/** Per-item sales with best/lowest convenience pointers (null when there are no sales in the
+ * window). The dashboard "best/lowest selling item" tiles bind to `top`/`lowest` directly. */
+export interface ItemSalesView {
+  items: ItemSales[]
+  top: ItemSales | null
+  lowest: ItemSales | null
+  from: string
+  to: string
+}
+
+/** Average kitchen prep time over the window (GET /owner/reports/prep-time). `readyTickets` is how
+ * many completed tickets fed the average — 0 means no data yet, so the UI shows an honest "—". */
+export interface PrepTimeView {
+  readyTickets: number
+  avgPrepSeconds: number
+  from: string
+  to: string
+}

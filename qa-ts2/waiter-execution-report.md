@@ -39,7 +39,7 @@
 |----|--------|-------|
 | W-L1 | **PASS** | Cold boot → PIN keypad renders, graceful in-SPA navigate (no dead-host bounce). `W-01-login-cold.png` |
 | W-L2 | **PASS** | PIN keypad: digits 0–9 + Delete present; layout correct |
-| W-L3 | **FAIL** | **BUG-NEW-W01 (P2):** "Not <name>? **Switch user**" is a dead no-op — navigates to the same `/waiter/login` it's already on. No sign-in path for a new/different waiter. `W-02-switch-user.png` |
+| W-L3 | **PASS (was FAIL — W01 fixed, re-verified 2026-12-20)** | Two fixes confirmed: (1) **a no-session waiter now bounces to the accounts app** `localhost:5173/login?target=waiter&redirect_uri=…5276/auth/callback` (like owner/kitchen) instead of the dead PIN-for-unknown-user — a real sign-in path for a new/different waiter. (2) The "**Not {name}? Switch user**" button now calls real `logout()` (`waiter-login-screen.tsx:156-160`), not a self-navigate no-op; it renders only when a named user is locked (`firstName` present, line 153). The old null-name leak is also fixed (clean "Welcome back", no raw null/`usr_me`). `W01-fixed-pin-clean.png` |
 
 ## W-O — Orders board + serve (`/waiter/orders`)
 
@@ -96,7 +96,11 @@ Reported in full in the kitchen report and below; summarized here because it man
 
 ---
 
-## O02 — Shared reload-logout: STILL REPRODUCES after the fix attempt (P1)
+## O02 — Shared reload-logout — **RESOLVED (fix #5, re-verified 2026-12-20)**
+
+> **UPDATE 2026-12-20 — RESOLVED.** Fix #5 (session restore → react-query `useQuery(['auth','me'])`, which natively dedupes the StrictMode double-mount to one `/auth/me`) closes O02. Re-verified live on waiter: reload `/waiter/calls` → **stays on `/waiter/calls`**, trace `me 401→200 (retry) · refresh 1 (200) · stream 1` — no drop to the PIN lock. All three shared-auth apps (owner/kitchen/waiter) now survive reload; owner additionally passed a 4×-consecutive-reload run. See the owner report's O02 section for the full fix #5 trace + the test-rig note (the earlier "STILL reproduces" readings were partly a `--init-script` rig artifact that re-seeded a consumed token on reload; corrected rig seeds-if-absent). The root-cause history below is retained for context. **(W01 "Switch user" / no-new-waiter-login is a SEPARATE P2 and remains open.)**
+
+### Historical root-cause record (fixes #1–#4, now superseded)
 
 **Scope:** the cross-app `AuthProvider` in `@servd/api` is shared by **owner + kitchen + waiter** (admin is exempt — separate `aud:admin` realm, no refresh token). All three log out on reload.
 

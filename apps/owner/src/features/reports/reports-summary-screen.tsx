@@ -23,7 +23,8 @@ import type { DataTableColumn } from '@servd/ui'
 import { ReportHeader } from './widgets/report-header'
 import { ReportTabs } from './widgets/report-tabs'
 import { ReportSkeleton } from './widgets/report-skeleton'
-import { useSales, useSalesItems, useSummaryCompare } from './api/use-reports'
+import { usePrepTime, useSales, useSalesItems, useSummaryCompare } from './api/use-reports'
+import { fmtSeconds } from './widgets/call-breakdown'
 import type { ItemSales, ReportRange, SalesPoint, SummaryDelta } from './types/reports'
 
 const DELTA_LABEL: Record<ReportRange, string> = {
@@ -97,11 +98,20 @@ export function ReportsSummaryScreen() {
   const compareQ = useSummaryCompare(range)
   const salesQ = useSales(range)
   const itemsQ = useSalesItems(range, 5)
+  const prepQ = usePrepTime(range)
 
   const deltas: SummaryDelta = compareQ.data?.deltas ?? { orders: null, gross: null, paidGross: null }
   const items = itemsQ.data
   const daily = salesQ.data ?? []
   const label = DELTA_LABEL[range]
+
+  // Avg prep time, real (GET /owner/reports/prep-time): "—" until there's a completed ticket.
+  const prep = prepQ.data
+  const prepValue = prep && prep.readyTickets > 0 ? fmtSeconds(prep.avgPrepSeconds) : '—'
+  const prepMeta =
+    prep && prep.readyTickets > 0
+      ? `across ${prep.readyTickets} ${prep.readyTickets === 1 ? 'order' : 'orders'}`
+      : 'No completed orders yet'
 
   // Derived figures for the Figma stat grid + top-sellers table.
   const totalGross = (items?.items ?? []).reduce((s, it) => s + Number(it.gross.amount), 0)
@@ -171,13 +181,10 @@ export function ReportsSummaryScreen() {
                 meta={`across ${rankedItems.length} ${rankedItems.length === 1 ? 'item' : 'items'}`}
               />
             ),
-            // Avg prep time: no backend field — placeholder, flagged in FIGMA-PASS-2.md.
+            // Avg prep time, real (GET /owner/reports/prep-time): ready_at − started_at over
+            // completed tickets; honest "—" until there's data.
             prepCard: (
-              <StatCard
-                label="Average prep time"
-                value="18 mins"
-                meta="2 mins faster than the week before"
-              />
+              <StatCard label="Average prep time" value={prepValue} meta={prepMeta} />
             ),
             sellerPanel: (
               <Box border="border" radius="card" bg="panel" style={{ paddingInline: 24, paddingBlock: 20 }}>

@@ -1,19 +1,19 @@
 import type { ReactNode } from 'react'
-import { Navigate } from 'react-router-dom'
-import { ROUTES } from '@servd/core'
-import { useAuth } from '@servd/api'
+import { ENV, useAuth } from '@servd/api'
 import { Center, Spinner } from '@servd/ui'
 
 /**
  * Auth guard for the waiter surface.
  *
  * While the boot-time session restore runs (`AuthProvider` calling `/auth/me`), show a full-height
- * spinner. With no session once that settles, bounce to the waiter's own PIN login — an in-SPA
- * redirect (`<Navigate>`), because unlike owner the waiter app mounts its own `/waiter/login` route.
+ * spinner. With NO session once that settles, hand off to the shared Servd accounts app — a CROSS-APP
+ * redirect, exactly like owner/kitchen (login lives at `accounts.getservd.io`, sprint 011).
  *
- * Wrap only the authenticated routes; the login route stays OUTSIDE this guard so it can't redirect
- * to itself. A lost or CORS-blocked session stops rendering the empty logged-in shell and lands on
- * the lock screen instead.
+ * This is the W-01 fix: the waiter app used to bounce a no-session user to its own PIN lock
+ * (`/waiter/login`), but that screen can only RE-LOCK a live session (`/auth/pin/verify` needs an
+ * existing principal) — so a cold/fresh device could never sign in. The PIN lock is now reached only
+ * as a re-lock of a live session; a genuine no-session goes to the accounts front door, where the
+ * real first-login (OTP → `aud=staff` tokens) happens. See qa-coordination/waiter-first-login-spec.md.
  */
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth()
@@ -27,7 +27,17 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   }
 
   if (!user) {
-    return <Navigate to={ROUTES.WAITER.LOGIN.absPath} replace />
+    const target = `${ENV.AUTH_BASE_URL}/login?target=waiter&redirect_uri=${encodeURIComponent(
+      `${window.location.origin}/auth/callback`,
+    )}`
+    // Cross-app navigation: react-router can't leave the SPA, so hard-redirect. Render the spinner
+    // during the hand-off so the empty shell never flashes.
+    window.location.assign(target)
+    return (
+      <Center as="main" style={{ minHeight: '100dvh' }}>
+        <Spinner size="lg" />
+      </Center>
+    )
   }
 
   return <>{children}</>

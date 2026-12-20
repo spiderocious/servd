@@ -123,6 +123,12 @@ export function usePublishDishes() {
         })
       }
 
+      // Make the group LIVE as the final step, once all its categories + items exist — the button
+      // says "Publish", so guests must actually be able to see it (O05: it previously created the
+      // group as a draft `live:false` and guests got SV-MENU-ERR-0004 until it was separately flipped
+      // live). Doing it last means a guest never catches a live-but-empty menu mid-publish.
+      await apiClient.patch<MenuGroup>(EP.OWNER_MENU_GROUP(gid), { live: true })
+
       await qc.invalidateQueries({ queryKey: ['owner', 'menu-groups'] })
       return { groupId: gid }
     } finally {

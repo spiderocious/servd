@@ -71,3 +71,24 @@ export function useCreateStaff() {
     onSuccess: () => qc.invalidateQueries({ queryKey: teamKeys.staff() }),
   })
 }
+
+/** Update a staff member: change their role (`roleId`) or toggle access (`active`). The backend
+ * PATCH /owner/staff/:id honors both; a disabled member keeps their row + role but can't sign in. */
+export function useUpdateStaff() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, patch }: { id: string; patch: { roleId?: string; active?: boolean } }) =>
+      apiClient.patch<StaffView>(EP.OWNER_STAFF_MEMBER(id), patch),
+    onSuccess: () => qc.invalidateQueries({ queryKey: teamKeys.staff() }),
+  })
+}
+
+/** Remove a staff member (hard delete). Their existing access token stays valid until it expires
+ * (≤15 min, JWT no-revoke v1), but they can't sign in again. */
+export function useRemoveStaff() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => apiClient.delete<void>(EP.OWNER_STAFF_MEMBER(id)),
+    onSuccess: () => qc.invalidateQueries({ queryKey: teamKeys.staff() }),
+  })
+}
