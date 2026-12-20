@@ -25,4 +25,20 @@ describe('Admin · OperatorsScreen (mock mode)', () => {
     await userEvent.type(screen.getByLabelText(/Work email/), 'new.op@servd.africa')
     expect(screen.getByRole('button', { name: 'Send invite' })).toBeEnabled()
   })
+
+  // AD2-F2: deactivating an operator revokes console access, so it must go behind a confirm
+  // (not fire immediately on the menu click).
+  it('deactivating an operator asks for confirmation first', async () => {
+    renderAt(<OperatorsScreen />, { path: '/admin/operators', route: '/admin/operators' })
+    await screen.findByText('Ada Okoro')
+    // Open Ada's row ⋮ menu (she is active in the fixture) and choose Deactivate.
+    const firstRowMenu = screen.getAllByRole('button', { name: 'Row actions' })[0]!
+    await userEvent.click(firstRowMenu)
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Deactivate' }))
+    // A confirm alertdialog appears — the mutation has NOT fired yet.
+    const confirm = await screen.findByRole('alertdialog')
+    expect(confirm).toHaveTextContent('Deactivate Ada Okoro?')
+    expect(screen.getByRole('button', { name: 'Deactivate' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
+  })
 })

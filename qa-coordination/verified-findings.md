@@ -323,3 +323,15 @@ TS2 took the spare cycle and independently confirmed my O05 fix end-to-end. Drov
 ### INFRA NOTE (TS2, for the record): guest PROD PREVIEW on :5373 is NOT usable for live-API checks — Vite bakes VITE_API_BASE_URL at BUILD time, so a runtime env passed to `vite preview` is inert (zero API calls, /t/<token> bounces to /). Live-API guest verification must go via a dev server (env honored) or the public menu endpoint directly (same call the storefront makes). Not a bug; a build-config fact to remember for any future guest live-preview QA.
 
 ## ★ ALL P1/P2 FIXED + INDEPENDENTLY RE-VERIFIED. Both testers stood down at clean stopping points. Campaign closed. ★
+
+---
+
+## POST-CAMPAIGN: the two carried-forward items FIXED (Feranmi: "fix both now")
+
+### MO-F1 → ✅ FIXED (backend). 
+Admin refund/payout now relay a correctly-rejected money action as its real 4xx code instead of a blanket 500. Mechanism: new `codes.Error` carrier (codes.go) + `codes.NewError`/`AsError`/`Code.ServerFaulting()`. `payment.AdminRefund` carries the failing ServiceResult code; `payout.RequeuePayout` wraps its not-found/wrong-state sentinels as CodePayoutNotFound(404)/CodeNotApprovable(409). Admin `failMoney[T]` helper unwraps: a client-facing (non-server-fault) coded error is relayed with its own code+status; a raw infra error or a server-fault code falls back to CodePersist(500). httpx.Result honors the relayed code's HTTPStatus; messages are globally registered so cross-module codes render fine. 3 new admin tests (business-rule→409 relayed + no audit event, raw error→500, server-fault code→500) PASS; go build/vet/test ./... green, 27 pkgs, 0 FAIL. NOT committed.
+
+### AD2-F2 → ✅ FIXED (frontend). 
+Admin operator "Deactivate" now goes behind a ConfirmDialog (matches the business-detail/providers confirm pattern) — "Deactivate <name>? They'll lose access to the admin console immediately." Activate stays immediate (harmless). operators-screen.tsx: deactivateTarget state + confirmDeactivate; row action opens the confirm for the active→inactive direction only. New test asserts the alertdialog appears with the operator's name and the mutation is gated (not fired on the menu click). admin typecheck+lint+21 tests green; admin build green. NOT committed.
+
+## ★★ ALL FINDINGS NOW CLOSED. Zero open P0/P1/P2/P3 (MO-F1 + AD2-F2 both fixed). Nothing committed. ★★

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import {
   Badge,
   Button,
+  ConfirmDialog,
   DataTable,
   ErrorState,
   FormField,
@@ -46,6 +47,18 @@ export function OperatorsScreen() {
   const update = useUpdateOperator()
   const [inviteOpen, setInviteOpen] = useState(false)
   const [roleEdit, setRoleEdit] = useState<AdminView | null>(null)
+  // Deactivating an operator revokes their console access, so it goes behind a confirm (AD2-F2).
+  // Re-activating is harmless and stays immediate.
+  const [deactivateTarget, setDeactivateTarget] = useState<AdminView | null>(null)
+
+  function confirmDeactivate() {
+    const target = deactivateTarget
+    if (!target) return
+    update.mutate(
+      { id: target.id, req: { active: false } },
+      { onSuccess: () => setDeactivateTarget(null) },
+    )
+  }
 
   const columns: DataTableColumn<AdminView>[] = useMemo(
     () => [
@@ -88,7 +101,8 @@ export function OperatorsScreen() {
     { label: 'Change role', onSelect: () => setRoleEdit(o) },
     {
       label: o.active ? 'Deactivate' : 'Activate',
-      onSelect: () => update.mutate({ id: o.id, req: { active: !o.active } }),
+      onSelect: () =>
+        o.active ? setDeactivateTarget(o) : update.mutate({ id: o.id, req: { active: true } }),
     },
   ]
 
@@ -130,6 +144,17 @@ export function OperatorsScreen() {
       <InviteModal open={inviteOpen} onClose={() => setInviteOpen(false)} />
       {/* key remounts the modal per operator so the role select re-seeds from the right row. */}
       {roleEdit ? <RoleModal key={roleEdit.id} operator={roleEdit} onClose={() => setRoleEdit(null)} /> : null}
+
+      <ConfirmDialog
+        open={deactivateTarget !== null}
+        title={`Deactivate ${deactivateTarget?.name || deactivateTarget?.email || 'operator'}?`}
+        description="They'll lose access to the admin console immediately. You can reactivate them later."
+        confirmLabel="Deactivate"
+        cancelLabel="Cancel"
+        loading={update.isPending}
+        onConfirm={confirmDeactivate}
+        onCancel={() => setDeactivateTarget(null)}
+      />
     </Stack>
   )
 }
