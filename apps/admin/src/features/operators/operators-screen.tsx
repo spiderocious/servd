@@ -1,16 +1,16 @@
 import { useMemo, useState } from 'react'
 import {
   Badge,
-  Banner,
   Button,
   DataTable,
+  ErrorState,
   FormField,
   Input,
   Modal,
+  QueryState,
   Row,
   Select,
   Spacer,
-  Spinner,
   Stack,
   Text,
 } from '@servd/ui'
@@ -42,7 +42,7 @@ function roleLabel(role: string): string {
 }
 
 export function OperatorsScreen() {
-  const { data, isLoading, isError } = useOperators()
+  const operatorsQ = useOperators()
   const update = useUpdateOperator()
   const [inviteOpen, setInviteOpen] = useState(false)
   const [roleEdit, setRoleEdit] = useState<AdminView | null>(null)
@@ -104,26 +104,28 @@ export function OperatorsScreen() {
         </Button>
       </Row>
 
-      {isError ? (
-        <Banner type="negative" message="Couldn't load operators." />
-      ) : isLoading ? (
-        <div style={{ paddingBlock: 48, display: 'flex', justifyContent: 'center' }}>
-          <Spinner size="lg" />
-        </div>
-      ) : (
-        <DataTable
-          label="Operators"
-          columns={columns}
-          rows={data ?? []}
-          rowKey={(o) => o.id}
-          rowActions={rowActions}
-          emptyState={
-            <Stack gap={2} align="center">
-              <Text weight="medium">No operators yet</Text>
-            </Stack>
-          }
-        />
-      )}
+      <QueryState
+        query={operatorsQ}
+        skeleton={<DataTable label="Operators" columns={columns} rows={[]} rowKey={(o) => o.id} loading />}
+        error={(_err, retry) => (
+          <ErrorState title="Couldn't load operators" message="Try again in a moment." onRetry={retry} />
+        )}
+      >
+        {(data) => (
+          <DataTable
+            label="Operators"
+            columns={columns}
+            rows={data}
+            rowKey={(o) => o.id}
+            rowActions={rowActions}
+            emptyState={
+              <Stack gap={2} align="center">
+                <Text weight="medium">No operators yet</Text>
+              </Stack>
+            }
+          />
+        )}
+      </QueryState>
 
       <InviteModal open={inviteOpen} onClose={() => setInviteOpen(false)} />
       {/* key remounts the modal per operator so the role select re-seeds from the right row. */}

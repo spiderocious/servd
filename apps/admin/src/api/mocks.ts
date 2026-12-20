@@ -50,7 +50,7 @@ const ROLE_PERMS: Record<string, string[]> = {
  * A fake aud:admin JWT so `decodeAudience` reads `admin`. Not signed — the mock apiClient never
  * verifies; this only has to carry `{"aud":"admin"}` in its payload segment.
  */
-function fakeAdminToken(email: string): string {
+export function fakeAdminToken(email: string): string {
   const header = b64url(JSON.stringify({ alg: 'none', typ: 'JWT' }))
   const payload = b64url(JSON.stringify({ aud: 'admin', sub: email, iat: Math.floor(Date.now() / 1000) }))
   return `${header}.${payload}.mock`
@@ -104,6 +104,8 @@ const OPERATORS: AdminView[] = [
 
 /** The signed-in operator for the mock session — a super admin so every nav item is reachable in dev. */
 const ME = OPERATORS[0]!
+/** The mock operator's email, exported so the app root can seed an aud:admin session before render. */
+export const MOCK_ADMIN_EMAIL = ME.email
 let opSeq = OPERATORS.length
 
 /* ── Businesses ── */

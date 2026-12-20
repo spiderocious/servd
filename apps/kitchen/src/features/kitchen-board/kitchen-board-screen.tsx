@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Board, BoardColumn, Box, Center, KitchenTicket, Select, Text, useToast } from '@servd/ui'
+import { Board, BoardColumn, Box, Center, KitchenTicket, QueryState, Select, Skeleton, Stack, Text, useToast } from '@servd/ui'
 import type { TicketStatus } from '@servd/ui'
 import { ApiError, resolveError } from '@servd/core'
 import { KitchenShell } from '../../app/shell/kitchen-shell'
@@ -120,7 +120,23 @@ export function KitchenBoardScreen() {
       headerStats={{ avgPrepToday, servedToday, rightNowLate }}
     >
       <Box p={4} h="full">
-        <Board>
+        <QueryState
+          query={ordersQ}
+          skeleton={
+            <Board>
+              {COLUMNS.map((col) => (
+                <BoardColumn key={col.id} title={col.label} count={0} accentClassName={col.accent}>
+                  <Stack gap={3}>
+                    <Skeleton height={120} width="100%" rounded="md" />
+                    <Skeleton height={120} width="100%" rounded="md" />
+                  </Stack>
+                </BoardColumn>
+              ))}
+            </Board>
+          }
+        >
+          {() => (
+            <Board>
           {COLUMNS.map((col) => {
             const columnOrders = orders.filter((o) => columnFor(o) === col.id)
             return (
@@ -183,7 +199,9 @@ export function KitchenBoardScreen() {
               </BoardColumn>
             )
           })}
-        </Board>
+            </Board>
+          )}
+        </QueryState>
       </Box>
     </KitchenShell>
   )

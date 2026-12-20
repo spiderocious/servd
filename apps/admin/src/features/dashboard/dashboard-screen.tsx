@@ -1,7 +1,8 @@
 import { useNavigate } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
-import { Banner, Box, Chart, Grid, Row, Spinner, Stack, StatCard, Text } from '@servd/ui'
+import { Chart, ErrorState, Grid, Row, Stack, StatCard, Text } from '@servd/ui'
 import { useOpsDashboard } from './api/use-dashboard'
+import { DashboardSkeleton } from './widgets/dashboard-skeleton'
 
 /**
  * Admin · Ops dashboard (home).
@@ -16,19 +17,20 @@ import { useOpsDashboard } from './api/use-dashboard'
  */
 export function DashboardScreen() {
   const navigate = useNavigate()
-  const { data, isLoading, isError } = useOpsDashboard()
+  const dashboardQ = useOpsDashboard()
+  const { data } = dashboardQ
 
-  if (isLoading) {
-    return (
-      <Box py={8}>
-        <Spinner size="lg" />
-      </Box>
-    )
+  if (dashboardQ.isPending) {
+    return <DashboardSkeleton />
   }
 
-  if (isError || !data) {
+  if (dashboardQ.isError || !data) {
     return (
-      <Banner type="negative" message="Couldn't load the ops dashboard. Try again in a moment." />
+      <ErrorState
+        title="Couldn't load the ops dashboard"
+        message="Try again in a moment."
+        onRetry={() => dashboardQ.refetch()}
+      />
     )
   }
 

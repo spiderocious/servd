@@ -6,6 +6,7 @@ import {
   Box,
   Button,
   ConfirmDialog,
+  ErrorState,
   Grid,
   Row,
   Spacer,
@@ -59,6 +60,21 @@ export function PlanScreen() {
 
   const back = () => navigate(ROUTES.OWNER.SETTINGS_BILLING.absPath)
 
+  if (billingQ.isError || plansQ.isError) {
+    return (
+      <SettingsPage>
+        <ErrorState
+          error={billingQ.error ?? plansQ.error}
+          onRetry={() => {
+            if (billingQ.isError) billingQ.refetch()
+            if (plansQ.isError) plansQ.refetch()
+          }}
+          message="Couldn't load your billing details. Check your connection and try again."
+        />
+      </SettingsPage>
+    )
+  }
+
   if (billingQ.isLoading || !billing || plansQ.isLoading) {
     return (
       <SettingsPage>
@@ -109,7 +125,9 @@ export function PlanScreen() {
           </Box>
         </Stack>
 
-        <Grid cols={3} gap={4}>
+        {/* Three plan cards side by side on tablet/desktop; stacked full-width on phone so the ₦
+           prices and feature lists don't clip at ~105px each. */}
+        <Grid cols={{ base: 1, md: 3, lg: 3 }} gap={4}>
           {plans.map((p) => {
             const isCurrent = p.code === billing.plan.code
             return (
@@ -136,9 +154,9 @@ export function PlanScreen() {
           <Box
             border="border"
             radius="card"
-            style={{ width: '100%', overflow: 'hidden' }}
+            style={{ width: '100%', overflowX: 'auto' }}
           >
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <table style={{ width: '100%', minWidth: 320, borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ background: 'var(--color-page)' }}>
                   <th style={{ textAlign: 'left', padding: '12px 20px' }} />

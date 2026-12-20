@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Box, Row, Spacer, Text } from '@servd/ui'
+import { Box, Row, Spacer, Text, useBreakpoint } from '@servd/ui'
 import { Search, Volume2, VolumeX, Sun, Moon, PanelLeft } from '@icons'
 import { useTheme } from '../theme/theme-provider'
 import { AccountMenu } from './account-menu'
@@ -19,15 +19,22 @@ const ICON_BTN =
  */
 export function ShellTopBarHeader({ title }: { title: string }) {
   const [searchOpen, setSearchOpen] = useState(false)
+  // On phone the panel header has no room for the full centred search pill alongside the title + the
+  // trailing sound/theme/account cluster — Figma mobile shows a compact bar (brand/title + a search
+  // ICON + account). Collapse the pill to an icon button on `base`; keep the full pill at md+. Also hide
+  // the (non-functional) PanelLeft toggle on phone, where AppShell already renders its own hamburger.
+  const isPhone = useBreakpoint() === 'base'
 
   return (
     <>
       <Row gap={5} align="center" className="w-full">
-        {/* Left: sidebar toggle + page title. */}
+        {/* Left: sidebar toggle (desktop/tablet only) + page title. */}
         <Row gap={5} align="center" className="min-w-0 shrink-0">
-          <button type="button" aria-label="Toggle sidebar" className={ICON_BTN}>
-            <PanelLeft size={20} />
-          </button>
+          {!isPhone && (
+            <button type="button" aria-label="Toggle sidebar" className={ICON_BTN}>
+              <PanelLeft size={20} />
+            </button>
+          )}
           <Text as="h1" size="sm" tone="text-muted" truncate>
             {title}
           </Text>
@@ -35,25 +42,39 @@ export function ShellTopBarHeader({ title }: { title: string }) {
 
         <Spacer />
 
-        {/* Centre: the search pill — opens the ⌘K modal. */}
-        <button
-          type="button"
-          onClick={() => setSearchOpen(true)}
-          aria-label="Search"
-          className="flex shrink-0 items-center gap-[10px] rounded-[10px] px-[10px] py-[6px] text-left transition-colors hover:bg-page"
-        >
-          <Search size={18} className="shrink-0 text-text-muted" />
-          <Text as="span" size="base" tone="text-muted">
-            Search orders, menus, tables…
-          </Text>
-          <Box as="span" className="flex items-center rounded-[6px] bg-kbd-bg px-[6px] py-[2px]">
-            <Text as="span" size="xs" weight="medium" tone="text-muted">
-              ⌘K
-            </Text>
-          </Box>
-        </button>
+        {isPhone ? (
+          // Phone: search collapses to a single icon button (opens the same ⌘K modal).
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            aria-label="Search"
+            className={ICON_BTN}
+          >
+            <Search size={20} />
+          </button>
+        ) : (
+          <>
+            {/* Centre: the search pill — opens the ⌘K modal. */}
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Search"
+              className="flex shrink-0 items-center gap-[10px] rounded-[10px] px-[10px] py-[6px] text-left transition-colors hover:bg-page"
+            >
+              <Search size={18} className="shrink-0 text-text-muted" />
+              <Text as="span" size="base" tone="text-muted">
+                Search orders, menus, tables…
+              </Text>
+              <Box as="span" className="flex items-center rounded-[6px] bg-kbd-bg px-[6px] py-[2px]">
+                <Text as="span" size="xs" weight="medium" tone="text-muted">
+                  ⌘K
+                </Text>
+              </Box>
+            </button>
 
-        <Spacer />
+            <Spacer />
+          </>
+        )}
       </Row>
       <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
     </>

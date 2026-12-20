@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
-import { Banner, DataTable, Input, Row, Spinner, Stack, Text } from '@servd/ui'
+import { DataTable, ErrorState, Input, QueryState, Row, Stack, Text } from '@servd/ui'
 import type { DataTableColumn } from '@servd/ui'
 import { Search } from '@icons'
 import { useCodes } from './api/use-codes'
@@ -20,7 +20,8 @@ import { SeverityBadge } from './widgets/severity-badge'
  */
 export function CodesScreen() {
   const navigate = useNavigate()
-  const { data, isLoading, isError } = useCodes()
+  const codesQ = useCodes()
+  const { data } = codesQ
   const [search, setSearch] = useState('')
 
   const rows = useMemo(() => {
@@ -89,29 +90,35 @@ export function CodesScreen() {
         />
       </div>
 
-      {isError ? (
-        <Banner type="negative" message="Couldn't load the codes registry." />
-      ) : isLoading ? (
-        <div style={{ paddingBlock: 48, display: 'flex', justifyContent: 'center' }}>
-          <Spinner size="lg" />
-        </div>
-      ) : (
-        <DataTable
-          label="Codes"
-          columns={columns}
-          rows={rows}
-          rowKey={(c) => c.identity}
-          onRowClick={(c) => navigate(ROUTES.ADMIN.CODE_DETAIL.absPath.replace(':code', c.identity))}
-          emptyState={
-            <Stack gap={2} align="center">
-              <Text weight="medium">No codes match</Text>
-              <Text size="body-sm" tone="text-muted">
-                Try a different search.
-              </Text>
-            </Stack>
-          }
-        />
-      )}
+      <QueryState
+        query={codesQ}
+        skeleton={<DataTable label="Codes" columns={columns} rows={[]} rowKey={(c) => c.identity} loading />}
+        error={(_err, retry) => (
+          <ErrorState
+            title="Couldn't load the codes registry"
+            message="Try again in a moment."
+            onRetry={retry}
+          />
+        )}
+      >
+        {() => (
+          <DataTable
+            label="Codes"
+            columns={columns}
+            rows={rows}
+            rowKey={(c) => c.identity}
+            onRowClick={(c) => navigate(ROUTES.ADMIN.CODE_DETAIL.absPath.replace(':code', c.identity))}
+            emptyState={
+              <Stack gap={2} align="center">
+                <Text weight="medium">No codes match</Text>
+                <Text size="body-sm" tone="text-muted">
+                  Try a different search.
+                </Text>
+              </Stack>
+            }
+          />
+        )}
+      </QueryState>
     </Stack>
   )
 }

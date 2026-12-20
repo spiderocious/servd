@@ -23,3 +23,7 @@ export type { AuthUser, AuthAudience, ChallengeView, AuthTokens } from './types/
 // ── Error resolution (ported from frontend/src/shared/api/codes.ts)
 export { resolveError } from './codes'
 export type { ErrorAction, ResolvedError } from './codes'
+
+// ── Toast bus (framework-free pub/sub so @servd/api can surface a toast without importing @servd/ui)
+export { emitToast, dismissToast, subscribeToasts, getToastsSnapshot } from './toast-bus'
+export type { ToastTone, ToastEntry } from './toast-bus'

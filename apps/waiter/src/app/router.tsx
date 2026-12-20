@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
 import { Center, Spinner } from '@servd/ui'
+import { RequireAuth } from './guards'
 
 const WaiterCallsScreen = lazy(() =>
   import('../features/waiter-calls').then((m) => ({ default: m.WaiterCallsScreen })),
@@ -31,17 +32,56 @@ function RouteFallback() {
  * The waiter app routes. Staff land on Calls (`/waiter/calls`). `/waiter/tables/:tableId` reuses the
  * Tables screen (opens the table detail). Login (PIN lock) renders OUTSIDE the shell. Mirrors the old
  * frontend's `/waiter/*` route tree.
+ *
+ * Every authenticated route is wrapped in `RequireAuth`; the login route stays outside it so a
+ * logged-out session lands on the PIN lock instead of an empty shell (and can't redirect to itself).
  */
 export function WaiterRouter() {
   return (
     <Suspense fallback={<RouteFallback />}>
       <Routes>
-        <Route path={ROUTES.WAITER.CALLS.absPath} element={<WaiterCallsScreen />} />
-        <Route path={ROUTES.WAITER.ORDERS.absPath} element={<WaiterOrdersScreen />} />
-        <Route path={ROUTES.WAITER.TABLES.absPath} element={<WaiterTablesScreen />} />
-        <Route path={ROUTES.WAITER.TABLE_DETAIL.absPath} element={<WaiterTablesScreen />} />
-        <Route path={ROUTES.WAITER.ME.absPath} element={<WaiterMeScreen />} />
+        {/* Login (PIN lock) stays OUTSIDE the guard so it can't redirect to itself. */}
         <Route path={ROUTES.WAITER.LOGIN.absPath} element={<WaiterLoginScreen />} />
+        <Route
+          path={ROUTES.WAITER.CALLS.absPath}
+          element={
+            <RequireAuth>
+              <WaiterCallsScreen />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path={ROUTES.WAITER.ORDERS.absPath}
+          element={
+            <RequireAuth>
+              <WaiterOrdersScreen />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path={ROUTES.WAITER.TABLES.absPath}
+          element={
+            <RequireAuth>
+              <WaiterTablesScreen />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path={ROUTES.WAITER.TABLE_DETAIL.absPath}
+          element={
+            <RequireAuth>
+              <WaiterTablesScreen />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path={ROUTES.WAITER.ME.absPath}
+          element={
+            <RequireAuth>
+              <WaiterMeScreen />
+            </RequireAuth>
+          }
+        />
         <Route path="*" element={<Navigate to={ROUTES.WAITER.CALLS.absPath} replace />} />
       </Routes>
     </Suspense>

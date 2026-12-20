@@ -15,6 +15,12 @@ export default defineConfig({
       // Lets the gallery glob the ui package's context docs + stories at build time.
       '@ui-src': r('../../packages/ui/src'),
     },
+    // Single instance of each workspace package across importers — see owner/vite.config.ts (sprint 010
+    // toast-store split). ui-preview has no @servd/api, so only core + ui.
+    dedupe: ['@servd/core', '@servd/ui'],
+  },
+  optimizeDeps: {
+    exclude: ['@servd/core', '@servd/ui'],
   },
   server: { port: 5180 },
 })

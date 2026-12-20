@@ -16,6 +16,13 @@ export default defineConfig({
       '@servd/ui': r('../../packages/ui/src/index.ts'),
       '@icons': r('../../packages/ui/src/icons/index.ts'),
     },
+    // Force a SINGLE instance of each workspace package across every importer — see owner/vite.config.ts.
+    // Without it @servd/core evaluates twice (api's pre-bundled dep vs @servd/ui's aliased source),
+    // splitting the toast store so the global read-error toast never renders (sprint 010).
+    dedupe: ['@servd/core', '@servd/api', '@servd/ui'],
+  },
+  optimizeDeps: {
+    exclude: ['@servd/core', '@servd/api', '@servd/ui'],
   },
   server: { port: 5173 },
 })

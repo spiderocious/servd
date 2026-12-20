@@ -1,6 +1,6 @@
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
-import { Avatar, Badge, Box, Button, Divider, Grid, Row, Spinner, Stack, Text } from '@servd/ui'
+import { Avatar, Badge, Box, Button, Divider, ErrorState, Grid, Row, Spinner, Stack, Text } from '@servd/ui'
 import { Lock } from '@icons'
 import { useRole } from './api/use-team'
 import { useTeam } from './api/use-team'
@@ -18,9 +18,18 @@ import { SettingsPage } from './widgets/settings-chrome'
 export function RoleDetailScreen() {
   const { roleId } = useParams()
   const navigate = useNavigate()
-  const { role, isLoading } = useRole(roleId)
+  const { role, isLoading, isError, refetch } = useRole(roleId)
   const { staff } = useTeam()
 
+  // A failed read: show an honest error (don't fall through to the not-found redirect on a
+  // transient network/CORS failure — that would silently bounce the operator to the roles list).
+  if (isError) {
+    return (
+      <SettingsPage>
+        <ErrorState onRetry={refetch} message="Couldn't load this role. Check your connection and try again." />
+      </SettingsPage>
+    )
+  }
   if (!isLoading && !role) {
     return <Navigate to={ROUTES.OWNER.SETTINGS_ROLES.absPath} replace />
   }

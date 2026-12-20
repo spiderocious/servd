@@ -2,7 +2,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { cn, ROUTES } from '@servd/core'
 import { useAuth } from '@servd/api'
-import { NavItem, Spacer } from '@servd/ui'
+import { NavItem, Spacer, useAppShellNav } from '@servd/ui'
 import {
   Home,
   ClipboardList,
@@ -107,6 +107,10 @@ export function ShellNav({ onNavigate }: { onNavigate?: () => void }) {
   const navigate = useNavigate()
   const { user } = useAuth()
   const ordersCount = useOrdersCount(user?.homeBranchId)
+  // AppShell renders this nav as a collapsed icon rail at tablet (`md`). When collapsed we drop the
+  // labels (NavItem handles that), the Reports sub-nav, the restaurant switcher's text and the badges
+  // (an icon rail shows no count pills) — icons only, so the rail stays 64px and uncluttered.
+  const { collapsed } = useAppShellNav()
 
   function go(path: string) {
     navigate(path)
@@ -115,22 +119,24 @@ export function ShellNav({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     <>
-      <RestaurantSwitcher />
+      <RestaurantSwitcher collapsed={collapsed} />
       <div className="h-[12px] shrink-0" />
       <nav aria-label="Main" className="flex flex-col gap-[2px]">
         {NAV.map((entry) => {
           const active = isActive(pathname, entry)
           const badge =
-            entry.label === 'Orders' && ordersCount > 0
-              ? ordersCount
-              : entry.label === 'Reports'
-                ? (
-                    <span className="flex shrink-0 items-center gap-[4px] rounded-pill bg-badge-bg px-[8px] py-[2px] text-[11px] font-semibold leading-[14px] tracking-[-0.04em] text-brand">
-                      <Sparkles size={12} />
-                      New
-                    </span>
-                  )
-                : undefined
+            collapsed
+              ? undefined
+              : entry.label === 'Orders' && ordersCount > 0
+                ? ordersCount
+                : entry.label === 'Reports'
+                  ? (
+                      <span className="flex shrink-0 items-center gap-[4px] rounded-pill bg-badge-bg px-[8px] py-[2px] text-[11px] font-semibold leading-[14px] tracking-[-0.04em] text-brand">
+                        <Sparkles size={12} />
+                        New
+                      </span>
+                    )
+                  : undefined
           return (
             <div key={entry.path} className="flex flex-col">
               <NavItem
@@ -138,6 +144,7 @@ export function ShellNav({ onNavigate }: { onNavigate?: () => void }) {
                 href={entry.path}
                 icon={entry.icon}
                 label={entry.label}
+                collapsed={collapsed}
                 state={active ? 'active' : 'default'}
                 badge={badge}
                 onClick={(e) => {
@@ -145,7 +152,7 @@ export function ShellNav({ onNavigate }: { onNavigate?: () => void }) {
                   go(entry.path)
                 }}
               />
-              {entry.children && active ? (
+              {entry.children && active && !collapsed ? (
                 <NavSubnav items={entry.children} pathname={pathname} onNavigate={go} />
               ) : null}
             </div>
@@ -158,7 +165,8 @@ export function ShellNav({ onNavigate }: { onNavigate?: () => void }) {
         href="https://help.servd.app"
         icon={<HelpCircle size={16} />}
         label="Help centre"
-        badge={3}
+        collapsed={collapsed}
+        badge={collapsed ? undefined : 3}
         onClick={(e) => e.preventDefault()}
       />
     </>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
-import { Badge, Box, Button, ConfirmDialog, FormField, Input, Row, Select, Spinner, Textarea, useToast } from '@servd/ui'
+import { Badge, Box, Button, ConfirmDialog, ErrorState, FormField, Input, Row, Select, Spinner, Textarea, useToast } from '@servd/ui'
 import { Globe, Lock, Store } from '@icons'
 import { useCreateRole, useRole, useTeam, useUpdateRole } from './api/use-team'
 import {
@@ -26,7 +26,7 @@ export function RoleEditorScreen() {
   const navigate = useNavigate()
   const { toast } = useToast()
   const isNew = !roleId
-  const { role: existing, roles, isLoading } = useRole(roleId)
+  const { role: existing, roles, isLoading, isError, refetch } = useRole(roleId)
   const { staff } = useTeam()
   const createRole = useCreateRole()
   const updateRole = useUpdateRole(roleId ?? '')
@@ -51,6 +51,15 @@ export function RoleEditorScreen() {
     setBranchOnly(!!existing.branchOnly)
   }, [existing])
 
+  // Editing an existing role whose load failed: show an honest error with retry instead of falling
+  // through to the not-found redirect (a transient failure shouldn't bounce to the roles list).
+  if (!isNew && isError) {
+    return (
+      <SettingsPage>
+        <ErrorState onRetry={refetch} message="Couldn't load this role. Check your connection and try again." />
+      </SettingsPage>
+    )
+  }
   if (!isLoading && !isNew && !existing) {
     return <Navigate to={ROUTES.OWNER.SETTINGS_ROLES.absPath} replace />
   }

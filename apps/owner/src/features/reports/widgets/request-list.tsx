@@ -11,6 +11,7 @@ import {
   Spacer,
   Stack,
   Text,
+  useBreakpoint,
   useToast,
 } from '@servd/ui'
 import type { BadgeProps } from '@servd/ui'
@@ -39,6 +40,7 @@ type Filter = 'all' | 'missed' | 'slow'
 /** The all-requests list with filter chips + the request detail drawer. Ports `AllRequests` +
  * `RequestDrawer` (owner-reports-waiter-calls-screen.tsx). */
 export function RequestList({ requests }: Readonly<{ requests: CallRequest[] }>) {
+  const isPhone = useBreakpoint() === 'base'
   const [filter, setFilter] = useState<Filter>('all')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const selected = requests.find((r) => r.id === selectedId) ?? null
@@ -60,23 +62,43 @@ export function RequestList({ requests }: Readonly<{ requests: CallRequest[] }>)
   return (
     <Box border="border" radius="card" p={5} bg="panel">
       <Stack gap={3}>
-        <Row gap={3} align="center">
-          <Text as="h2" size="lg" weight="semibold">
-            All requests
-          </Text>
-          <Spacer grow />
-          <SegmentedControl
-            label="Filter requests"
-            size="sm"
-            options={[
-              { value: 'all', label: `All ${counts.all}` },
-              { value: 'missed', label: `Missed ${counts.missed}` },
-              { value: 'slow', label: `Over 2 min ${counts.slow}` },
-            ]}
-            value={filter}
-            onChange={setFilter}
-          />
-        </Row>
+        {/* On phone the title sits above the filter so the 3-segment control gets the full width. */}
+        {isPhone ? (
+          <Stack gap={3}>
+            <Text as="h2" size="lg" weight="semibold">
+              All requests
+            </Text>
+            <SegmentedControl
+              label="Filter requests"
+              size="sm"
+              options={[
+                { value: 'all', label: `All ${counts.all}` },
+                { value: 'missed', label: `Missed ${counts.missed}` },
+                { value: 'slow', label: `Over 2 min ${counts.slow}` },
+              ]}
+              value={filter}
+              onChange={setFilter}
+            />
+          </Stack>
+        ) : (
+          <Row gap={3} align="center">
+            <Text as="h2" size="lg" weight="semibold">
+              All requests
+            </Text>
+            <Spacer grow />
+            <SegmentedControl
+              label="Filter requests"
+              size="sm"
+              options={[
+                { value: 'all', label: `All ${counts.all}` },
+                { value: 'missed', label: `Missed ${counts.missed}` },
+                { value: 'slow', label: `Over 2 min ${counts.slow}` },
+              ]}
+              value={filter}
+              onChange={setFilter}
+            />
+          </Row>
+        )}
 
         <Stack>
           {rows.map((r, i) => (

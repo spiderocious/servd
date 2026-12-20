@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { cn } from '@servd/core'
 import { Menu } from '../menu/menu'
 import type { MenuItem } from '../menu/menu'
+import { Skeleton } from '../skeleton'
 import { useIsMobile } from '../../primitives/layout/responsive/responsive'
 
 export interface DataTableColumn<Row> {
@@ -40,6 +41,12 @@ export interface DataTableProps<Row> {
   pagination?: ReactNode
   /** Shown when `rows` is empty. */
   emptyState?: ReactNode
+  /** When true, render shape-matched skeleton rows (in whichever layout is active) instead of `rows`,
+   * so a loading table reads as a table and the page doesn't jump when data arrives. Pair with
+   * `QueryState`'s `skeleton` slot or a hook's `isPending`. */
+  loading?: boolean
+  /** How many skeleton rows to show while `loading`. Default 5. */
+  loadingRows?: number
   /** Accessible name for the table. */
   label?: string
   /** Row density. `compact` tightens the vertical cell padding for dense log-style tables (e.g. the
@@ -70,6 +77,8 @@ export function DataTable<Row>({
   onRowClick,
   pagination,
   emptyState,
+  loading = false,
+  loadingRows = 5,
   label,
   density = 'default',
   className,
@@ -100,6 +109,70 @@ export function DataTable<Row>({
   }
 
   const cardTitleCol = columns.find((c) => c.cardTitle) ?? columns[0]
+
+  // ── Loading: shape-matched skeleton rows in the active layout, so a loading table reads as a table
+  // (not a spinner) and the page doesn't jump when data lands. Owns the same row↔card switch. ──
+  if (loading) {
+    const placeholders = Array.from({ length: Math.max(1, loadingRows) })
+    if (isMobile) {
+      return (
+        <div className={cn('flex w-full flex-col gap-[12px]', className)} aria-busy="true">
+          {placeholders.map((_, i) => (
+            <div key={i} className="flex flex-col gap-[8px] rounded-[12px] border border-border bg-panel p-[16px]">
+              <Skeleton height={16} width="45%" />
+              <div className="flex flex-col gap-[6px]">
+                {columns.filter((c) => c !== cardTitleCol).map((col) => (
+                  <div key={col.key} className="flex items-center justify-between gap-[12px]">
+                    <Skeleton height={12} width="30%" />
+                    <Skeleton height={12} width="25%" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )
+    }
+    return (
+      <div className={cn('w-full', className)} aria-busy="true">
+        <table className="w-full border-collapse text-sm" aria-label={label}>
+          <thead>
+            <tr className="border-b border-border text-text-muted">
+              {selectable && <th className="w-[40px] px-[12px] py-[10px]" />}
+              {columns.map((col) => (
+                <th
+                  key={col.key}
+                  style={col.width ? { width: col.width } : undefined}
+                  className={cn('whitespace-nowrap px-[12px] py-[10px] font-medium', alignClass[col.align ?? 'start'])}
+                >
+                  {col.header}
+                </th>
+              ))}
+              {rowActions && <th className="w-[48px] px-[12px] py-[10px]" aria-label="Actions" />}
+            </tr>
+          </thead>
+          <tbody>
+            {placeholders.map((_, i) => (
+              <tr key={i} className="border-b border-border">
+                {selectable && (
+                  <td className={cn('px-[12px]', padY)}>
+                    <Skeleton height={16} width={16} />
+                  </td>
+                )}
+                {columns.map((col) => (
+                  <td key={col.key} className={cn('px-[12px]', padY, alignClass[col.align ?? 'start'])}>
+                    <Skeleton height={12} width={col.align === 'end' ? '40%' : '70%'} className={col.align === 'end' ? 'ml-auto' : undefined} />
+                  </td>
+                ))}
+                {rowActions && <td className={cn('px-[12px]', padY)} />}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {pagination}
+      </div>
+    )
+  }
 
   // ── Card layout (narrow): one card per row, label/value pairs. Owns the row↔card switch. ──
   if (isMobile) {

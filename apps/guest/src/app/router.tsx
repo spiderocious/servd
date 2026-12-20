@@ -3,10 +3,8 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
 import { Center, Spinner } from '@servd/ui'
 
+const EntryScreen = lazy(() => import('../features/entry').then((m) => ({ default: m.EntryScreen })))
 const MenuScreen = lazy(() => import('../features/menu').then((m) => ({ default: m.MenuScreen })))
-const QrLandingScreen = lazy(() =>
-  import('../features/qr-landing').then((m) => ({ default: m.QrLandingScreen })),
-)
 const MockCheckoutScreen = lazy(() =>
   import('../features/mock-checkout').then((m) => ({ default: m.MockCheckoutScreen })),
 )
@@ -20,18 +18,23 @@ function RouteFallback() {
 }
 
 /**
- * The guest app routes. The real entry point is the QR link `/t/:token` (QR_LANDING), which fires the
- * scan beacon and redirects to `/customer/menu/:tableToken` (the storefront). `/mock-checkout` is the
- * dev-only hosted-checkout stand-in. Mirrors the old frontend's customer route tree.
+ * The guest app routes. Flat + short by design so a table QR encodes the shortest possible URL:
+ *   /                 → EntryScreen   (code field + Scan QR — the front door with no code)
+ *   /demo             → MenuScreen demo (UI-only storefront on local fixture data, any build)
+ *   /app/mock-checkout → the dev hosted-checkout stand-in (internal routes live under /app/*)
+ *   /:code            → MenuScreen    (the storefront for a table code — the QR target)
+ * The `/:code` route is LAST so the fixed paths above are matched first; an unknown nested path falls
+ * through to the entry screen (never a fake "demo" table, which only ever rendered a not-found error).
  */
 export function GuestRouter() {
   return (
     <Suspense fallback={<RouteFallback />}>
       <Routes>
-        <Route path={ROUTES.CUSTOMER.MENU.absPath} element={<MenuScreen />} />
-        <Route path={ROUTES.QR_LANDING.absPath} element={<QrLandingScreen />} />
+        <Route path={ROUTES.CUSTOMER.LANDING.absPath} element={<EntryScreen />} />
+        <Route path={ROUTES.CUSTOMER.DEMO.absPath} element={<MenuScreen demo />} />
         <Route path={ROUTES.MOCK_CHECKOUT.absPath} element={<MockCheckoutScreen />} />
-        <Route path="*" element={<Navigate to={ROUTES.QR_LANDING.absPath.replace(':token', 'demo')} replace />} />
+        <Route path={ROUTES.CUSTOMER.MENU.absPath} element={<MenuScreen />} />
+        <Route path="*" element={<Navigate to={ROUTES.CUSTOMER.LANDING.absPath} replace />} />
       </Routes>
     </Suspense>
   )

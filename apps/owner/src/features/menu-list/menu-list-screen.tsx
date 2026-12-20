@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ApiError, ROUTES, resolveError } from '@servd/core'
-import { Box, Button, Center, DataTable, Input, Row, Spacer, Spinner, Stack, Switch, Text, useToast } from '@servd/ui'
+import { Box, Button, DataTable, Input, QueryState, Row, Spacer, Stack, Switch, Text, useBreakpoint, useToast } from '@servd/ui'
 import type { DataTableColumn, MenuItem } from '@servd/ui'
 import { Plus, Search, Download, SlidersHorizontal, GripVertical } from '@icons'
 import type { MenuGroup } from '../menu-group/types/menu'
@@ -83,6 +83,9 @@ export function MenuListScreen() {
   const navigate = useNavigate()
   const { toast } = useToast()
   const [search, setSearch] = useState('')
+  // Phone stacks the toolbar: search on its own full-width row, then the two secondary actions split a
+  // row below (they'd otherwise crush the search field to an icon at 375).
+  const isPhone = useBreakpoint() === 'base'
 
   const groupsQ = useMenuGroupsList()
   const groups = useMemo(() => groupsQ.data ?? [], [groupsQ.data])
@@ -208,26 +211,6 @@ export function MenuListScreen() {
     </Row>
   )
 
-  if (groupsQ.isLoading) {
-    return (
-      <Box
-        style={{
-          width: '100%',
-          paddingInline: 'clamp(24px, 6vw, 96px)',
-          paddingTop: 48,
-          paddingBottom: 24,
-        }}
-      >
-        <Stack gap={6}>
-          {header}
-          <Center style={{ minHeight: 240 }}>
-            <Spinner size="lg" />
-          </Center>
-        </Stack>
-      </Box>
-    )
-  }
-
   return (
     <Box
       style={{
@@ -239,9 +222,12 @@ export function MenuListScreen() {
     >
       <Stack gap={6}>
         {header}
-        {groups.length === 0 ? (
-          <MenusEmptyState onAdd={addMenu} />
-        ) : (
+        <QueryState
+          query={groupsQ}
+          skeleton={<DataTable columns={columns} rows={[]} rowKey={(g) => g.id} loading />}
+          empty={<MenusEmptyState onAdd={addMenu} />}
+        >
+          {() => (
           <Stack gap={6}>
             <Box maxW="xl">
               <Text size="sm" tone="text-muted">
@@ -250,24 +236,46 @@ export function MenuListScreen() {
               </Text>
             </Box>
 
-            <Row gap={3} align="center">
-              <Box style={{ flex: 1, minWidth: 0 }}>
-                <Input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search menu groups or dishes"
-                  leftElement={<Search size={16} />}
-                  aria-label="Search menu groups or dishes"
-                />
-              </Box>
-              <Spacer grow />
-              <Button variant="secondary" leftIcon={<SlidersHorizontal size={16} />}>
-                Filter view
-              </Button>
-              <Button variant="secondary" leftIcon={<Download size={16} />}>
-                Download
-              </Button>
-            </Row>
+            {(() => {
+              const searchField = (
+                <Box style={{ flex: 1, minWidth: 0 }}>
+                  <Input
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search menu groups or dishes"
+                    leftElement={<Search size={16} />}
+                    aria-label="Search menu groups or dishes"
+                  />
+                </Box>
+              )
+              const filterBtn = (
+                <Button variant="secondary" leftIcon={<SlidersHorizontal size={16} />}>
+                  Filter view
+                </Button>
+              )
+              const downloadBtn = (
+                <Button variant="secondary" leftIcon={<Download size={16} />}>
+                  Download
+                </Button>
+              )
+              return isPhone ? (
+                // Phone: search gets its own full-width row; the two actions split the row below.
+                <Stack gap={3}>
+                  {searchField}
+                  <Row gap={3} align="center">
+                    <Box style={{ flex: 1 }}>{filterBtn}</Box>
+                    <Box style={{ flex: 1 }}>{downloadBtn}</Box>
+                  </Row>
+                </Stack>
+              ) : (
+                <Row gap={3} align="center">
+                  {searchField}
+                  <Spacer grow />
+                  {filterBtn}
+                  {downloadBtn}
+                </Row>
+              )
+            })()}
 
             <Stack gap={4}>
               <DataTable
@@ -284,7 +292,8 @@ export function MenuListScreen() {
               </Text>
             </Stack>
           </Stack>
-        )}
+          )}
+        </QueryState>
       </Stack>
     </Box>
   )

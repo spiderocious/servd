@@ -5,11 +5,14 @@ import {
   Badge,
   Box,
   Button,
+  Center,
+  ErrorState,
   ListRow,
   Modal,
   Row,
   SegmentedControl,
   Select,
+  Skeleton,
   Stack,
   Text,
   useToast,
@@ -138,6 +141,33 @@ export function WaiterMeScreen() {
       },
       onError: (e) => toast(e instanceof ApiError ? resolveError(e).message : 'Could not end your shift.', 'error'),
     })
+  }
+
+  // Gate on the shift query (the screen's primary read) BEFORE the status branches — otherwise a
+  // failed/slow shift load falls through to "You're not on shift yet", telling a waiter who IS on
+  // shift that they aren't (the blank-shell lie this sprint exists to kill).
+  if (shiftQ.status === 'error') {
+    return (
+      <WaiterShell>
+        <ErrorState
+          onRetry={() => shiftQ.refetch()}
+          message="Couldn't load your shift. Check your connection and try again."
+        />
+      </WaiterShell>
+    )
+  }
+  if (shiftQ.status === 'pending' && endedAt === null) {
+    return (
+      <WaiterShell>
+        <Center style={{ minHeight: 320 }}>
+          <Stack gap={4} align="center" style={{ width: '100%', maxWidth: 420 }}>
+            <Skeleton height={64} width={64} rounded="full" />
+            <Skeleton height={20} width={180} />
+            <Skeleton height={120} width="100%" rounded="md" />
+          </Stack>
+        </Center>
+      </WaiterShell>
+    )
   }
 
   // ── Shift ended ──

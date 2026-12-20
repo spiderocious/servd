@@ -1,4 +1,4 @@
-import { Box, Button, FormField, Grid, Input, Row, Select, Stack, Switch, Text, Textarea } from '@servd/ui'
+import { Box, Button, FormField, Grid, Input, Row, Select, Stack, Switch, Text, Textarea, useBreakpoint } from '@servd/ui'
 import { Camera, Plus, X } from '@icons'
 import type { DishDraft, DishOption } from '../types/draft'
 import { PREP_TIMES, emptyOption } from '../types/draft'
@@ -27,6 +27,7 @@ export function DishCard({
   onRemove: () => void
   removable: boolean
 }) {
+  const isPhone = useBreakpoint() === 'base'
   return (
     <Box
       border="border"
@@ -49,7 +50,9 @@ export function DishCard({
           ) : null}
         </Row>
 
-        <Row gap={5} align="start">
+        {/* Photo beside the fields on tablet/desktop; stacked above them on phone so the fields get
+           the full card width (a 132px photo + a 2-up grid leaves the fields too narrow at 375). */}
+        <Row gap={5} align="start" style={{ flexDirection: isPhone ? 'column' : 'row' }}>
           {/* Photo placeholder (uploads aren't wired to the backend yet). */}
           <Box
             style={{
@@ -73,7 +76,7 @@ export function DishCard({
             </Text>
           </Box>
 
-          <Box style={{ flex: 1, minWidth: 0 }}>
+          <Box style={{ flex: 1, minWidth: 0, width: '100%' }}>
             <Stack gap={4}>
               <FormField label="Item name" htmlFor={`${dish.id}-name`}>
                 <Input
@@ -85,7 +88,7 @@ export function DishCard({
                 />
               </FormField>
 
-              <Grid cols={2} gap={4}>
+              <Grid cols={{ base: 1, md: 2 }} gap={4}>
                 <FormField label="Category" htmlFor={`${dish.id}-category`}>
                   <Input
                     id={`${dish.id}-category`}
@@ -117,7 +120,7 @@ export function DishCard({
                 </FormField>
               </Grid>
 
-              <Grid cols={2} gap={4}>
+              <Grid cols={{ base: 1, md: 2 }} gap={4}>
                 <FormField label="Price (₦)" htmlFor={`${dish.id}-price`}>
                   <Input
                     id={`${dish.id}-price`}

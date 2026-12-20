@@ -9,10 +9,13 @@ import {
   Flex,
   Input,
   ListRow,
+  QueryState,
   Row,
+  Skeleton,
   Stack,
   Switch,
   Text,
+  useBreakpoint,
   useToast,
 } from '@servd/ui'
 import { AlertTriangle, Search } from '@icons'
@@ -129,6 +132,7 @@ export function KitchenMenuScreen() {
   const { restaurantName, branchName } = useKitchenHeader(branchId)
   const itemsQ = useKitchenItems()
   const availability = useAvailabilityAction()
+  const isPhone = useBreakpoint() === 'base'
 
   const [activeCategory, setActiveCategory] = useState('all')
   const [filter, setFilter] = useState<FilterChip>('all')
@@ -206,41 +210,63 @@ export function KitchenMenuScreen() {
 
   return (
     <KitchenShell active="menu" restaurantName={restaurantName} branchName={branchName}>
-      <Flex direction="row" style={{ height: '100%' }}>
-        {/* Category rail */}
-        <Box style={{ width: 240, flexShrink: 0 }} border="border">
-          <Box p={5}>
-            <Stack gap={1}>
-              <Text size="xs" weight="medium" tone="text-muted">
-                Categories
-              </Text>
+      <Flex direction={isPhone ? 'col' : 'row'} style={{ height: '100%' }}>
+        {/* Category rail — a vertical list on tablet/desktop; on phone a horizontal scrolling strip of
+           chips above the dishes (Figma mobile 2233:1726 drops the rail for a category tab row). The
+           "off the menu" count is already surfaced by the "Off the menu · N" filter pill on phone. */}
+        {isPhone ? (
+          <Box
+            px={4}
+            py={3}
+            border="border"
+            style={{ overflowX: 'auto', flexShrink: 0 }}
+          >
+            <Flex direction="row" gap={2} align="center" style={{ width: 'max-content' }}>
               {categories.map((cat) => (
-                <ListRow
+                <CategoryPill
                   key={cat.id}
-                  title={cat.label}
-                  value={
-                    <Text size="body-sm" tone="text-muted">
-                      {cat.count}
-                    </Text>
-                  }
+                  label={`${cat.label} · ${cat.count}`}
+                  active={activeCategory === cat.id}
                   onClick={() => setActiveCategory(cat.id)}
                 />
               ))}
-              {offCount > 0 && (
-                <Box bg="warning-bg" radius="card" p={3} mt={4}>
-                  <Stack gap={1}>
-                    <Text size="sm" weight="medium">
-                      {offCount} off the menu now
-                    </Text>
-                    <Text size="xs" tone="text-muted">
-                      Guests and waiters stop seeing these until they&rsquo;re turned back on.
-                    </Text>
-                  </Stack>
-                </Box>
-              )}
-            </Stack>
+            </Flex>
           </Box>
-        </Box>
+        ) : (
+          <Box style={{ width: 240, flexShrink: 0 }} border="border">
+            <Box p={5}>
+              <Stack gap={1}>
+                <Text size="xs" weight="medium" tone="text-muted">
+                  Categories
+                </Text>
+                {categories.map((cat) => (
+                  <ListRow
+                    key={cat.id}
+                    title={cat.label}
+                    value={
+                      <Text size="body-sm" tone="text-muted">
+                        {cat.count}
+                      </Text>
+                    }
+                    onClick={() => setActiveCategory(cat.id)}
+                  />
+                ))}
+                {offCount > 0 && (
+                  <Box bg="warning-bg" radius="card" p={3} mt={4}>
+                    <Stack gap={1}>
+                      <Text size="sm" weight="medium">
+                        {offCount} off the menu now
+                      </Text>
+                      <Text size="xs" tone="text-muted">
+                        Guests and waiters stop seeing these until they&rsquo;re turned back on.
+                      </Text>
+                    </Stack>
+                  </Box>
+                )}
+              </Stack>
+            </Box>
+          </Box>
+        )}
 
         {/* Dishes */}
         <Box style={{ flex: 1, minWidth: 0 }}>
@@ -272,20 +298,32 @@ export function KitchenMenuScreen() {
             </Box>
             <Divider />
 
-            {visibleGroups.length === 0 ? (
-              <Center style={{ minHeight: 280 }}>
-                <Stack gap={1} align="center">
-                  <Text size="sm" weight="medium">
-                    No dishes found
-                  </Text>
-                  <Text size="body-sm" tone="text-muted">
-                    Try a different search or filter.
-                  </Text>
+            <QueryState
+              query={itemsQ}
+              skeleton={
+                <Stack gap={2}>
+                  <Skeleton height={56} width="100%" />
+                  <Skeleton height={56} width="100%" />
+                  <Skeleton height={56} width="100%" />
+                  <Skeleton height={56} width="100%" />
                 </Stack>
-              </Center>
-            ) : (
-              <Stack>
-                {visibleGroups.map((group) => (
+              }
+            >
+              {() =>
+                visibleGroups.length === 0 ? (
+                  <Center style={{ minHeight: 280 }}>
+                    <Stack gap={1} align="center">
+                      <Text size="sm" weight="medium">
+                        No dishes found
+                      </Text>
+                      <Text size="body-sm" tone="text-muted">
+                        Try a different search or filter.
+                      </Text>
+                    </Stack>
+                  </Center>
+                ) : (
+                  <Stack>
+                    {visibleGroups.map((group) => (
                   <Box key={group.id}>
                     <Box px={4} py={2} bg="page">
                       <Row justify="between" align="center">
@@ -310,8 +348,10 @@ export function KitchenMenuScreen() {
                     <Divider />
                   </Box>
                 ))}
-              </Stack>
-            )}
+                  </Stack>
+                )
+              }
+            </QueryState>
           </Stack>
         </Box>
       </Flex>

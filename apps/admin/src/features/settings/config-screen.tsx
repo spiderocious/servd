@@ -1,5 +1,19 @@
 import { useState } from 'react'
-import { Banner, Box, Button, Divider, Input, Row, Spacer, Spinner, Stack, Switch, Text } from '@servd/ui'
+import {
+  Box,
+  Button,
+  Divider,
+  EmptyState,
+  ErrorState,
+  Input,
+  QueryState,
+  Row,
+  Skeleton,
+  Spacer,
+  Stack,
+  Switch,
+  Text,
+} from '@servd/ui'
 import { Surface } from '../../widgets/surface'
 import { useConfig, useSetFlag } from './api/use-settings'
 import type { FlagView } from '../../api/types'
@@ -16,7 +30,7 @@ import type { FlagView } from '../../api/types'
  * Gated on `admin:config`.
  */
 export function ConfigScreen() {
-  const { data, isLoading, isError } = useConfig()
+  const configQ = useConfig()
 
   return (
     <Stack gap={6}>
@@ -24,24 +38,44 @@ export function ConfigScreen() {
         Platform config
       </Text>
 
-      {isError ? (
-        <Banner type="negative" message="Couldn't load the platform config." />
-      ) : isLoading ? (
-        <Box py={8}>
-          <Spinner size="lg" />
-        </Box>
-      ) : (
-        <Surface padding={0}>
-          <Stack>
-            {(data ?? []).map((flag, i) => (
-              <Box key={flag.key}>
-                {i > 0 ? <Divider /> : null}
-                <FlagRow flag={flag} />
-              </Box>
-            ))}
-          </Stack>
-        </Surface>
-      )}
+      <QueryState
+        query={configQ}
+        skeleton={
+          <Surface padding={0}>
+            <Stack>
+              {[0, 1, 2, 3].map((i) => (
+                <Box key={i}>
+                  {i > 0 ? <Divider /> : null}
+                  <Box px={5} py={4}>
+                    <Skeleton height={44} />
+                  </Box>
+                </Box>
+              ))}
+            </Stack>
+          </Surface>
+        }
+        error={(_err, retry) => (
+          <ErrorState
+            title="Couldn't load the platform config"
+            message="Try again in a moment."
+            onRetry={retry}
+          />
+        )}
+        empty={<EmptyState title="No platform flags" message="There are no runtime flags to configure yet." />}
+      >
+        {(flags) => (
+          <Surface padding={0}>
+            <Stack>
+              {flags.map((flag, i) => (
+                <Box key={flag.key}>
+                  {i > 0 ? <Divider /> : null}
+                  <FlagRow flag={flag} />
+                </Box>
+              ))}
+            </Stack>
+          </Surface>
+        )}
+      </QueryState>
     </Stack>
   )
 }

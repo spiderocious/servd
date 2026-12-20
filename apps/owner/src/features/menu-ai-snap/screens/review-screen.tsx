@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
-import { Box, Button, Center, Row, Spinner, Stack, Text, useToast } from '@servd/ui'
+import { Box, Button, Center, Flex, Row, Spinner, Stack, Text, useBreakpoint, useToast } from '@servd/ui'
 import { Camera, Check, ChevronDown, ChevronRight, Clock, Plus, X } from '@icons'
 import { fetchAiSnapJob, publishAiSnapJob } from '../api/use-aisnap'
 import type { AiSnapJobView, AiSnapSelection } from '../types/aisnap'
@@ -319,6 +319,7 @@ export function AiSnapReviewScreen() {
   const state = location.state as { menuName?: string; jobId?: string } | null
   const menuName = state?.menuName ?? 'Lunch menu'
   const jobId = state?.jobId
+  const isPhone = useBreakpoint() === 'base'
 
   const [job, setJob] = useState<AiSnapJobView | null>(null)
   const [categories, setCategories] = useState<Category[]>([])
@@ -472,46 +473,58 @@ export function AiSnapReviewScreen() {
 
           <Box style={{ height: 28 }} />
 
-          <Row gap={6} align="start" style={{ flexWrap: 'wrap' }}>
-            {/* Photos column */}
-            <Stack gap={3} style={{ width: 150, flexShrink: 0 }}>
+          {/* Photos beside the dish table on tablet/desktop; on phone the photos sit full-width above
+             the table (as a horizontal strip) so the dense dish table gets the whole viewport width
+             — it still scrolls horizontally inside its own card if narrower than its columns. */}
+          <Flex
+            direction={isPhone ? 'col' : 'row'}
+            gap={6}
+            align={isPhone ? 'stretch' : 'start'}
+            wrap={!isPhone}
+          >
+            {/* Photos column (row on phone) */}
+            <Stack gap={3} style={isPhone ? undefined : { width: 150, flexShrink: 0 }}>
               <Text size="body-sm" weight="semibold">
                 Photos ({job?.sourceImageRefs.length ?? 0})
               </Text>
-              {(job?.sourceImageRefs ?? []).map((ref, i) => (
-                <Stack key={ref} gap={1}>
-                  <Box style={{ aspectRatio: '3 / 4', borderRadius: 10, background: 'var(--color-badge-bg)', border: '1px solid var(--color-border)' }} />
-                  <Text size="body-sm" tone="text-muted">
-                    Page {i + 1}
+              <Flex direction={isPhone ? 'row' : 'col'} gap={3} wrap={isPhone}>
+                {(job?.sourceImageRefs ?? []).map((ref, i) => (
+                  <Stack key={ref} gap={1} style={isPhone ? { width: 108, flexShrink: 0 } : undefined}>
+                    <Box style={{ aspectRatio: '3 / 4', borderRadius: 10, background: 'var(--color-badge-bg)', border: '1px solid var(--color-border)' }} />
+                    <Text size="body-sm" tone="text-muted">
+                      Page {i + 1}
+                    </Text>
+                  </Stack>
+                ))}
+                <Box
+                  as="button"
+                  radius="card"
+                  onClick={() => navigate(ROUTES.OWNER.MENU_AI_SNAP.absPath, { state: { menuName } })}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 4,
+                    aspectRatio: '3 / 4',
+                    width: isPhone ? 108 : undefined,
+                    flexShrink: 0,
+                    border: '1px dashed var(--color-border-focus)',
+                    background: 'var(--color-info-bg)',
+                    color: 'var(--color-text-link)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <Plus size={18} />
+                  <Text size="body-sm" weight="medium" tone="text-link" align="center">
+                    Add more photos
                   </Text>
-                </Stack>
-              ))}
-              <Box
-                as="button"
-                radius="card"
-                onClick={() => navigate(ROUTES.OWNER.MENU_AI_SNAP.absPath, { state: { menuName } })}
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 4,
-                  aspectRatio: '3 / 4',
-                  border: '1px dashed var(--color-border-focus)',
-                  background: 'var(--color-info-bg)',
-                  color: 'var(--color-text-link)',
-                  cursor: 'pointer',
-                }}
-              >
-                <Plus size={18} />
-                <Text size="body-sm" weight="medium" tone="text-link" align="center">
-                  Add more photos
-                </Text>
-              </Box>
+                </Box>
+              </Flex>
             </Stack>
 
             {/* Table */}
-            <Box border="border" radius="card" style={{ flex: 1, minWidth: 0, overflowX: 'auto' }}>
+            <Box border="border" radius="card" style={{ flex: 1, minWidth: 0, width: '100%', overflowX: 'auto' }}>
               <Box
                 bg="page"
                 style={{
@@ -542,7 +555,7 @@ export function AiSnapReviewScreen() {
                 </Box>
               ))}
             </Box>
-          </Row>
+          </Flex>
 
           <Box style={{ height: 24 }} />
           <Text size="body-sm" tone="text-muted" align="center">

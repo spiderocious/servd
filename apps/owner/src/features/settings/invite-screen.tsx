@@ -6,6 +6,7 @@ import {
   Button,
   Checkbox,
   Divider,
+  ErrorState,
   FormField,
   Grid,
   Input,
@@ -62,7 +63,7 @@ const newPasscode = () => String(Math.floor(1000 + Math.random() * 9000))
 export function InviteScreen() {
   const navigate = useNavigate()
   const { toast } = useToast()
-  const { roles, isLoading } = useTeam()
+  const { roles, isLoading, isError, refetch } = useTeam()
   const createStaff = useCreateStaff()
   const assignable = roles.filter((r) => r.kind !== 'owner')
 
@@ -101,6 +102,14 @@ export function InviteScreen() {
         },
         onError: () => toast('Could not send the invite.', 'error'),
       },
+    )
+  }
+
+  if (isError) {
+    return (
+      <SettingsPage>
+        <ErrorState onRetry={refetch} message="Couldn't load your team. Check your connection and try again." />
+      </SettingsPage>
     )
   }
 

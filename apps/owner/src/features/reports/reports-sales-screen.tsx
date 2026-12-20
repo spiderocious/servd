@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import { formatMoney, formatMoneyWhole } from '@servd/core'
 import type { Money } from '@servd/core'
-import { Box, Button, DataTable, Grid, SegmentedControl, Spinner, Stack, StatCard, Text } from '@servd/ui'
+import { Box, Button, DataTable, EmptyState, Grid, QueryState, SegmentedControl, Stack, StatCard, Text } from '@servd/ui'
 import type { DataTableColumn } from '@servd/ui'
 import { ReportHeader } from './widgets/report-header'
 import { ReportTabs } from './widgets/report-tabs'
+import { ReportSkeleton } from './widgets/report-skeleton'
 import { useSales, useSalesItems, useSummary } from './api/use-reports'
 import type { ItemSales, ReportRange } from './types/reports'
 
@@ -148,13 +149,23 @@ export function ReportsSalesScreen() {
         onRange={setRange}
       />
 
-      {summaryQ.isLoading || !s ? (
-        <Box py={8}>
-          <Spinner size="lg" />
-        </Box>
-      ) : (
-        <Stack gap={6}>
-          <Grid cols={4} gap={3}>
+      <QueryState
+        query={summaryQ}
+        skeleton={<ReportSkeleton />}
+        empty={
+          <EmptyState
+            title="No sales in this period yet"
+            message="Once there are paid orders in this period, the sales breakdown will appear here."
+          />
+        }
+        isEmpty={(data) => !data}
+      >
+        {(s) => (
+          <Stack gap={6}>
+          {/* Eight money tiles. Figma is 4-up. On phone these carry seven-figure ₦ values that clip
+             even at 2-up (375px ÷ 2 is too narrow), so phone is 1-up — each tile full width shows the
+             whole figure. Tablet is 2-up (₦1,284,500 fits), lg restores the Figma 4-up. */}
+          <Grid cols={{ base: 1, md: 2, lg: 4 }} gap={3}>
             <StatCard
               label="Gross sales"
               value={formatMoneyWhole(s.gross)}
@@ -235,8 +246,9 @@ export function ReportsSalesScreen() {
           {/* The chart-worthy per-day gross is still available on the summary route; this screen now
               leads with the item breakdown to match Figma. daily is kept for parity/debugging. */}
           <span hidden>{salesQ.data?.length ?? 0}</span>
-        </Stack>
-      )}
+          </Stack>
+        )}
+      </QueryState>
     </Stack>
   )
 }

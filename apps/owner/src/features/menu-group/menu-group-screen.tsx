@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ApiError, ROUTES, resolveError } from '@servd/core'
-import { Box, Center, Spinner, Stack, Text, useToast } from '@servd/ui'
+import { Box, Center, ErrorState, Spinner, Stack, Text, useToast } from '@servd/ui'
 import { useMenuCategories, useMenuGroups, useMenuItems } from './api/use-menu-group'
 import { useDeleteItem, useDuplicateItem, useUpdateItem } from './api/use-menu-group'
 import { GroupHeader } from './parts/group-header'
@@ -77,6 +77,20 @@ export function MenuGroupScreen() {
 
   const addManual = (category?: string) =>
     navigate(ROUTES.OWNER.MENU_ADD_MANUAL.absPath, { state: { groupId, menuName: group?.name, category } })
+
+  // A failed read of the group list or its items: show an honest error (with retry) instead of
+  // sitting on the loading spinner forever (the `!group` fall-through used to spin on error).
+  if (groupsQ.isError || itemsQ.isError) {
+    return (
+      <ErrorState
+        error={groupsQ.error ?? itemsQ.error}
+        onRetry={() => {
+          if (groupsQ.isError) groupsQ.refetch()
+          if (itemsQ.isError) itemsQ.refetch()
+        }}
+      />
+    )
+  }
 
   // Not-found is decided by the groups list alone: once it has loaded and holds no matching id, the
   // group is gone — don't block on the items query (which 404s + retries for an unknown group).

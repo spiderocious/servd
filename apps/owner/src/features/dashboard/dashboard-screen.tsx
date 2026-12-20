@@ -7,9 +7,10 @@ import {
   Chart,
   DateRangePicker,
   Grid,
+  QueryState,
   Row,
+  Skeleton,
   Spacer,
-  Spinner,
   StatCard,
   Stack,
   Text,
@@ -32,6 +33,7 @@ import type { ReportRange, SummaryDelta } from './types/dashboard'
 import { SetupChecklist } from './widgets/setup-checklist'
 import type { SetupStep } from './widgets/setup-checklist'
 import { SellerCard } from './widgets/seller-card'
+import { DashboardSkeleton } from './widgets/dashboard-skeleton'
 
 const RANGES: DateRangeOption[] = [
   { value: 'today', label: 'Today' },
@@ -139,7 +141,6 @@ export function DashboardScreen() {
       icon: <Users size={18} />,
     },
   ]
-  const summary = summaryQ.data
   const deltas = compareQ.data?.deltas
   const busiest = useMemo(() => busiestDay(salesQ.data ?? []), [salesQ.data])
 
@@ -154,23 +155,24 @@ export function DashboardScreen() {
     >
       <Stack gap={8}>
         {isPhone ? (
-          // Phone: title on its own line, then controls on a second row (date picker + full-width
-          // download button) — Figma mobile 2045:6961.
-          <Stack gap={5}>
+          // Phone: title on its own line; then the date picker; then a full-width download button —
+          // the full "Download sales report" label + the picker don't both fit on one 375px row, so the
+          // button takes its own row (Figma mobile 2045:6961 keeps the full label).
+          <Stack gap={4}>
             <Text as="h1" size="display" weight="medium">
               Welcome back, {greetingName}
             </Text>
             <Row gap={3} align="center">
               <DateRangePicker value={range} onChange={(v) => setRange(v as ReportRange)} options={RANGES} />
-              <Spacer grow />
-              <Button
-                variant="primary"
-                leftIcon={<Download size={16} />}
-                onClick={() => navigate(ROUTES.OWNER.REPORTS.absPath)}
-              >
-                Download sales report
-              </Button>
             </Row>
+            <Button
+              variant="primary"
+              fullWidth
+              leftIcon={<Download size={16} />}
+              onClick={() => navigate(ROUTES.OWNER.REPORTS.absPath)}
+            >
+              Download sales report
+            </Button>
           </Stack>
         ) : (
           <Row gap={3} align="center">
@@ -193,13 +195,10 @@ export function DashboardScreen() {
             has no backend signal so the card never fully clears on its own — flagged in FIGMA-PASS-2). */}
         <SetupChecklist businessName={business?.name ?? 'your restaurant'} steps={steps} />
 
-        {summaryQ.isLoading ? (
-          <Box py={8}>
-            <Spinner size="lg" />
-          </Box>
-        ) : summary ? (
-          <Stack gap={8}>
-            {(() => {
+        <QueryState query={summaryQ} skeleton={<DashboardSkeleton />}>
+          {(summary) => (
+            <Stack gap={8}>
+              {(() => {
               // The three KPI cards, built once. Figma: 3-across on tablet/desktop; on phone the Gross
               // sales card is full-width and the other two share a 2-col row (2045:6961).
               const grossCard = (
@@ -260,24 +259,31 @@ export function DashboardScreen() {
                   </Text>
                 ) : null}
               </Row>
-              {salesData.length > 0 ? (
-                <Chart
-                  type="bar"
-                  data={salesData}
-                  highlightIndex={todayIndex >= 0 ? todayIndex : undefined}
-                  highlightTooltip
-                  formatValue={ngnShort}
-                  yAxis
-                  height={256}
-                  label="Gross sales this week"
-                />
-              ) : (
-                <Box py={6}>
-                  <Text tone="text-muted" align="center">
-                    No sales in this period yet.
-                  </Text>
-                </Box>
-              )}
+              <QueryState
+                query={salesQ}
+                skeleton={<Skeleton height={256} width="100%" rounded="md" />}
+                empty={
+                  <Box py={6}>
+                    <Text tone="text-muted" align="center">
+                      No sales in this period yet.
+                    </Text>
+                  </Box>
+                }
+                isEmpty={() => salesData.length === 0}
+              >
+                {() => (
+                  <Chart
+                    type="bar"
+                    data={salesData}
+                    highlightIndex={todayIndex >= 0 ? todayIndex : undefined}
+                    highlightTooltip
+                    formatValue={ngnShort}
+                    yAxis
+                    height={256}
+                    label="Gross sales this week"
+                  />
+                )}
+              </QueryState>
             </Stack>
 
             {/* Best / lowest selling item — no per-item ranking endpoint; placeholder, flagged.
@@ -294,8 +300,9 @@ export function DashboardScreen() {
                 sub={DASHBOARD_PLACEHOLDER.lowestSeller.sub}
               />
             </Grid>
-          </Stack>
-        ) : null}
+            </Stack>
+          )}
+        </QueryState>
       </Stack>
     </Box>
   )

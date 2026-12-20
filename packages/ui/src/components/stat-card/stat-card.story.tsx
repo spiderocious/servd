@@ -16,6 +16,17 @@ const story: StoryModule = {
         </Grid>
       ),
     },
+    {
+      label: 'loading — shape-matched skeleton in the real card shell',
+      render: () => (
+        <Grid cols={{ base: 1, md: 2 }} gap={3}>
+          <StatCard label="" value="" loading />
+          <StatCard label="" value="" loading />
+          <StatCard label="" value="" loading />
+          <StatCard label="" value="" loading />
+        </Grid>
+      ),
+    },
   ],
 }
 

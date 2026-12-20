@@ -61,7 +61,14 @@ export function VerifyScreen() {
     setSecondsLeft(30)
   }
 
-  const error = verify.error instanceof ApiError ? verify.error.message : undefined
+  // An ApiError (wrong/expired code) shows its own message; a non-ApiError means the request never
+  // reached the server (network/CORS/offline) — surface that so a dead connection doesn't look like a
+  // rejected code.
+  const error = verify.error
+    ? verify.error instanceof ApiError
+      ? verify.error.message
+      : "Couldn't reach the server. Check your connection and try again."
+    : undefined
 
   return (
     <AuthCard

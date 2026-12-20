@@ -27,6 +27,15 @@ export interface OwnerArea {
   tableCount?: number
 }
 
+/** A branch of the business. A new business auto-creates one branch ("Main", isDefault); the table
+ * create form resolves the default/sole branch from the branches list to satisfy the backend's
+ * required `branchId`. */
+export interface OwnerBranch {
+  id: string
+  name: string
+  isDefault: boolean
+}
+
 export interface TableQrInfo {
   tableId: string
   label: string

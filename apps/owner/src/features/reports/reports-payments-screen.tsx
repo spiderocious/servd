@@ -4,19 +4,22 @@ import {
   Badge,
   Box,
   DataTable,
+  EmptyState,
   Grid,
   Input,
+  QueryState,
   Row,
   SegmentedControl,
   Spacer,
-  Spinner,
   Stack,
   Text,
+  useBreakpoint,
 } from '@servd/ui'
 import type { BadgeProps, DataTableColumn } from '@servd/ui'
 import { Search } from '@icons'
 import { ReportHeader } from './widgets/report-header'
 import { ReportTabs } from './widgets/report-tabs'
+import { ReportSkeleton } from './widgets/report-skeleton'
 import { MethodCard } from './widgets/method-card'
 import { usePayments, useOrdersReport } from './api/use-reports'
 import type { OrderRow, ReportRange } from './types/reports'
@@ -80,6 +83,7 @@ export function ReportsPaymentsScreen() {
   const [range, setRange] = useState<ReportRange>('7d')
   const [method, setMethod] = useState<MethodFilter>('all')
   const [query, setQuery] = useState('')
+  const isPhone = useBreakpoint() === 'base'
   const paymentsQ = usePayments(range)
   const ordersQ = useOrdersReport(range)
   const slices = paymentsQ.data ?? []
@@ -123,42 +127,44 @@ export function ReportsPaymentsScreen() {
         onRange={setRange}
       />
 
-      {paymentsQ.isLoading ? (
-        <Box py={8}>
-          <Spinner size="lg" />
-        </Box>
-      ) : slices.length === 0 ? (
-        <Box py={8}>
-          <Text tone="text-muted" align="center">
-            No paid orders in this period yet.
-          </Text>
-        </Box>
-      ) : (
-        <Stack gap={6}>
-          <Grid cols={4} gap={3}>
+      <QueryState
+        query={paymentsQ}
+        skeleton={<ReportSkeleton />}
+        empty={
+          <EmptyState
+            title="No paid orders in this period yet"
+            message="Once guests pay, the breakdown by payment method will appear here."
+          />
+        }
+      >
+        {() => (
+          <Stack gap={6}>
+          {/* MethodCards carry a 2xl ₦ value + a payments·fees line; phone is 1-up so neither
+             clips, tablet 2-up, lg restores the Figma 4-up. */}
+          <Grid cols={{ base: 1, md: 2, lg: 4 }} gap={3}>
             {slices.map((s) => (
               <MethodCard key={s.method} slice={s} totalMinor={totalMinor} />
             ))}
           </Grid>
 
-          <Row gap={4} align="end">
-            <Stack gap={1}>
-              <Text as="h2" size="xl" weight="medium">
-                Recent payments
-              </Text>
-              <Text size="sm" tone="text-muted">
-                Newest first
-              </Text>
-            </Stack>
-            <Spacer grow />
-            <SegmentedControl
-              label="Payment method"
-              options={METHOD_FILTERS}
-              value={method}
-              onChange={setMethod}
-              size="sm"
-            />
-            <Box style={{ width: 220 }}>
+          {isPhone ? (
+            // Phone: title, the method toggle, then a full-width search, each on its own row.
+            <Stack gap={3}>
+              <Stack gap={1}>
+                <Text as="h2" size="xl" weight="medium">
+                  Recent payments
+                </Text>
+                <Text size="sm" tone="text-muted">
+                  Newest first
+                </Text>
+              </Stack>
+              <SegmentedControl
+                label="Payment method"
+                options={METHOD_FILTERS}
+                value={method}
+                onChange={setMethod}
+                size="sm"
+              />
               <Input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -166,8 +172,36 @@ export function ReportsPaymentsScreen() {
                 aria-label="Search reference"
                 leftElement={<Search size={16} />}
               />
-            </Box>
-          </Row>
+            </Stack>
+          ) : (
+            <Row gap={4} align="end">
+              <Stack gap={1}>
+                <Text as="h2" size="xl" weight="medium">
+                  Recent payments
+                </Text>
+                <Text size="sm" tone="text-muted">
+                  Newest first
+                </Text>
+              </Stack>
+              <Spacer grow />
+              <SegmentedControl
+                label="Payment method"
+                options={METHOD_FILTERS}
+                value={method}
+                onChange={setMethod}
+                size="sm"
+              />
+              <Box style={{ width: 220 }}>
+                <Input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search reference"
+                  aria-label="Search reference"
+                  leftElement={<Search size={16} />}
+                />
+              </Box>
+            </Row>
+          )}
 
           <DataTable
             label="Recent payments"
@@ -182,8 +216,9 @@ export function ReportsPaymentsScreen() {
               </Box>
             }
           />
-        </Stack>
-      )}
+          </Stack>
+        )}
+      </QueryState>
     </Stack>
   )
 }

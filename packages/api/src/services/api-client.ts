@@ -4,6 +4,7 @@ import { ENV } from '../config/env'
 import { EP } from '../constants/endpoints'
 import { tokenStore } from './token-store'
 import { MockErrorSignal, resolveMock } from '../mock/mock-registry'
+import { getShared } from './global-singleton'
 
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
@@ -15,9 +16,38 @@ interface RequestOptions {
   skipAuth?: boolean
 }
 
-let refreshing: Promise<boolean> | null = null
+// Single-flight refresh with a short result cache. The backend ROTATES the refresh token on every
+// /auth/refresh and invalidates the previous one, so if two 401s are not perfectly overlapping, the
+// second would otherwise launch a *new* refresh with the already-consumed token → 401 → spurious
+// logout. This bites on boot (StrictMode double-invokes the restore effect) and in prod (a screen
+// firing several queries in parallel whose access token just expired). Caching the resolved result
+// for a brief window lets a near-simultaneous second 401 reuse the just-succeeded refresh instead of
+// re-refreshing with a dead token. `refreshing` dedupes in-flight calls; `lastRefresh` dedupes calls
+// that arrive just after one settled.
+//
+// CRITICAL: this state lives on the process-global bucket, NOT module scope. @servd/api can evaluate
+// twice under Vite + StrictMode's remount (see global-singleton.ts); a module-level `let` would be
+// duplicated, so the second module instance's guards would be empty and re-refresh with a consumed
+// token. Anchoring on globalThis means both instances share ONE `refreshing` / `lastRefresh`.
+interface RefreshState {
+  refreshing: Promise<boolean> | null
+  lastRefresh: { at: number; ok: boolean } | null
+}
+function refreshState(): RefreshState {
+  const shared = getShared() as { auth?: RefreshState }
+  if (!shared.auth) shared.auth = { refreshing: null, lastRefresh: null }
+  return shared.auth
+}
+// How long a just-completed refresh result is reused. Long enough to absorb a second 401 wave that
+// trails the first (StrictMode remount, or a burst of parallel queries), short enough that a genuine
+// later expiry still triggers a real refresh.
+const REFRESH_RESULT_TTL_MS = 3000
 
 async function doRefresh(): Promise<boolean> {
+  const state = refreshState()
+  // Reuse a very recent result instead of refreshing again with a now-rotated (consumed) token.
+  if (state.lastRefresh && Date.now() - state.lastRefresh.at < REFRESH_RESULT_TTL_MS)
+    return state.lastRefresh.ok
   const refreshToken = tokenStore.getRefreshToken()
   if (!refreshToken) return false
   try {
@@ -30,10 +60,21 @@ async function doRefresh(): Promise<boolean> {
     // { accessToken } — confirmed live. It also rotates the refresh token on every use, so the new
     // one must be persisted too, or the next refresh attempt fails with a stale/already-used token.
     const envelope = (await res.json().catch(() => null)) as ApiEnvelope<{ tokens: AuthTokens }> | null
-    if (!res.ok || !envelope?.ok || !envelope.data) return false
-    tokenStore.setTokens(envelope.data.tokens)
-    return true
+    const ok = res.ok && !!envelope?.ok && !!envelope.data
+    if (ok) {
+      tokenStore.setTokens(envelope!.data!.tokens)
+      state.lastRefresh = { at: Date.now(), ok: true }
+    } else if (!(state.lastRefresh?.ok && Date.now() - state.lastRefresh.at < REFRESH_RESULT_TTL_MS)) {
+      // A failed refresh records the verdict ONLY if it isn't shadowing a still-fresh success. Two
+      // racing refreshes consume the rotated token in sequence: the first succeeds and rotates, the
+      // second sends the now-dead token and gets a legitimate reject. That reject must not overwrite
+      // the recent success, or the caller would log out despite a live, just-rotated session.
+      state.lastRefresh = { at: Date.now(), ok: false }
+    }
+    return ok
   } catch {
+    // A transport failure is NOT a definitive "session dead" — do not cache it, so a retry after a
+    // transient network blip can still refresh. Only a real server verdict (above) is remembered.
     return false
   }
 }
@@ -116,11 +157,21 @@ async function request<T>(
       // auth context bounce to the admin login (it subscribes to the store).
       tokenStore.clearAdmin()
     } else if (!isRetry) {
-      refreshing ??= doRefresh().finally(() => {
-        refreshing = null
+      const state = refreshState()
+      state.refreshing ??= doRefresh().finally(() => {
+        state.refreshing = null
       })
-      const refreshed = await refreshing
+      const refreshed = await state.refreshing
       if (refreshed) {
+        return request<T>(method, path, body, options, true)
+      }
+      // The refresh verdict was a real failure (not a transport blip — those aren't cached). Before
+      // clearing the session, tolerate a very recent *successful* refresh: under StrictMode's
+      // double-invoke (and in prod when a burst of parallel queries all 401 at once), one request can
+      // reach a `doRefresh` that races the token rotation and sees a now-consumed refresh token → the
+      // backend rejects it → `ok:false`. If another request refreshed successfully within the TTL
+      // window, this request's 401 is stale: retry it with the fresh token instead of logging out.
+      if (state.lastRefresh?.ok && Date.now() - state.lastRefresh.at < REFRESH_RESULT_TTL_MS) {
         return request<T>(method, path, body, options, true)
       }
       tokenStore.clear()

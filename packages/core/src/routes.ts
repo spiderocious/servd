@@ -106,17 +106,21 @@ export const ROUTES = {
   },
 
   CUSTOMER: {
-    // The real guest entry point: QR -> /t/:token (QR_LANDING) -> redirected here with the same
-    // token, which is used as-is for GET /menu/:tableToken, POST /orders/:tableToken and
-    // POST /calls/:tableToken (the backend uses one token for all three, see notice.md).
-    MENU: { absPath: "/customer/menu/:tableToken", relativePath: "customer/menu/:tableToken" },
+    // Guest entry: the landing screen at "/" (code field + Scan QR). The table code is a SHORT, flat
+    // top-level path — "/<code>" — so an owner's QR can encode the shortest possible URL
+    // (<GUEST_BASE_URL>/<code>) and a guest can type the code by hand. The same code is used as-is for
+    // GET /menu/:code, POST /orders/:code and POST /calls/:code (the backend uses one token for all
+    // three — see notice.md); it's passed through to those endpoints unchanged.
+    LANDING: { absPath: "/", relativePath: "/" },
+    // The storefront menu for a table code. Flat and short on purpose.
+    MENU: { absPath: "/:code", relativePath: ":code" },
+    // A UI-only demo table backed by mock data, so the storefront can be shown without a real table.
+    DEMO: { absPath: "/demo", relativePath: "demo" },
   },
 
-  // The owner's table QR encodes <GUEST_BASE_URL>/t/<token> (table.service.go). This app must
-  // resolve that path into the real customer menu route carrying the same token — see notice.md.
-  QR_LANDING: { absPath: "/t/:token", relativePath: "t/:token" },
+  // Internal (non-guest-facing) routes live under /app/* so the top level stays free for short table
+  // codes. A code can never be "mock-checkout"/"design-system" because those now sit under /app.
+  MOCK_CHECKOUT: { absPath: "/app/mock-checkout", relativePath: "app/mock-checkout" },
 
-  MOCK_CHECKOUT: { absPath: "/mock-checkout", relativePath: "mock-checkout" },
-
-  DESIGN_SYSTEM: { absPath: "/design-system", relativePath: "design-system" },
+  DESIGN_SYSTEM: { absPath: "/app/design-system", relativePath: "app/design-system" },
 } as const;

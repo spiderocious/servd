@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Box, Center, Grid, KitchenTicket, Stack, Tabs, Text, useToast } from '@servd/ui'
+import { Box, Center, Grid, KitchenTicket, QueryState, Skeleton, Stack, Tabs, Text, useToast } from '@servd/ui'
 import type { TabItem, TicketStatus } from '@servd/ui'
 import { ApiError, resolveError } from '@servd/core'
 import { KitchenShell } from '../../app/shell/kitchen-shell'
@@ -120,20 +120,31 @@ export function KitchenOrdersScreen() {
         </Box>
 
         <Box px={5} pb={5}>
-          {visible.length === 0 ? (
-            <Center style={{ minHeight: 280 }}>
-              <Stack gap={1} align="center">
-                <Text size="base" weight="medium" tone="text-muted">
-                  No {activeTab === 'new' ? 'incoming' : TAB_LABELS[activeTab].toLowerCase()} orders
-                </Text>
-                <Text size="body-sm" tone="text-muted">
-                  Orders will appear here when they come in.
-                </Text>
-              </Stack>
-            </Center>
-          ) : (
-            <Grid cols={{ base: 1, md: 2, lg: 3 }} gap={4}>
-              {visible.map((order) => {
+          <QueryState
+            query={ordersQ}
+            skeleton={
+              <Grid cols={{ base: 1, md: 2, lg: 3 }} gap={4}>
+                <Skeleton height={180} width="100%" rounded="md" />
+                <Skeleton height={180} width="100%" rounded="md" />
+                <Skeleton height={180} width="100%" rounded="md" />
+              </Grid>
+            }
+          >
+            {() =>
+              visible.length === 0 ? (
+                <Center style={{ minHeight: 280 }}>
+                  <Stack gap={1} align="center">
+                    <Text size="base" weight="medium" tone="text-muted">
+                      No {activeTab === 'new' ? 'incoming' : TAB_LABELS[activeTab].toLowerCase()} orders
+                    </Text>
+                    <Text size="body-sm" tone="text-muted">
+                      Orders will appear here when they come in.
+                    </Text>
+                  </Stack>
+                </Center>
+              ) : (
+                <Grid cols={{ base: 1, md: 2, lg: 3 }} gap={4}>
+                  {visible.map((order) => {
                 const ticket = ticketForOrder(tickets, order.id)
                 const items = ticket
                   ? ticket.lines.map((l) => ticketLineToItem(l, null))
@@ -157,8 +168,10 @@ export function KitchenOrdersScreen() {
                   />
                 )
               })}
-            </Grid>
-          )}
+                </Grid>
+              )
+            }
+          </QueryState>
         </Box>
       </Stack>
     </KitchenShell>

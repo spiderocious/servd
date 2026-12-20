@@ -146,6 +146,15 @@ const MENU = {
   currency: 'NGN',
 }
 
+/**
+ * The demo storefront menu, exported so the guest app's `/demo` route can render the storefront UI with
+ * real-shaped data WITHOUT a backend and regardless of `USE_MOCK` (the deployed guest build points at
+ * the real backend, where a "demo" code wouldn't resolve). Deep-cloned on read so a consumer can't
+ * mutate the shared fixture. Shape matches the guest `GuestMenuView`. */
+export function demoGuestMenu(): typeof MENU {
+  return JSON.parse(JSON.stringify(MENU)) as typeof MENU
+}
+
 const CALL_REASONS = [
   { id: 'rsn_order', label: 'Order more', sortOrder: 0, isSystem: true },
   { id: 'rsn_question', label: 'Ask a question', sortOrder: 1, isSystem: true },

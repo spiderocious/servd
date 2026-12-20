@@ -29,6 +29,17 @@ const story: StoryModule = {
         </Grid>
       ),
     },
+    {
+      label: 'loading — shape-matched skeleton in the real card shell',
+      render: () => (
+        <Grid cols={2} gap={3}>
+          <MetricCard label="" value="" loading />
+          <MetricCard label="" value="" loading />
+          <MetricCard label="" value="" loading />
+          <MetricCard label="" value="" loading />
+        </Grid>
+      ),
+    },
   ],
 }
 

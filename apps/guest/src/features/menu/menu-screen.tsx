@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
+import { ROUTES } from '@servd/core'
 import {
   Box,
   Button,
@@ -12,7 +13,6 @@ import {
   ItemCardPopular,
   Modal,
   Row,
-  Spinner,
   Stack,
   Text,
   WaiterCallModal,
@@ -20,14 +20,16 @@ import {
 } from '@servd/ui'
 import type { WaiterCallStep } from '@servd/ui'
 import { apiClient, EP } from '@servd/api'
-import { Sun } from '@icons'
+import { Sun, Moon, QrCode, RefreshCw, Pencil, AlertCircle } from '@icons'
 import type { CallReasonView } from '../../data/types'
 import { displayPrice, formatNaira, useCart, useMenu } from '../../data/use-cart'
 import { useWaiterCall } from '../../data/use-waiter-call'
 import { useTheme } from '../../app/theme/theme-provider'
+import { QrScanner } from '../entry'
 import { MealView } from './widgets/meal-view'
 import { CartPanel } from './widgets/cart-panel'
 import { CallForm } from './widgets/call-form'
+import { MenuSkeleton } from './widgets/menu-skeleton'
 
 type Overlay = 'none' | 'appearance' | 'callForm' | 'status' | 'cart' | 'meal'
 
@@ -59,16 +61,21 @@ function stepsFor(phase: string): WaiterCallStep[] {
  * `customer/screen/menu-screen.tsx` — same endpoints (GET menu, POST order/pay/call, GET track),
  * same localStorage cart, same poll-based call + order tracking (no guest SSE).
  */
-export function MenuScreen() {
-  const { tableToken } = useParams<{ tableToken: string }>()
+export function MenuScreen({ demo = false }: { demo?: boolean } = {}) {
+  const { code } = useParams<{ code: string }>()
+  const navigate = useNavigate()
+  const [rescanning, setRescanning] = useState(false)
+  // The table code IS the backend token (one value drives GET /menu/:code, POST /orders/:code, etc.).
+  // On the demo route there's no code — a fixed demo token keeps the cart's per-table localStorage key stable.
+  const tableToken = demo ? 'demo' : code
   const isMobile = useIsMobile()
   const isDesktop = !isMobile
-  const { theme, setTheme } = useTheme()
+  const { theme, setTheme, toggleTheme } = useTheme()
   const [overlay, setOverlay] = useState<Overlay>('none')
 
-  const menu = useMenu(tableToken)
+  const menu = useMenu(tableToken, { demo })
   const cart = useCart(tableToken, menu.getItem, menu.hasItem)
-  const { call, request, callAgain, cancel, reset } = useWaiterCall(tableToken)
+  const { call, request, callAgain, cancel, reset } = useWaiterCall(demo ? undefined : tableToken)
 
   const [callReasons, setCallReasons] = useState<CallReasonView[]>([])
   useEffect(() => {
@@ -105,20 +112,73 @@ export function MenuScreen() {
     document.getElementById(`menu-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [])
 
-  if (menu.status === 'loading') {
+  if (rescanning) {
     return (
-      <Center style={{ minHeight: '100dvh' }}>
-        <Spinner />
-      </Center>
+      <QrScanner
+        onScan={(c) => navigate(ROUTES.CUSTOMER.MENU.absPath.replace(':code', encodeURIComponent(c)))}
+        onClose={() => setRescanning(false)}
+      />
     )
   }
+
+  if (menu.status === 'loading') {
+    return <MenuSkeleton />
+  }
   if (menu.status === 'error') {
+    const notFound = menu.errorKind === 'not-found'
     return (
-      <Center style={{ minHeight: '100dvh', padding: 24 }}>
-        <Text size="base" weight="medium" align="center">
-          {menu.errorMessage}
-        </Text>
-      </Center>
+      <Box bg="page" style={{ minHeight: '100dvh' }}>
+        <Center style={{ minHeight: '100dvh', padding: 24 }}>
+          <Stack gap={5} align="center" style={{ width: '100%', maxWidth: 360 }}>
+            <Box
+              bg="panel"
+              color="text-muted"
+              style={{ width: 56, height: 56, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 14 }}
+            >
+              <AlertCircle size={24} aria-hidden="true" />
+            </Box>
+            <Stack gap={1} align="center">
+              <Text as="h2" size="lg" weight="semibold" align="center">
+                {notFound ? 'Table not found' : "Couldn't load the menu"}
+              </Text>
+              <Text tone="text-muted" align="center">
+                {menu.errorMessage ?? 'Please try again.'}
+              </Text>
+            </Stack>
+            <Stack gap={2} align="center" style={{ width: '100%' }}>
+              {notFound ? (
+                <>
+                  <Button variant="primary" leftIcon={<QrCode size={18} />} onClick={() => setRescanning(true)} fullWidth>
+                    Scan QR code again
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    leftIcon={<Pencil size={16} />}
+                    onClick={() => navigate(ROUTES.CUSTOMER.LANDING.absPath)}
+                    fullWidth
+                  >
+                    Enter a different code
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button variant="primary" leftIcon={<RefreshCw size={16} />} onClick={menu.reload} fullWidth>
+                    Try again
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    leftIcon={<QrCode size={18} />}
+                    onClick={() => navigate(ROUTES.CUSTOMER.LANDING.absPath)}
+                    fullWidth
+                  >
+                    Scan or enter a code
+                  </Button>
+                </>
+              )}
+            </Stack>
+          </Stack>
+        </Center>
+      </Box>
     )
   }
 
@@ -133,6 +193,15 @@ export function MenuScreen() {
             {restaurantName}
           </Text>
           <Row gap={2} align="center">
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            >
+              {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+            </Button>
             <Button variant="ghost" size="sm" onClick={() => setOverlay('appearance')} aria-label="Appearance">
               <Sun size={18} />
             </Button>

@@ -4,6 +4,12 @@ import { useNavigate } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
 import { AppShell, Responsive, Row, Stack, Tabs, Text, ServdMark } from '@servd/ui'
 import type { TabItem } from '@servd/ui'
+import { Sun, Moon } from '@icons'
+import { useTheme } from '../theme/theme-provider'
+
+/** A 36px square icon button — same construction as owner/admin's top-bar theme toggle. */
+const ICON_BTN =
+  'flex size-[36px] shrink-0 items-center justify-center rounded-[8px] text-text-muted transition-colors hover:bg-page'
 
 export type KitchenTab = 'orders' | 'menu' | 'dashboard'
 
@@ -40,6 +46,21 @@ function useClock() {
     return () => window.clearInterval(id)
   }, [])
   return now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+}
+
+/** The theme toggle, identical look/behavior to owner/admin's `ShellTopBarActions`. */
+function ThemeToggle() {
+  const { theme, toggleTheme } = useTheme()
+  return (
+    <button
+      type="button"
+      aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+      onClick={toggleTheme}
+      className={ICON_BTN}
+    >
+      {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
+    </button>
+  )
 }
 
 /** One glanceable header figure (value + caption), right-aligned. */
@@ -127,10 +148,12 @@ export function KitchenShell({
               <Text size="sm" tone="text-muted">
                 {clock}
               </Text>
+              <ThemeToggle />
             </Row>
           }
-          // On a phone the header row is tight; the tabs take priority, so drop the stats + clock.
-          mobile={null}
+          // On a phone the header row is tight; the tabs take priority over stats/clock, but the
+          // theme toggle still needs to be reachable — keep just that.
+          mobile={<ThemeToggle />}
         />
       }
       content={children}

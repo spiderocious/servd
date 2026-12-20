@@ -1,6 +1,7 @@
 import { cn } from '@servd/core'
 import { TrendingUp, TrendingDown } from '@icons'
 import type { HTMLAttributes, ReactNode } from 'react'
+import { Skeleton } from '../skeleton'
 
 export interface StatCardProps extends HTMLAttributes<HTMLDivElement> {
   label: string
@@ -18,6 +19,9 @@ export interface StatCardProps extends HTMLAttributes<HTMLDivElement> {
   selected?: boolean
   /** A secondary line below the delta. */
   meta?: string
+  /** Renders a shape-matched skeleton (same card shell + padding, so no layout jump) in place of the
+   * label/value/meta while the KPI is loading. Pair with `QueryState`'s `skeleton` slot. */
+  loading?: boolean
 }
 
 /**
@@ -39,16 +43,31 @@ export function StatCard({
   deltaSlot,
   selected = false,
   meta,
+  loading = false,
   className,
   ...rest
 }: Readonly<StatCardProps>) {
+  const shell = cn(
+    'flex flex-col items-start gap-[10px] rounded-[12px] bg-panel px-[24px] pt-[20px] pb-[22px]',
+    selected ? 'border-2 border-text' : 'border border-border',
+    className,
+  )
+
+  if (loading) {
+    // Same shell + padding as the real card so the tile doesn't resize when the value lands; skeleton
+    // lines sized to the label (short), the large value (tall), and the meta line.
+    return (
+      <div className={shell} aria-busy="true" {...rest}>
+        <Skeleton height={12} width="55%" />
+        <Skeleton height={30} width="70%" />
+        <Skeleton height={14} width="40%" />
+      </div>
+    )
+  }
+
   return (
     <div
-      className={cn(
-        'flex flex-col items-start gap-[10px] rounded-[12px] bg-panel px-[24px] pt-[20px] pb-[22px]',
-        selected ? 'border-2 border-text' : 'border border-border',
-        className,
-      )}
+      className={shell}
       {...rest}
     >
       <span className="whitespace-nowrap text-[15px] font-normal leading-5 tracking-[-0.06px] text-text-muted">

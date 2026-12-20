@@ -7,8 +7,10 @@ import {
   Drawer,
   Grid,
   Modal,
+  QueryState,
   Row,
   Select,
+  Skeleton,
   Stack,
   Text,
   useIsMobile,
@@ -189,18 +191,31 @@ export function WaiterTablesScreen() {
           }
         />
 
-        {rows.length === 0 ? (
-          <EmptyPanel>No tables are open right now.</EmptyPanel>
-        ) : (
-          <Stack gap={3}>
-            <SectionLabel>{`Open tables · ${rows.length}`}</SectionLabel>
+        <QueryState
+          query={floorQ}
+          skeleton={
             <Grid cols={{ base: 2, md: 3, lg: 4 }} gap={3}>
-              {rows.map((r) => (
-                <TableCard key={r.tableId} row={r} selected={r.tableId === tableId} onOpen={() => openTable(r)} />
+              {Array.from({ length: 8 }).map((_, i) => (
+                <Skeleton key={i} height={120} width="100%" rounded="md" />
               ))}
             </Grid>
-          </Stack>
-        )}
+          }
+        >
+          {() =>
+            rows.length === 0 ? (
+              <EmptyPanel>No tables are open right now.</EmptyPanel>
+            ) : (
+              <Stack gap={3}>
+                <SectionLabel>{`Open tables · ${rows.length}`}</SectionLabel>
+                <Grid cols={{ base: 2, md: 3, lg: 4 }} gap={3}>
+                  {rows.map((r) => (
+                    <TableCard key={r.tableId} row={r} selected={r.tableId === tableId} onOpen={() => openTable(r)} />
+                  ))}
+                </Grid>
+              </Stack>
+            )
+          }
+        </QueryState>
       </Stack>
 
       {/* Table detail: right drawer on tablet+, bottom sheet on phone. */}

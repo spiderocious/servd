@@ -13,8 +13,9 @@ props:
   - { name: deltaDirection, type: "'up' | 'down'", default: "up" }
   - { name: deltaLabel, type: string, default: undefined }
   - { name: meta, type: string, default: undefined }
-states: [default, delta-up, delta-down, with-help]
-depends_on: []
+  - { name: loading, type: boolean, default: false }
+states: [default, delta-up, delta-down, with-help, loading]
+depends_on: [Skeleton]
 tokens:
   - --color-panel-bg
   - --color-border-subtle
@@ -49,10 +50,11 @@ an optional help icon, a 22px value, a coloured **delta pill** (↑/↓ on a tin
 | `deltaDirection` | `up\|down` | `up` | Colours the pill: `up` green, `down` red. |
 | `deltaLabel` | `string` | — | Caption beside the pill, e.g. `vs prev. week`. |
 | `meta` | `string` | — | Secondary caption line. |
+| `loading` | `boolean` | `false` | Renders a shape-matched skeleton inside the same card shell (no resize when the value lands). Pair with `QueryState`'s `skeleton` slot. |
 
 ## States
 
-`default` · `delta-up` (green pill) · `delta-down` (red pill) · `with-help` (help icon shown).
+`default` · `delta-up` (green pill) · `delta-down` (red pill) · `with-help` (help icon shown) · `loading` (skeleton in the real card shell).
 
 ## Examples
 

@@ -18,7 +18,7 @@ function initialOf(name: string): string {
  * `owner-shell.tsx` hand-rolled dropdown (PORT-FIX: → `Menu`). Single-business today; the "current"
  * business shows a selected radio row, seamed for multi-business later.
  */
-export function RestaurantSwitcher() {
+export function RestaurantSwitcher({ collapsed = false }: { collapsed?: boolean }) {
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()
   const { user } = useAuth()
@@ -64,7 +64,13 @@ export function RestaurantSwitcher() {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="flex w-full items-center gap-[10px] rounded-[10px] p-[6px] text-left transition-colors hover:bg-nav-item-active"
+        aria-label={collapsed ? displayName : undefined}
+        title={collapsed ? displayName : undefined}
+        className={
+          collapsed
+            ? 'flex w-full items-center justify-center rounded-[10px] p-[6px] transition-colors hover:bg-nav-item-active'
+            : 'flex w-full items-center gap-[10px] rounded-[10px] p-[6px] text-left transition-colors hover:bg-nav-item-active'
+        }
       >
         {/* Brand logo square — 28px, brand fill, white initial (Figma I208:56623;168:6845). */}
         <Box
@@ -76,10 +82,15 @@ export function RestaurantSwitcher() {
             {initialOf(displayName)}
           </Text>
         </Box>
-        <Text as="span" size="sm" weight="semibold" truncate className="min-w-0 flex-1">
-          {displayName}
-        </Text>
-        <ChevronsUpDown size={18} className="shrink-0 text-text-muted" />
+        {/* Collapsed (tablet rail): just the brand square — hide the name + chevron. */}
+        {!collapsed && (
+          <>
+            <Text as="span" size="sm" weight="semibold" truncate className="min-w-0 flex-1">
+              {displayName}
+            </Text>
+            <ChevronsUpDown size={18} className="shrink-0 text-text-muted" />
+          </>
+        )}
       </button>
     </Menu>
   )

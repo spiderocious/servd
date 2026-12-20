@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Badge, Banner, DataTable, Flex, Input, Select, Spinner, Stack, Text } from '@servd/ui'
+import { Badge, DataTable, ErrorState, Flex, Input, QueryState, Select, Stack, Text } from '@servd/ui'
 import type { DataTableColumn } from '@servd/ui'
 import { Search } from '@icons'
 import { useAudit } from './api/use-audit'
@@ -34,7 +34,7 @@ export function AuditScreen() {
   const [businessId, setBusinessId] = useState('')
 
   const query: AuditQuery = { action, businessId, limit: 50 }
-  const { data, isLoading, isError } = useAudit(query)
+  const auditQ = useAudit(query)
 
   const columns: DataTableColumn<AuditView>[] = useMemo(
     () => [
@@ -119,28 +119,30 @@ export function AuditScreen() {
         </div>
       </Flex>
 
-      {isError ? (
-        <Banner type="negative" message="Couldn't load the audit log." />
-      ) : isLoading ? (
-        <div style={{ paddingBlock: 48, display: 'flex', justifyContent: 'center' }}>
-          <Spinner size="lg" />
-        </div>
-      ) : (
-        <DataTable
-          label="Audit log"
-          columns={columns}
-          rows={data ?? []}
-          rowKey={(a) => a.id}
-          emptyState={
-            <Stack gap={2} align="center">
-              <Text weight="medium">No audit events</Text>
-              <Text size="body-sm" tone="text-muted">
-                Nothing matches these filters.
-              </Text>
-            </Stack>
-          }
-        />
-      )}
+      <QueryState
+        query={auditQ}
+        skeleton={<DataTable label="Audit log" columns={columns} rows={[]} rowKey={(a) => a.id} loading />}
+        error={(_err, retry) => (
+          <ErrorState title="Couldn't load the audit log" message="Try again in a moment." onRetry={retry} />
+        )}
+      >
+        {(data) => (
+          <DataTable
+            label="Audit log"
+            columns={columns}
+            rows={data}
+            rowKey={(a) => a.id}
+            emptyState={
+              <Stack gap={2} align="center">
+                <Text weight="medium">No audit events</Text>
+                <Text size="body-sm" tone="text-muted">
+                  Nothing matches these filters.
+                </Text>
+              </Stack>
+            }
+          />
+        )}
+      </QueryState>
     </Stack>
   )
 }

@@ -33,7 +33,14 @@ export function LoginScreen() {
     )
   }
 
-  const error = login.error instanceof ApiError ? login.error.message : undefined
+  // An ApiError (e.g. unknown email, rate limit) shows its own message; a non-ApiError means the
+  // request never reached the server (network/CORS/offline) — surface that instead of leaving the form
+  // looking inert after a failed submit.
+  const error = login.error
+    ? login.error instanceof ApiError
+      ? login.error.message
+      : "Couldn't reach the server. Check your connection and try again."
+    : undefined
 
   return (
     <AuthCard

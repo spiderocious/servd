@@ -5,6 +5,7 @@ import { apiClient } from '../services/api-client'
 import { tokenStore } from '../services/token-store'
 import { EP } from '../constants/endpoints'
 import { decodeAudience } from '../auth/decode-audience'
+import { getShared } from '../services/global-singleton'
 
 interface AuthContextValue {
   user: AuthUser | null
@@ -23,6 +24,43 @@ const AuthContext = createContext<AuthContextValue>({
   logout: () => {},
 })
 
+// Single-flight session restore. StrictMode does mount → UNMOUNT → remount in development, and the
+// remount is a genuinely fresh component instance — so a `useRef` latch does NOT survive it and the
+// restore would run twice. The second run fires a second /auth/me → refresh, and because the backend
+// rotates (and invalidates) the refresh token on each use, that second refresh uses an already-
+// consumed token → 401 → the session is wrongly cleared on every reload. A single shared promise,
+// used by every AuthProvider mount in this page load, fixes it: the first mount kicks off exactly one
+// /auth/me (with apiClient's own single-flight refresh underneath), and every later mount awaits the
+// SAME promise instead of launching its own. Reset on login/logout so a fresh session re-restores.
+//
+// CRITICAL: the promise lives on the process-global bucket, NOT module scope. @servd/api can evaluate
+// twice under Vite + StrictMode's remount (see global-singleton.ts); a module-level `let` would be
+// duplicated, so the second module instance's restore would run again with its own empty promise.
+// Anchoring on globalThis means both instances share ONE restore.
+interface RestoreState {
+  promise: Promise<AuthUser | null> | null
+}
+function restoreState(): RestoreState {
+  const shared = getShared() as { restore?: RestoreState }
+  if (!shared.restore) shared.restore = { promise: null }
+  return shared.restore
+}
+
+function restoreSession(): Promise<AuthUser | null> {
+  const state = restoreState()
+  if (state.promise) return state.promise
+  state.promise = (async () => {
+    if (!tokenStore.getRefreshToken()) return null
+    try {
+      return await apiClient.get<AuthUser>(EP.AUTH_ME)
+    } catch {
+      tokenStore.clear()
+      return null
+    }
+  })()
+  return state.promise
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [audience, setAudience] = useState<AuthAudience | null>(null)
@@ -30,6 +68,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback((tokens: AuthTokens, nextUser: AuthUser) => {
     tokenStore.setTokens(tokens)
+    // A new session supersedes any prior restore — let a future mount restore afresh.
+    restoreState().promise = null
     setUser(nextUser)
     setAudience(decodeAudience(tokens.accessToken))
   }, [])
@@ -39,28 +79,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Best-effort — the session is cleared client-side regardless of whether the server call lands.
     })
     tokenStore.clear()
+    restoreState().promise = null
     setUser(null)
     setAudience(null)
   }, [])
 
   useEffect(() => {
-    // Session restore: a refresh token survived a reload, but there's no access token in memory
-    // yet. apiClient's 401 handling only refreshes on a failed call, so make one deliberately.
-    if (!tokenStore.getRefreshToken()) {
+    // Session restore via the module-scoped single-flight (survives StrictMode's remount; see above).
+    // A refresh token survived a reload but there's no access token in memory yet, so make a
+    // deliberate /auth/me — apiClient's 401 handling refreshes underneath.
+    let active = true
+    // restoreSession never rejects (it catches + clears internally) and resolves to the user or null.
+    restoreSession().then((me) => {
+      if (!active) return
+      const token = tokenStore.getAccessToken()
+      setUser(me)
+      setAudience(token ? decodeAudience(token) : null)
       setLoading(false)
-      return
+    })
+    return () => {
+      active = false
     }
-    apiClient
-      .get<AuthUser>(EP.AUTH_ME)
-      .then((me) => {
-        const token = tokenStore.getAccessToken()
-        setUser(me)
-        setAudience(token ? decodeAudience(token) : null)
-      })
-      .catch(() => {
-        tokenStore.clear()
-      })
-      .finally(() => setLoading(false))
   }, [])
 
   // Any 401-triggered refresh failure inside api-client calls tokenStore.clear() directly; mirror

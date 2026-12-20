@@ -51,6 +51,10 @@ export function WaiterLoginScreen() {
             if (err.code === 'SV-AUTH-ERR-0106') setLocked(true)
             else setWrong(true)
             toast(resolveError(err).message, 'error')
+          } else {
+            // Network/CORS failure (not an ApiError): don't clear silently — tell the waiter the
+            // sign-in couldn't reach the server so a dead connection doesn't look like a wrong PIN.
+            toast("Couldn't reach the server. Check your connection and try again.", 'error')
           }
           setPin('')
         })

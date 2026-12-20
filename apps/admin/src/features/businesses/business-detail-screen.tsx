@@ -3,16 +3,16 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
 import {
   Banner,
-  Box,
   Button,
   ConfirmDialog,
   Divider,
+  ErrorState,
   FormField,
   Grid,
   Modal,
   Row,
+  Skeleton,
   Spacer,
-  Spinner,
   Stack,
   Text,
   Textarea,
@@ -40,7 +40,8 @@ export function BusinessDetailScreen() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const { can } = useAdminAuth()
-  const { data, isLoading, isError } = useBusiness(id)
+  const businessQ = useBusiness(id)
+  const { data } = businessQ
 
   const suspend = useSuspendBusiness(id ?? '')
   const reactivate = useReactivateBusiness(id ?? '')
@@ -49,18 +50,27 @@ export function BusinessDetailScreen() {
   const [reactivateOpen, setReactivateOpen] = useState(false)
   const [reason, setReason] = useState('')
 
-  if (isLoading) {
-    return (
-      <Box py={8}>
-        <Spinner size="lg" />
-      </Box>
-    )
-  }
-  if (isError || !data) {
+  if (businessQ.isPending) {
     return (
       <Stack gap={4}>
         <BackLink onClick={() => navigate(ROUTES.ADMIN.BUSINESSES.absPath)} />
-        <Banner type="negative" message="Couldn't load this business." />
+        <Skeleton height={32} width="40%" />
+        <Grid cols={{ base: 1, md: 2 }} gap={4}>
+          <Skeleton height={140} />
+          <Skeleton height={140} />
+        </Grid>
+      </Stack>
+    )
+  }
+  if (businessQ.isError || !data) {
+    return (
+      <Stack gap={4}>
+        <BackLink onClick={() => navigate(ROUTES.ADMIN.BUSINESSES.absPath)} />
+        <ErrorState
+          title="Couldn't load this business"
+          message="Try again in a moment."
+          onRetry={() => businessQ.refetch()}
+        />
       </Stack>
     )
   }

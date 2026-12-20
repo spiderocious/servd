@@ -15,7 +15,7 @@ props:
   - { name: sidebarOpen, type: boolean, default: undefined }
   - { name: onSidebarOpenChange, type: "(open: boolean) => void", default: undefined }
   - { name: className, type: string, default: undefined }
-states: [sidebar, tabs, bottom-bar, "sidebar drawer open (narrow)", "bottom-bar rail (wide)"]
+states: [sidebar, tabs, bottom-bar, "sidebar drawer open (phone <md)", "sidebar icon rail (tablet md)", "sidebar full (desktop lg)", "bottom-bar rail (wide)"]
 depends_on: [Responsive]
 tokens:
   - --color-page-bg
@@ -36,9 +36,12 @@ breakpoint. Parallels `DataTable` owning the `row ↔ card` switch.
 
 Three real shapes, one per console (cited from the extraction):
 
-- **`sidebar`** — **owner** (`owner-shell.md`): left sidebar nav + top bar. On narrow viewports the
-  sidebar **collapses to a drawer** behind a scrim (AppShell owns this). `sidebarOpen` /
-  `onSidebarOpenChange` let the app control the drawer, or omit them for uncontrolled.
+- **`sidebar`** — **owner + admin** (`owner-shell.md`): left nav + top bar, with **three responsive
+  states** AppShell owns: **phone (<md)** a **drawer** behind a scrim; **tablet (md, 768–1023)** a **64px
+  icon-only rail**; **desktop (lg, ≥1024)** the **full 240px sidebar**. `sidebarOpen` /
+  `onSidebarOpenChange` control the phone drawer (or omit for uncontrolled). At the tablet rail AppShell
+  renders `primaryNav` collapsed — the app's nav reads `useAppShellNav().collapsed` to render icons only
+  (labels, sub-navs and badges hidden); nav supplied outside a shell defaults to not-collapsed.
 - **`tabs`** — **kitchen** (`kitchen-app.md`): a top tab-switch in the header, no sidebar (tablet/kiosk).
   `headerExtra` carries the glanceable header stats.
 - **`bottom-bar`** — **waiter** (`waiter-app.md`): a **bottom tab bar on phone, a left rail on tablet+**
@@ -70,9 +73,12 @@ Three real shapes, one per console (cited from the extraction):
 
 ## Behavior
 
-- **Responsive switches live here** via `useIsMobile()` (the `Responsive` helper): `sidebar` collapses to
-  a scrimmed drawer below `md`; `bottom-bar` renders a fixed bottom bar below `md` and a left rail at
-  `md`+. A consumer never writes these breakpoints.
+- **Responsive switches live here** via `useBreakpoint()` (the `Responsive` helper): `sidebar` is a
+  scrimmed drawer at `base`, a 64px icon rail at `md`, and the full sidebar at `lg`; `bottom-bar` renders
+  a fixed bottom bar below `md` and a left rail at `md`+. A consumer never writes these breakpoints.
+- At the `sidebar` **tablet rail**, AppShell wraps `primaryNav` in a context that an app's nav reads with
+  `useAppShellNav()` → `{ collapsed }`, rendering items icon-only (e.g. `<NavItem collapsed>`). The phone
+  drawer and the desktop sidebar are unchanged (`collapsed: false`); only the rail collapses.
 - `sidebar` drawer is uncontrolled by default (internal open state) and auto-closes when the viewport
   grows past mobile; pass `sidebarOpen`/`onSidebarOpenChange` to control it.
 - The `nav` switch is exhaustively handled (a `never` guard forces a new kind to be implemented).

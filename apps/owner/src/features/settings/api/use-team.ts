@@ -35,12 +35,17 @@ export function useTeam() {
     permissions: permsQ.data?.permissions ?? [],
     isLoading: rolesQ.isLoading || staffQ.isLoading || permsQ.isLoading,
     isError: rolesQ.isError || staffQ.isError || permsQ.isError,
+    refetch: () => {
+      void rolesQ.refetch()
+      void staffQ.refetch()
+      void permsQ.refetch()
+    },
   }
 }
 
 export function useRole(roleId: string | undefined) {
-  const { roles, isLoading, isError } = useTeam()
-  return { role: roles.find((r) => r.id === roleId) ?? null, roles, isLoading, isError }
+  const { roles, isLoading, isError, refetch } = useTeam()
+  return { role: roles.find((r) => r.id === roleId) ?? null, roles, isLoading, isError, refetch }
 }
 
 export function useCreateRole() {

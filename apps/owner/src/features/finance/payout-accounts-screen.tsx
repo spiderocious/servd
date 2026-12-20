@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Badge, Box, Button, Divider, Row, Spacer, Spinner, Stack, Text, useToast } from '@servd/ui'
+import { Badge, Box, Button, Divider, EmptyState, QueryState, Row, Skeleton, Spacer, Stack, Text, useToast } from '@servd/ui'
 import { Plus } from '@icons'
 import { Fragment } from 'react'
 import { FinanceTabs } from './widgets/finance-tabs'
@@ -83,28 +83,48 @@ export function PayoutAccountsScreen() {
         </Button>
       </Row>
 
-      {accountsQ.isLoading ? (
-        <Box py={8}>
-          <Spinner size="lg" />
-        </Box>
-      ) : accounts.length === 0 ? (
-        <Box border="border" radius="card" p={8}>
-          <Text tone="text-muted" align="center">
-            No payout accounts yet. Add one to request a payout.
-          </Text>
-        </Box>
-      ) : (
-        <Box border="border" radius="card">
-          <Stack>
-            {accounts.map((a, i) => (
-              <Fragment key={a.id}>
-                {i > 0 ? <Divider /> : null}
-                <AccountRow account={a} onSetDefault={handleSetDefault} busy={busyId === a.id} />
-              </Fragment>
-            ))}
-          </Stack>
-        </Box>
-      )}
+      <QueryState
+        query={accountsQ}
+        skeleton={
+          <Box border="border" radius="card">
+            <Stack>
+              {[0, 1].map((i) => (
+                <Fragment key={i}>
+                  {i > 0 ? <Divider /> : null}
+                  <Box p={4}>
+                    <Row gap={3} align="center">
+                      <Skeleton height={40} width={40} rounded="md" />
+                      <Stack gap={2} style={{ flex: 1, minWidth: 0 }}>
+                        <Skeleton height={16} width="40%" />
+                        <Skeleton height={14} width="60%" />
+                      </Stack>
+                    </Row>
+                  </Box>
+                </Fragment>
+              ))}
+            </Stack>
+          </Box>
+        }
+        empty={
+          <EmptyState
+            title="No payout accounts yet"
+            message="Add a bank account so you can request a payout."
+          />
+        }
+      >
+        {() => (
+          <Box border="border" radius="card">
+            <Stack>
+              {accounts.map((a, i) => (
+                <Fragment key={a.id}>
+                  {i > 0 ? <Divider /> : null}
+                  <AccountRow account={a} onSetDefault={handleSetDefault} busy={busyId === a.id} />
+                </Fragment>
+              ))}
+            </Stack>
+          </Box>
+        )}
+      </QueryState>
 
       <AddAccountModal open={addOpen} onClose={() => setAddOpen(false)} />
     </Stack>

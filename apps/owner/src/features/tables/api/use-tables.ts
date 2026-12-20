@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiClient, EP } from '@servd/api'
-import type { OwnerArea, OwnerTable, TableInput } from '../types/tables'
+import type { OwnerArea, OwnerBranch, OwnerTable, TableInput } from '../types/tables'
 
 /* ── Query keys ──────────────────────────────────────────────────────────────────────────────── */
 
 export const tablesKeys = {
   tables: () => ['owner', 'tables'] as const,
   areas: () => ['owner', 'business', 'areas'] as const,
+  branches: () => ['owner', 'business', 'branches'] as const,
 }
 
 /* ── Queries ─────────────────────────────────────────────────────────────────────────────────── */
@@ -26,6 +27,16 @@ export function useAreas() {
     queryKey: tablesKeys.areas(),
     queryFn: () => apiClient.get<OwnerArea[]>(EP.OWNER_BUSINESS_AREAS),
     staleTime: 5 * 60 * 1000,
+  })
+}
+
+/** The business's branches. Needed when creating a table: the backend requires a valid branchId, so
+ * the create form resolves the default (or sole) branch from this list. */
+export function useBranches() {
+  return useQuery({
+    queryKey: tablesKeys.branches(),
+    queryFn: () => apiClient.get<OwnerBranch[]>(EP.OWNER_BUSINESS_BRANCHES),
+    staleTime: 10 * 60 * 1000,
   })
 }
 

@@ -1,6 +1,7 @@
 import { ENV } from '../config/env'
 import { EP } from '../constants/endpoints'
 import { tokenStore } from './token-store'
+import { getShared } from './global-singleton'
 
 /**
  * GET /stream now accepts auth via either the `Authorization` header or a `?token=<access>` query
@@ -20,11 +21,16 @@ class SseClient {
   private lastEventId: string | null = null
   private reconnectAttempt = 0
   private stopped = false
+  // `connect()` is async and only assigns `this.controller` once it begins. Under React StrictMode the
+  // subscribing effect mounts → unmounts → remounts, and a fresh login/restore also fires
+  // `restartIfSubscribed()` — so two `connect()` calls can interleave before either sets `controller`,
+  // opening two /stream connections to the same tenant. This synchronous latch collapses them to one.
+  private connecting = false
 
   subscribe(event: string, handler: SseHandler): () => void {
     if (!this.handlers.has(event)) this.handlers.set(event, new Set())
     this.handlers.get(event)!.add(handler)
-    if (!this.controller) this.connect()
+    if (!this.controller && !this.connecting) this.connect()
     return () => {
       this.handlers.get(event)?.delete(handler)
     }
@@ -34,19 +40,27 @@ class SseClient {
     this.stopped = true
     this.controller?.abort()
     this.controller = null
+    this.connecting = false
   }
 
   /** Called when a token appears (fresh login, or a refresh completed) — (re)connects only if
    * there's an active subscriber waiting and no connection already in flight. */
   restartIfSubscribed() {
-    if (this.handlers.size > 0 && !this.controller) this.connect()
+    if (this.handlers.size > 0 && !this.controller && !this.connecting) this.connect()
   }
 
   private async connect() {
+    if (this.connecting) return // a concurrent connect() is already standing up the stream
+    this.connecting = true
     this.stopped = false
     this.controller = new AbortController()
     const token = tokenStore.getAccessToken()
-    if (!token) return // no session yet; a subscriber arriving after login re-triggers via subscribe()
+    if (!token) {
+      // no session yet; a subscriber arriving after login re-triggers via subscribe()
+      this.controller = null
+      this.connecting = false
+      return
+    }
 
     try {
       const headers: Record<string, string> = {
@@ -61,6 +75,9 @@ class SseClient {
       })
       if (!res.ok || !res.body) throw new Error(`SSE connect failed: ${res.status}`)
 
+      // Handshake done — the connection is live and `controller` now guards against a second connect.
+      // Release the synchronous latch so a legitimate later reconnect isn't blocked.
+      this.connecting = false
       this.reconnectAttempt = 0
       const reader = res.body.getReader()
       const decoder = new TextDecoder()
@@ -83,6 +100,7 @@ class SseClient {
     }
 
     this.controller = null
+    this.connecting = false
     if (!this.stopped) this.scheduleReconnect()
   }
 
@@ -113,12 +131,23 @@ class SseClient {
   }
 }
 
-export const sseClient = new SseClient()
+// ONE SseClient per process, anchored on the global bucket. @servd/api can evaluate twice under Vite
+// + StrictMode's remount (see global-singleton.ts); a module-level `new SseClient()` would be
+// duplicated, giving two clients each with their own `connecting` latch and `controller` — so neither
+// guards the other and two /stream connections open on reload (observed live). Sharing one instance
+// means the `connecting` latch actually collapses the concurrent connects to a single stream.
+const shared = getShared() as { sseClient?: SseClient; sseSubscribed?: boolean }
+if (!shared.sseClient) shared.sseClient = new SseClient()
+export const sseClient = shared.sseClient
 
-tokenStore.subscribe(() => {
-  if (tokenStore.getAccessToken()) {
-    sseClient.restartIfSubscribed()
-  } else {
-    sseClient.stop()
-  }
-})
+// Wire the token-store → stream lifecycle exactly once, even if this module evaluates twice.
+if (!shared.sseSubscribed) {
+  shared.sseSubscribed = true
+  tokenStore.subscribe(() => {
+    if (tokenStore.getAccessToken()) {
+      sseClient.restartIfSubscribed()
+    } else {
+      sseClient.stop()
+    }
+  })
+}

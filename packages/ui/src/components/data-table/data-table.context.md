@@ -16,10 +16,12 @@ props:
   - { name: onRowClick, type: "(row: Row) => void", default: undefined }
   - { name: pagination, type: ReactNode, default: undefined }
   - { name: emptyState, type: ReactNode, default: undefined }
+  - { name: loading, type: boolean, default: "false" }
+  - { name: loadingRows, type: number, default: "5" }
   - { name: label, type: string, default: undefined }
   - { name: density, type: "'default' | 'compact'", default: "'default'" }
   - { name: className, type: string, default: undefined }
-states: [table, "cards (narrow)", "row selected", "row menu open", empty, "compact density"]
+states: [table, "cards (narrow)", "row selected", "row menu open", loading, empty, "compact density"]
 depends_on: [Menu, Pagination, Responsive]
 tokens:
   - --color-page-bg
@@ -63,8 +65,14 @@ grid, that is a bespoke one.
 | `pagination` | `ReactNode` | — | Compose `<Pagination/>` here. |
 | `density` | `'default' \| 'compact'` | `'default'` | `compact` tightens vertical cell padding for dense log-style tables (e.g. the audit log). |
 | `emptyState` | `ReactNode` | — | Shown when `rows` is empty. |
+| `loading` | `boolean` | `false` | Renders shape-matched skeleton rows **in the active layout** (table rows at `md`+, cards below) instead of `rows`, so a loading table still reads as a table and the page doesn't jump when data lands. Pair with `QueryState`'s `skeleton` slot. |
+| `loadingRows` | `number` | `5` | How many skeleton rows to show while `loading`. |
 
 ## Behavior
+
+- **Loading (shape-matched):** `loading` short-circuits to `loadingRows` skeleton rows that reuse the real
+  column structure and honor the same `useIsMobile()` row↔card switch — a loading table is a table, a loading
+  list is cards. Prefer this over a spinner; it's what `QueryState skeleton={<DataTable … loading/>}` passes.
 
 - **Responsive (owned here):** `useIsMobile()` switches table ↔ cards at `md`. On cards, the `cardTitle`
   column (or first) is the heading; the rest render as label/value rows; row actions stay in the card header.

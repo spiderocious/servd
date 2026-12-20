@@ -87,16 +87,23 @@ export function NavItem({
     className,
   )
 
+  // When collapsed the visible label is hidden, so the icon-only item would have no accessible name —
+  // supply the label as `aria-label` + a hover `title` (tooltip). A caller-provided aria-label/title wins.
+  const collapsedNaming =
+    collapsed
+      ? { 'aria-label': (rest as { 'aria-label'?: string })['aria-label'] ?? label, title: (rest as { title?: string }).title ?? label }
+      : undefined
+
   if (Tag === 'a' && href) {
     return (
-      <a href={href} className={sharedClass} aria-current={isActive ? 'page' : undefined} {...(rest as HTMLAttributes<HTMLAnchorElement>)}>
+      <a href={href} className={sharedClass} aria-current={isActive ? 'page' : undefined} {...collapsedNaming} {...(rest as HTMLAttributes<HTMLAnchorElement>)}>
         {content}
       </a>
     )
   }
 
   return (
-    <button type="button" aria-pressed={isActive} className={sharedClass} {...(rest as HTMLAttributes<HTMLButtonElement>)}>
+    <button type="button" aria-pressed={isActive} className={sharedClass} {...collapsedNaming} {...(rest as HTMLAttributes<HTMLButtonElement>)}>
       {content}
     </button>
   )

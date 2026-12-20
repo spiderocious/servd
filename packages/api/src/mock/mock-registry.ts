@@ -113,7 +113,22 @@ function matchRoute(method: HttpMethod, path: string): Matched | null {
  * server-fault so a missing fixture is loud, not a silent `undefined`). Adds a realistic delay.
  */
 export async function resolveMock<T>(method: HttpMethod, path: string, body: unknown): Promise<T> {
-  await new Promise((r) => setTimeout(r, mockLatencyMs()))
+  const qa = mockQaControls()
+  await new Promise((r) => setTimeout(r, qa.delayMs ?? mockLatencyMs()))
+
+  // Dev QA: `?fail=<substr>` forces matching reads to error, so the ErrorState / global-toast arm can
+  // be exercised live in the browser; `?failAll` fails everything. Never reached in a live build (this
+  // is the mock path), and reads only `window.location.search`, so it's inert outside the browser.
+  const basePath = path.split('?')[0] ?? path
+  if (qa.failAll || (qa.fail && basePath.includes(qa.fail))) {
+    throw new MockErrorSignal({
+      status: 503,
+      code: 'SV-MOCK-ERR-0503',
+      message: 'Forced mock failure (dev QA `?fail`).',
+      severity: 'server-fault',
+    })
+  }
+
   const matched = matchRoute(method, path)
   if (!matched) {
     throw new MockErrorSignal({
@@ -129,6 +144,35 @@ export async function resolveMock<T>(method: HttpMethod, path: string, body: unk
 /** 150–400ms, so optimistic updates and skeletons are actually exercised in mock mode. */
 function mockLatencyMs(): number {
   return 150 + Math.floor(Math.random() * 250)
+}
+
+/**
+ * Dev-only QA toggles read from the URL query, so a tester can exercise the loading / error arms of a
+ * real screen in the browser without an error-injection seam per fixture:
+ *   `?delay=3000`           — every mock read takes 3s (hold the skeleton to inspect it)
+ *   `?fail=/owner/tables`   — reads whose path contains that substring error (one region's ErrorState)
+ *   `?failAll`              — every read errors (whole-screen error + global toast)
+ *
+ * IMPORTANT — what each one actually tests (confirmed live, kitchen pass): `?failAll` and `?delay`
+ * ALSO hit `GET /auth/me`, which `AuthProvider` restore calls. Failing/stalling that exercises the
+ * AUTH GUARD (session clears → cross-app redirect to the accounts login), NOT a screen's in-place
+ * arm. To test a SCREEN's skeleton/ErrorState/empty, scope to a data path that isn't `/auth/me` —
+ * e.g. `?fail=/orders`, `?fail=/owner/tables`, or `?delay=3000&fail=/orders`. Use `?failAll` when you
+ * specifically want to prove the guard fires on auth loss.
+ *
+ * QA GOTCHA (confirmed, waiter pass): react-query caches within `staleTime` (60s), so adding `?fail=`
+ * to an ALREADY-LOADED screen can serve the cached success and look like nothing happened. Force the
+ * fetch that hits the toggle with a FRESH navigation or a full reload (not an in-SPA re-render), so
+ * the query actually refetches under the `?fail=`/`?delay=` query string.
+ *
+ * Inert when there's no `window` (SSR/tests) and never on the live path (this file is the mock layer).
+ */
+function mockQaControls(): { delayMs?: number; fail?: string; failAll: boolean } {
+  if (typeof window === 'undefined') return { failAll: false }
+  const q = new URLSearchParams(window.location.search)
+  const delayRaw = q.get('delay')
+  const delayMs = delayRaw && /^\d+$/.test(delayRaw) ? Number(delayRaw) : undefined
+  return { delayMs, fail: q.get('fail') ?? undefined, failAll: q.has('failAll') }
 }
 
 /** Reset the registry (tests). */

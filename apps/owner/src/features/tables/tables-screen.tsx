@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
 import { ApiError, resolveError } from '@servd/core'
-import { Box, Button, DataTable, Input, Row, Spacer, Spinner, Stack, Text, useToast } from '@servd/ui'
+import { Box, Button, DataTable, Input, QueryState, Row, Spacer, Stack, Text, useBreakpoint, useToast } from '@servd/ui'
 import type { DataTableColumn, MenuItem } from '@servd/ui'
 import { Plus, Search, QrCode, Copy, Eye, EyeOff, Trash2, ExternalLink, Download, SlidersHorizontal } from '@icons'
-import { useAreas, useDeleteTable, useTables, useToggleTablePause } from './api/use-tables'
+import { useAreas, useBranches, useDeleteTable, useTables, useToggleTablePause } from './api/use-tables'
 import { useMenuGroups } from '../menu-group/api/use-menu-group'
 import type { OwnerArea, OwnerTable } from './types/tables'
 import { MiniQr, TableLabelTile, TableStatusBadge } from './widgets/table-badges'
@@ -27,15 +27,25 @@ export function TablesScreen() {
   const [search, setSearch] = useState('')
   const [viewQrId, setViewQrId] = useState<string | null>(null)
   const [newOpen, setNewOpen] = useState(false)
+  // Phone stacks the toolbar (search full-width, then the two actions split a row) — same as Menus.
+  const isPhone = useBreakpoint() === 'base'
 
   const tablesQ = useTables()
   const areasQ = useAreas()
+  const branchesQ = useBranches()
   const groupsQ = useMenuGroups()
   const togglePause = useToggleTablePause()
   const deleteTable = useDeleteTable()
 
   const tables = useMemo(() => tablesQ.data ?? [], [tablesQ.data])
   const areas = useMemo(() => areasQ.data ?? [], [areasQ.data])
+  // The branch a new table is created under. Backend requires a valid branchId; resolve the default
+  // branch, else the sole branch (every new business has exactly one, "Main"). A branch selector is
+  // only warranted for multi-branch businesses — deferred until that exists.
+  const defaultBranchId = useMemo(() => {
+    const branches = branchesQ.data ?? []
+    return (branches.find((b) => b.isDefault) ?? branches[0])?.id ?? ''
+  }, [branchesQ.data])
   const areaName = useMemo(() => new Map(areas.map((a: OwnerArea) => [a.id, a.name])), [areas])
   const groupName = useMemo(
     () => new Map((groupsQ.data ?? []).map((g) => [g.id, g.name])),
@@ -185,43 +195,65 @@ export function TablesScreen() {
           </Button>
         </Row>
 
-        <Row gap={3} align="center">
-          <Box style={{ flex: 1, minWidth: 0 }}>
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search tables or areas"
-              leftElement={<Search size={16} />}
-              aria-label="Search tables or areas"
-            />
-          </Box>
-          <Spacer grow />
-          <Button variant="secondary" leftIcon={<SlidersHorizontal size={16} />}>
-            Filter view
-          </Button>
-          <Button variant="secondary" leftIcon={<Download size={16} />}>
-            Download all QR codes
-          </Button>
-        </Row>
+        {(() => {
+          const searchField = (
+            <Box style={{ flex: 1, minWidth: 0 }}>
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search tables or areas"
+                leftElement={<Search size={16} />}
+                aria-label="Search tables or areas"
+              />
+            </Box>
+          )
+          const filterBtn = (
+            <Button variant="secondary" leftIcon={<SlidersHorizontal size={16} />}>
+              Filter view
+            </Button>
+          )
+          const downloadBtn = (
+            <Button variant="secondary" leftIcon={<Download size={16} />}>
+              Download all QR codes
+            </Button>
+          )
+          return isPhone ? (
+            <Stack gap={3}>
+              {searchField}
+              <Row gap={3} align="center">
+                <Box style={{ flex: 1 }}>{filterBtn}</Box>
+                <Box style={{ flex: 1 }}>{downloadBtn}</Box>
+              </Row>
+            </Stack>
+          ) : (
+            <Row gap={3} align="center">
+              {searchField}
+              <Spacer grow />
+              {filterBtn}
+              {downloadBtn}
+            </Row>
+          )
+        })()}
 
-        {tablesQ.isLoading ? (
-          <Box py={8}>
-            <Spinner size="lg" />
-          </Box>
-        ) : (
-          <DataTable
-            columns={columns}
-            rows={filtered}
-            rowKey={(t) => t.id}
-            rowActions={rowActions}
-            onRowClick={(t) => setViewQrId(t.id)}
-            emptyState={
-              <Text tone="text-muted" align="center">
-                No tables yet. Add your first table to generate a QR code.
-              </Text>
-            }
-          />
-        )}
+        <QueryState
+          query={tablesQ}
+          skeleton={<DataTable columns={columns} rows={[]} rowKey={(t) => t.id} loading />}
+        >
+          {() => (
+            <DataTable
+              columns={columns}
+              rows={filtered}
+              rowKey={(t) => t.id}
+              rowActions={rowActions}
+              onRowClick={(t) => setViewQrId(t.id)}
+              emptyState={
+                <Text tone="text-muted" align="center">
+                  No tables yet. Add your first table to generate a QR code.
+                </Text>
+              }
+            />
+          )}
+        </QueryState>
 
         <Text size="sm" tone="text-muted">
           Paused tables keep their QR code. Guests who scan it are asked to call a waiter instead of
@@ -230,7 +262,9 @@ export function TablesScreen() {
       </Stack>
 
       {viewQrTable ? <ViewQrDrawer table={viewQrTable} onClose={() => setViewQrId(null)} /> : null}
-      {newOpen ? <NewTableDrawer areas={areas} onClose={() => setNewOpen(false)} /> : null}
+      {newOpen ? (
+        <NewTableDrawer areas={areas} branchId={defaultBranchId} onClose={() => setNewOpen(false)} />
+      ) : null}
     </Box>
   )
 }

@@ -16,6 +16,16 @@ export default defineConfig({
       '@servd/ui': r('../../packages/ui/src/index.ts'),
       '@icons': r('../../packages/ui/src/icons/index.ts'),
     },
+    // Force a SINGLE instance of each workspace package across every importer. Without this, Vite could
+    // evaluate @servd/core twice — once as a pre-bundled dep of @servd/api, once as the aliased source
+    // module @servd/ui imports — giving two separate module instances. That split the toast store: api's
+    // emitToast wrote one copy's queue while @servd/ui's ToastProvider (useSyncExternalStore) read the
+    // other's, so the global read-error toast never rendered (sprint 010). dedupe collapses resolution
+    // to one module; optimizeDeps.exclude keeps these source packages out of the pre-bundle entirely.
+    dedupe: ['@servd/core', '@servd/api', '@servd/ui'],
+  },
+  optimizeDeps: {
+    exclude: ['@servd/core', '@servd/api', '@servd/ui'],
   },
   server: { port: 5174 },
 })

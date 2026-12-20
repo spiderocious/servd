@@ -1,9 +1,30 @@
 import type { ReactNode } from 'react'
 import { AppShell, Avatar, Box, Row, Stack, Text } from '@servd/ui'
 import { useAuth } from '@servd/api'
+import { Sun, Moon } from '@icons'
 import { useBranchId, useCalls, useShiftQuery } from '../../data/use-waiter'
+import { useTheme } from '../theme/theme-provider'
 import { WaiterNav } from './waiter-nav'
 import { ShiftPill } from './shift-pill'
+
+/** A 36px square icon button — same construction as owner/admin's top-bar theme toggle. */
+const ICON_BTN =
+  'flex size-[36px] shrink-0 items-center justify-center rounded-[8px] text-text-muted transition-colors hover:bg-page'
+
+/** The theme toggle, identical look/behavior to owner/admin's `ShellTopBarActions`. */
+function ThemeToggle() {
+  const { theme, toggleTheme } = useTheme()
+  return (
+    <button
+      type="button"
+      aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+      onClick={toggleTheme}
+      className={ICON_BTN}
+    >
+      {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
+    </button>
+  )
+}
 
 /** Format a shift end time like "until 11:30 pm". */
 function shiftEndLabel(endsAt: string | null | undefined): string | null {
@@ -48,7 +69,12 @@ export function WaiterShell({ children }: Readonly<{ children: ReactNode }>) {
           </Stack>
         </Row>
       }
-      headerExtra={<ShiftPill status={status} />}
+      headerExtra={
+        <Row gap={3} align="center">
+          <ShiftPill status={status} />
+          <ThemeToggle />
+        </Row>
+      }
       content={<Box p={4}>{children}</Box>}
     />
   )

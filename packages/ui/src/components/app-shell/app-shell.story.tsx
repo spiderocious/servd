@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { AppShell } from './app-shell'
+import type { ReactNode } from 'react'
+import { AppShell, useAppShellNav } from './app-shell'
 import { NavItem } from '../nav-item/nav-item'
 import { Home, BowlLine, Clock, Bell, UtensilsCrossed } from '@icons'
 import type { StoryModule } from '../../_preview/story-types'
@@ -7,24 +8,41 @@ import type { StoryModule } from '../../_preview/story-types'
 const page = (
   <div className="p-[24px]">
     <h2 className="text-lg font-semibold text-text">Page content</h2>
-    <p className="mt-[8px] text-sm text-text-muted">Resize the window to see the nav switch (md = 768px).</p>
+    <p className="mt-[8px] text-sm text-text-muted">
+      Resize the window to see the sidebar nav switch: drawer (&lt;768) → icon rail (768–1023) → full
+      sidebar (≥1024).
+    </p>
   </div>
 )
 
-function OwnerSidebar() {
-  const [active, setActive] = useState('home')
-  const nav = (
+/** The owner nav — reads `useAppShellNav()` so it renders icon-only in AppShell's tablet (md) rail. */
+function OwnerNav({ active, onSelect }: Readonly<{ active: string; onSelect: (id: string) => void }>) {
+  const { collapsed } = useAppShellNav()
+  const item = (id: string, label: string, icon: ReactNode) => (
+    <NavItem
+      icon={icon}
+      label={label}
+      collapsed={collapsed}
+      state={active === id ? 'active' : 'default'}
+      onClick={() => onSelect(id)}
+    />
+  )
+  return (
     <>
-      <NavItem icon={<Home size={20} />} label="Home" state={active === 'home' ? 'active' : 'default'} onClick={() => setActive('home')} />
-      <NavItem icon={<BowlLine size={20} />} label="Menu" state={active === 'menu' ? 'active' : 'default'} onClick={() => setActive('menu')} />
-      <NavItem icon={<Clock size={20} />} label="Orders" state={active === 'orders' ? 'active' : 'default'} onClick={() => setActive('orders')} />
+      {item('home', 'Home', <Home size={20} />)}
+      {item('menu', 'Menu', <BowlLine size={20} />)}
+      {item('orders', 'Orders', <Clock size={20} />)}
     </>
   )
+}
+
+function OwnerSidebar() {
+  const [active, setActive] = useState('home')
   return (
     <div className="h-[420px] overflow-hidden rounded-[12px] border border-border">
       <AppShell
         nav={{ kind: 'sidebar' }}
-        primaryNav={nav}
+        primaryNav={<OwnerNav active={active} onSelect={setActive} />}
         header={<span className="text-sm font-semibold text-text">Servd — Owner</span>}
         content={page}
       />
@@ -127,7 +145,7 @@ function WaiterBottomBar() {
 const story: StoryModule = {
   name: 'AppShell',
   states: [
-    { label: 'sidebar (owner) — collapses to a drawer below md', render: () => <OwnerSidebar /> },
+    { label: 'sidebar (owner/admin) — drawer (<md) · icon rail (md) · full sidebar (lg)', render: () => <OwnerSidebar /> },
     { label: 'tabs (kitchen) — top tab-switch + header stats, no sidebar', render: () => <KitchenTabs /> },
     { label: 'bottom-bar (waiter) — bottom bar on phone, left rail at md+', render: () => <WaiterBottomBar /> },
   ],

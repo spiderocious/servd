@@ -7,7 +7,9 @@ import {
   Grid,
   Input,
   LinkButton,
+  QueryState,
   Row,
+  Skeleton,
   Stack,
   StatCard,
   Text,
@@ -216,6 +218,29 @@ export function KitchenDashboardScreen() {
             </Text>
           </Stack>
 
+          <QueryState
+            query={ordersQ}
+            skeleton={
+              <Stack gap={6}>
+                <Grid cols={{ base: 2, lg: 4 }} gap={4}>
+                  <StatCard loading label="" value="" />
+                  <StatCard loading label="" value="" />
+                  <StatCard loading label="" value="" />
+                  <StatCard loading label="" value="" />
+                </Grid>
+                <Flex direction="row" gap={5} align="start" wrap>
+                  <Box style={{ flex: 1, minWidth: 320 }}>
+                    <Skeleton height={280} width="100%" rounded="md" />
+                  </Box>
+                  <Box style={{ width: 360, maxWidth: '100%' }}>
+                    <Skeleton height={280} width="100%" rounded="md" />
+                  </Box>
+                </Flex>
+              </Stack>
+            }
+          >
+            {() => (
+              <Stack gap={6}>
           <Grid cols={{ base: 2, lg: 4 }} gap={4}>
             {kpis.map((kpi) => (
               <StatCard key={kpi.label} label={kpi.label} value={kpi.value} />
@@ -331,6 +356,9 @@ export function KitchenDashboardScreen() {
               </Stack>
             </Box>
           </Flex>
+              </Stack>
+            )}
+          </QueryState>
         </Stack>
       </Box>
     </KitchenShell>

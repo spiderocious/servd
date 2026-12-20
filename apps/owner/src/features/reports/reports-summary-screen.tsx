@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { formatMoney, formatMoneyWhole, ROUTES } from '@servd/core'
 import {
@@ -8,17 +9,20 @@ import {
   Chart,
   DataTable,
   DeltaChip,
+  EmptyState,
   Grid,
+  QueryState,
   Row,
   Spacer,
-  Spinner,
   Stack,
   StatCard,
   Text,
+  useBreakpoint,
 } from '@servd/ui'
 import type { DataTableColumn } from '@servd/ui'
 import { ReportHeader } from './widgets/report-header'
 import { ReportTabs } from './widgets/report-tabs'
+import { ReportSkeleton } from './widgets/report-skeleton'
 import { useSales, useSalesItems, useSummaryCompare } from './api/use-reports'
 import type { ItemSales, ReportRange, SalesPoint, SummaryDelta } from './types/reports'
 
@@ -88,12 +92,12 @@ const ITEM_CATEGORY: Record<string, string> = {
 export function ReportsSummaryScreen() {
   const navigate = useNavigate()
   const [range, setRange] = useState<ReportRange>('7d')
+  const isPhone = useBreakpoint() === 'base'
 
   const compareQ = useSummaryCompare(range)
   const salesQ = useSales(range)
   const itemsQ = useSalesItems(range, 5)
 
-  const summary = compareQ.data?.current
   const deltas: SummaryDelta = compareQ.data?.deltas ?? { orders: null, gross: null, paidGross: null }
   const items = itemsQ.data
   const daily = salesQ.data ?? []
@@ -121,82 +125,94 @@ export function ReportsSummaryScreen() {
         onRange={setRange}
       />
 
-      {compareQ.isLoading || !summary ? (
-        <Box py={8}>
-          <Spinner size="lg" />
-        </Box>
-      ) : (
-        <Stack gap={6}>
-          {/* Figma 206:52279 stat grid: two columns of KPI tiles + a best/lowest seller panel. */}
-          <Grid cols={3} gap={3}>
-            <StatCard
-              label="No. of sales"
-              value={summary.orders.toLocaleString('en-NG')}
-              deltaSlot={deltaSlot(deltas.orders)}
-              meta={label}
-            />
-            <StatCard
-              label="Total sales value"
-              value={formatMoneyWhole(summary.gross)}
-              deltaSlot={deltaSlot(deltas.gross)}
-              meta={label}
-            />
-            <Box
-              border="border"
-              radius="card"
-              bg="panel"
-              style={{ gridRow: 'span 2', paddingInline: 24, paddingBlock: 20 }}
-            >
-              <Stack gap={5}>
-                {items?.top ? (
-                  <SellerLine
-                    caption="Best selling item"
-                    name={items.top.name}
-                    badge={formatMoneyWhole(items.top.gross)}
-                    badgeTone="positive"
-                    sub={`${items.top.qty.toLocaleString('en-NG')} sold · ${sharePct(items.top)} of gross sales`}
-                  />
-                ) : null}
-                {items?.lowest ? (
-                  <SellerLine
-                    caption="Lowest selling item"
-                    name={items.lowest.name}
-                    badge={formatMoneyWhole(items.lowest.gross)}
-                    badgeTone="negative"
-                    sub={`${items.lowest.qty.toLocaleString('en-NG')} sold · ${sharePct(items.lowest)} of gross sales`}
-                  />
-                ) : null}
-              </Stack>
-            </Box>
-            <StatCard
-              label="Items sold"
-              value={itemsSold.toLocaleString('en-NG')}
-              meta={`across ${rankedItems.length} ${rankedItems.length === 1 ? 'item' : 'items'}`}
-            />
-            {/* Avg prep time: no backend field — placeholder, flagged in FIGMA-PASS-2.md. */}
-            <StatCard
-              label="Average prep time"
-              value="18 mins"
-              meta="2 mins faster than the week before"
-            />
-          </Grid>
+      <QueryState
+        query={compareQ}
+        skeleton={<ReportSkeleton />}
+        empty={
+          <EmptyState
+            title="No report data yet"
+            message="Once there are paid orders in this period, your summary will appear here."
+          />
+        }
+        isEmpty={(data) => !data.current}
+      >
+        {(data) => {
+          // `data.current` is non-null here — the empty arm (isEmpty) catches the undefined case.
+          const summary = data.current!
+          return (
+            <Stack gap={6}>
+          {/* Figma 206:52279 stat grid. The four KPI tiles and the best/lowest seller panel.
+             Desktop (lg): a 3-column grid where the seller panel spans two rows (Figma). Phone
+             (Figma mobile 2082:10447): everything stacks one-per-row, KPIs first then the seller
+             panel last; tablet is a plain 2-column grid of the same cards. Built from one set of
+             card elements so the two layouts can't drift. */}
+          {renderStatGrid({
+            isPhone,
+            salesCard: (
+              <StatCard
+                label="No. of sales"
+                value={summary.orders.toLocaleString('en-NG')}
+                deltaSlot={deltaSlot(deltas.orders)}
+                meta={label}
+              />
+            ),
+            grossCard: (
+              <StatCard
+                label="Total sales value"
+                value={formatMoneyWhole(summary.gross)}
+                deltaSlot={deltaSlot(deltas.gross)}
+                meta={label}
+              />
+            ),
+            itemsCard: (
+              <StatCard
+                label="Items sold"
+                value={itemsSold.toLocaleString('en-NG')}
+                meta={`across ${rankedItems.length} ${rankedItems.length === 1 ? 'item' : 'items'}`}
+              />
+            ),
+            // Avg prep time: no backend field — placeholder, flagged in FIGMA-PASS-2.md.
+            prepCard: (
+              <StatCard
+                label="Average prep time"
+                value="18 mins"
+                meta="2 mins faster than the week before"
+              />
+            ),
+            sellerPanel: (
+              <Box border="border" radius="card" bg="panel" style={{ paddingInline: 24, paddingBlock: 20 }}>
+                <Stack gap={5}>
+                  {items?.top ? (
+                    <SellerLine
+                      caption="Best selling item"
+                      name={items.top.name}
+                      badge={formatMoneyWhole(items.top.gross)}
+                      badgeTone="positive"
+                      sub={`${items.top.qty.toLocaleString('en-NG')} sold · ${sharePct(items.top)} of gross sales`}
+                    />
+                  ) : null}
+                  {items?.lowest ? (
+                    <SellerLine
+                      caption="Lowest selling item"
+                      name={items.lowest.name}
+                      badge={formatMoneyWhole(items.lowest.gross)}
+                      badgeTone="negative"
+                      sub={`${items.lowest.qty.toLocaleString('en-NG')} sold · ${sharePct(items.lowest)} of gross sales`}
+                    />
+                  ) : null}
+                </Stack>
+              </Box>
+            ),
+          })}
 
           {rankedItems.length > 0 ? (
             <Stack gap={6}>
-              <Row gap={4} align="end">
-                <Stack gap={1}>
-                  <Text as="h2" size="xl" weight="medium">
-                    Top selling items
-                  </Text>
-                  <Text size="sm" tone="text-muted">
-                    By gross sales in this period
-                  </Text>
-                </Stack>
-                <Spacer grow />
-                <Button variant="ghost" onClick={() => navigate(ROUTES.OWNER.REPORTS_SALES.absPath)}>
-                  View sales report →
-                </Button>
-              </Row>
+              <SectionHeader
+                isPhone={isPhone}
+                title="Top selling items"
+                subtitle="By gross sales in this period"
+                onViewSales={() => navigate(ROUTES.OWNER.REPORTS_SALES.absPath)}
+              />
               <DataTable
                 label="Top selling items"
                 columns={ITEM_COLUMNS}
@@ -213,20 +229,12 @@ export function ReportsSummaryScreen() {
             </Box>
           )}
 
-          <Row gap={4} align="end">
-            <Stack gap={1}>
-              <Text as="h2" size="xl" weight="medium">
-                Gross sales by day
-              </Text>
-              <Text size="sm" tone="text-muted">
-                {grossSoFar(daily)}
-              </Text>
-            </Stack>
-            <Spacer grow />
-            <Button variant="ghost" onClick={() => navigate(ROUTES.OWNER.REPORTS_SALES.absPath)}>
-              View sales report →
-            </Button>
-          </Row>
+          <SectionHeader
+            isPhone={isPhone}
+            title="Gross sales by day"
+            subtitle={grossSoFar(daily)}
+            onViewSales={() => navigate(ROUTES.OWNER.REPORTS_SALES.absPath)}
+          />
           {daily.length > 0 ? (
             <Box border="border" radius="card" p={4} bg="panel">
               <Chart
@@ -247,9 +255,104 @@ export function ReportsSummaryScreen() {
               rowKey={(r) => r.day}
             />
           )}
-        </Stack>
-      )}
+            </Stack>
+          )
+        }}
+      </QueryState>
     </Stack>
+  )
+}
+
+/**
+ * A report section header: title + subtitle on the left, a "View sales report →" link on the right.
+ * Desktop/tablet keep them on one baseline-aligned row; on phone the link drops to its own row below
+ * the title so neither wraps awkwardly (the Figma mobile frame has no inline link here).
+ */
+function SectionHeader({
+  isPhone,
+  title,
+  subtitle,
+  onViewSales,
+}: {
+  isPhone: boolean
+  title: string
+  subtitle: string
+  onViewSales: () => void
+}) {
+  const heading = (
+    <Stack gap={1}>
+      <Text as="h2" size="xl" weight="medium">
+        {title}
+      </Text>
+      <Text size="sm" tone="text-muted">
+        {subtitle}
+      </Text>
+    </Stack>
+  )
+  const link = (
+    <Button variant="ghost" onClick={onViewSales}>
+      View sales report →
+    </Button>
+  )
+  if (isPhone) {
+    return (
+      <Stack gap={2}>
+        {heading}
+        <Row>{link}</Row>
+      </Stack>
+    )
+  }
+  return (
+    <Row gap={4} align="end">
+      {heading}
+      <Spacer grow />
+      {link}
+    </Row>
+  )
+}
+
+/**
+ * The reports stat grid, in two layouts from one set of cards so they can't drift.
+ * - Desktop/tablet: a Grid. At lg it is 3-up and the seller panel spans two rows (Figma 206:52279),
+ *   with the exact child order sales → gross → seller → items → prep that produces that layout; at
+ *   md it is a plain 2-up grid (the row-span is harmless there).
+ * - Phone: a single-column Stack with the four KPIs first and the seller panel last, matching the
+ *   Figma mobile frame 2082:10447. No Tailwind — layout comes from primitives + inline grid-row.
+ */
+function renderStatGrid({
+  isPhone,
+  salesCard,
+  grossCard,
+  itemsCard,
+  prepCard,
+  sellerPanel,
+}: {
+  isPhone: boolean
+  salesCard: ReactNode
+  grossCard: ReactNode
+  itemsCard: ReactNode
+  prepCard: ReactNode
+  sellerPanel: ReactNode
+}) {
+  if (isPhone) {
+    return (
+      <Stack gap={3}>
+        {salesCard}
+        {grossCard}
+        {itemsCard}
+        {prepCard}
+        {sellerPanel}
+      </Stack>
+    )
+  }
+  return (
+    <Grid cols={{ base: 1, md: 2, lg: 3 }} gap={3}>
+      {salesCard}
+      {grossCard}
+      <Box style={{ gridRow: 'span 2' }}>{sellerPanel}</Box>
+      {itemsCard}
+      {prepCard}
+    </Grid>
   )
 }
 

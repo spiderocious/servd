@@ -10,7 +10,17 @@ import type { OwnerArea } from '../types/tables'
  * step and the QR-reveal step are deferred (the backend creates the table + QR in one call; the extra
  * steps were UI-only). Inline errors over toasts for validation, per the persona.
  */
-export function NewTableDrawer({ areas, onClose }: { areas: OwnerArea[]; onClose: () => void }) {
+export function NewTableDrawer({
+  areas,
+  branchId,
+  onClose,
+}: {
+  areas: OwnerArea[]
+  /** The branch the new table belongs to (resolved by the caller: the default/sole branch). The
+   * backend requires a valid branchId — an empty one is a 422 (SV-TBL-ERR-0001). */
+  branchId: string
+  onClose: () => void
+}) {
   const { toast } = useToast()
   const create = useCreateTable()
 
@@ -25,10 +35,14 @@ export function NewTableDrawer({ areas, onClose }: { areas: OwnerArea[]; onClose
       setError('Give the table a name, e.g. “T1” or “Window 2”.')
       return
     }
+    if (!branchId) {
+      setError('We couldn’t find a branch for this table. Refresh and try again.')
+      return
+    }
     const seatCount = Number(seats)
     create.mutate(
       {
-        branchId: '',
+        branchId,
         areaId: areaId || null,
         label: trimmed,
         seats: Number.isFinite(seatCount) && seatCount > 0 ? seatCount : 2,

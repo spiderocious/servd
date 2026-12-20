@@ -1,5 +1,20 @@
 import { useState } from 'react'
-import { Badge, Banner, Box, ConfirmDialog, Divider, Row, Select, Spacer, Spinner, Stack, Text } from '@servd/ui'
+import {
+  Badge,
+  Banner,
+  Box,
+  ConfirmDialog,
+  Divider,
+  EmptyState,
+  ErrorState,
+  QueryState,
+  Row,
+  Select,
+  Skeleton,
+  Spacer,
+  Stack,
+  Text,
+} from '@servd/ui'
 import { Surface } from '../../widgets/surface'
 import { useProviders, useSwitchProvider } from './api/use-settings'
 import type { ProviderView } from '../../api/types'
@@ -16,7 +31,7 @@ import type { ProviderView } from '../../api/types'
  * through a ConfirmDialog. Gated on `admin:providers`.
  */
 export function ProvidersScreen() {
-  const { data, isLoading, isError } = useProviders()
+  const providersQ = useProviders()
 
   return (
     <Stack gap={6}>
@@ -29,24 +44,40 @@ export function ProvidersScreen() {
         message="Provider selection is global — one active implementation per capability, platform-wide. A switch takes effect for every business."
       />
 
-      {isError ? (
-        <Banner type="negative" message="Couldn't load providers." />
-      ) : isLoading ? (
-        <Box py={8}>
-          <Spinner size="lg" />
-        </Box>
-      ) : (
-        <Surface padding={0}>
-          <Stack>
-            {(data ?? []).map((p, i) => (
-              <Box key={p.capability}>
-                {i > 0 ? <Divider /> : null}
-                <ProviderRow provider={p} />
-              </Box>
-            ))}
-          </Stack>
-        </Surface>
-      )}
+      <QueryState
+        query={providersQ}
+        skeleton={
+          <Surface padding={0}>
+            <Stack>
+              {[0, 1, 2].map((i) => (
+                <Box key={i}>
+                  {i > 0 ? <Divider /> : null}
+                  <Box px={5} py={4}>
+                    <Skeleton height={44} />
+                  </Box>
+                </Box>
+              ))}
+            </Stack>
+          </Surface>
+        }
+        error={(_err, retry) => (
+          <ErrorState title="Couldn't load providers" message="Try again in a moment." onRetry={retry} />
+        )}
+        empty={<EmptyState title="No providers" message="No payment capabilities are configured yet." />}
+      >
+        {(providers) => (
+          <Surface padding={0}>
+            <Stack>
+              {providers.map((p, i) => (
+                <Box key={p.capability}>
+                  {i > 0 ? <Divider /> : null}
+                  <ProviderRow provider={p} />
+                </Box>
+              ))}
+            </Stack>
+          </Surface>
+        )}
+      </QueryState>
     </Stack>
   )
 }

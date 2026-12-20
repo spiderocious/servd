@@ -12,8 +12,9 @@ props:
   - { name: deltaDirection, type: "'up' | 'down' | 'neutral'", default: "neutral" }
   - { name: selected, type: boolean, default: false }
   - { name: meta, type: string, default: undefined }
-states: [default, selected, delta-up, delta-down]
-depends_on: []
+  - { name: loading, type: boolean, default: false }
+states: [default, selected, delta-up, delta-down, loading]
+depends_on: [Skeleton]
 tokens:
   - --color-panel-bg
   - --color-border-subtle
@@ -43,10 +44,11 @@ optional meta line. `selected` strengthens the border to mark the focused metric
 | `deltaDirection` | `up\|down\|neutral` | `neutral` | Colors the icon; `neutral` shows no icon. |
 | `selected` | `boolean` | `false` | Strong border. |
 | `meta` | `string` | — | Secondary line. |
+| `loading` | `boolean` | `false` | Renders a shape-matched skeleton inside the same card shell (no resize when the value lands). Pair with `QueryState`'s `skeleton` slot. |
 
 ## States
 
-`default` · `selected` · `delta-up` (positive) · `delta-down` (negative).
+`default` · `selected` · `delta-up` (positive) · `delta-down` (negative) · `loading` (skeleton in the real card shell).
 
 ## Examples
 

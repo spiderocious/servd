@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Box, Grid, ListRow, OrderCard, Stack, Tabs, Text, useToast } from '@servd/ui'
+import { Box, Grid, ListRow, OrderCard, QueryState, Skeleton, Stack, Tabs, Text, useToast } from '@servd/ui'
 import { ApiError, resolveError } from '@servd/core'
 import { WaiterShell } from '../../app/shell/waiter-shell'
 import { useBranchId, useOrderActions, useOrders, useTableLabels, useWaiterLiveSync } from '../../data/use-waiter'
@@ -60,6 +60,18 @@ export function WaiterOrdersScreen() {
         <PageTitle title="Orders" />
         <Tabs tabs={tabs} value={filter} onChange={(v) => setFilter(v as Filter)} label="Filter orders" />
 
+        <QueryState
+          query={ordersQ}
+          skeleton={
+            <Grid cols={{ base: 1, md: 2, lg: 3 }} gap={4}>
+              <Skeleton height={160} width="100%" rounded="md" />
+              <Skeleton height={160} width="100%" rounded="md" />
+              <Skeleton height={160} width="100%" rounded="md" />
+            </Grid>
+          }
+        >
+          {() => (
+            <Stack gap={5}>
         {filter === 'ready' && (
           <Stack gap={3}>
             <SectionLabel>Ready to serve</SectionLabel>
@@ -111,6 +123,9 @@ export function WaiterOrdersScreen() {
             ]}
           />
         </Stack>
+            </Stack>
+          )}
+        </QueryState>
       </Stack>
     </WaiterShell>
   )

@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
 import { Center, Spinner } from '@servd/ui'
 import { OwnerShell } from './shell/owner-shell'
+import { RequireAuth } from './guards'
 
 const MenuGroupScreen = lazy(() =>
   import('../features/menu-group').then((m) => ({ default: m.MenuGroupScreen })),
@@ -109,53 +110,59 @@ function Loading() {
  * The owner app router. Every route renders inside `OwnerShell` (sidebar + top bar) via a layout
  * route; the shell's `<Outlet/>` hosts the active screen. Ported screens are lazy-loaded; the rest
  * are placeholders so navigation works end-to-end while the port proceeds screen by screen.
+ *
+ * `RequireAuth` wraps the whole `<Routes>` — above BOTH route tiers (the full-bleed wizard screens
+ * are siblings of `OwnerShell`, not children) — so no authenticated owner surface renders without a
+ * session.
  */
 export function OwnerRouter() {
   return (
-    <Suspense fallback={<Loading />}>
-      <Routes>
-        {/* Full-bleed wizard steps render OUTSIDE the shell (own chrome, no sidebar). */}
-        <Route path={R.MENU_ADD_MANUAL.absPath} element={<MenuAddManualScreen />} />
-        <Route path={R.MENU_AI_SNAP_PHOTOS.absPath} element={<AiSnapPhotosScreen />} />
-        <Route path={R.MENU_AI_SNAP_PROCESSING.absPath} element={<AiSnapProcessingScreen />} />
-        <Route path={R.MENU_AI_SNAP_REVIEW.absPath} element={<AiSnapReviewScreen />} />
-        <Route path={R.MENU_AI_SNAP.absPath} element={<AiSnapPhotosScreen />} />
-        <Route path={R.MENU_ADD.absPath} element={<MenuAddScreen />} />
-        <Route path="/owner" element={<OwnerShell />}>
-          <Route index element={<Navigate to={R.DASHBOARD.absPath} replace />} />
-          <Route path={R.DASHBOARD.relativePath} element={<DashboardScreen />} />
-          <Route path={R.ORDERS.relativePath} element={<OrdersScreen />} />
-          <Route path={R.MENU.relativePath} element={<MenuListScreen />} />
-          <Route path={R.MENU_GROUP.relativePath} element={<MenuGroupScreen />} />
-          <Route path={R.MENU_GROUP_CATEGORIES.relativePath} element={<MenuGroupScreen />} />
-          <Route path={R.MENU_GROUP_ADDONS.relativePath} element={<MenuGroupScreen />} />
-          <Route path={R.TABLES.relativePath} element={<TablesScreen />} />
-          <Route path={R.PAYOUTS.relativePath} element={<FinanceSalesScreen />} />
-          <Route path={R.PAYOUT_REQUESTS.relativePath} element={<PayoutRequestsScreen />} />
-          <Route path={R.PAYOUT_DETAIL.relativePath} element={<PayoutRequestsScreen />} />
-          <Route path={R.PAYOUT_ACCOUNTS.relativePath} element={<PayoutAccountsScreen />} />
-          <Route path={R.REPORTS.relativePath} element={<ReportsSummaryScreen />} />
-          <Route path={R.REPORTS_SALES.relativePath} element={<ReportsSalesScreen />} />
-          <Route path={R.REPORTS_ORDERS.relativePath} element={<ReportsOrdersScreen />} />
-          <Route path={R.REPORTS_PAYMENTS.relativePath} element={<ReportsPaymentsScreen />} />
-          <Route path={R.REPORTS_WAITER_CALLS.relativePath} element={<ReportsWaiterCallsScreen />} />
-          {/* Standalone settings sub-flows first (more specific than the :roleId detail). */}
-          <Route path={R.SETTINGS_STAFF_INVITE.relativePath} element={<InviteScreen />} />
-          <Route path={R.SETTINGS_BILLING_PLAN.relativePath} element={<PlanScreen />} />
-          <Route path={R.SETTINGS_ROLE_NEW.relativePath} element={<RoleEditorScreen />} />
-          <Route path={R.SETTINGS_ROLE_EDIT.relativePath} element={<RoleEditorScreen />} />
-          <Route path={R.SETTINGS_ROLE.relativePath} element={<RoleDetailScreen />} />
-          <Route path={R.SETTINGS_PREFERENCES.relativePath} element={<SettingsPreferencesScreen />} />
-          <Route path={R.SETTINGS_TAXES.relativePath} element={<SettingsTaxesScreen />} />
-          <Route path={R.SETTINGS_BILLING.relativePath} element={<SettingsBillingScreen />} />
-          <Route path={R.SETTINGS_STAFF.relativePath} element={<SettingsStaffScreen />} />
-          <Route path={R.SETTINGS_ROLES.relativePath} element={<SettingsRolesScreen />} />
-          <Route path={R.SETTINGS_SECURITY.relativePath} element={<SettingsSecurityScreen />} />
-          <Route path={R.SETTINGS_AUDIT.relativePath} element={<SettingsAuditScreen />} />
-          <Route path={R.SETTINGS.relativePath} element={<SettingsProfileScreen />} />
-        </Route>
-        <Route path="*" element={<Navigate to={R.DASHBOARD.absPath} replace />} />
-      </Routes>
-    </Suspense>
+    <RequireAuth>
+      <Suspense fallback={<Loading />}>
+        <Routes>
+          {/* Full-bleed wizard steps render OUTSIDE the shell (own chrome, no sidebar). */}
+          <Route path={R.MENU_ADD_MANUAL.absPath} element={<MenuAddManualScreen />} />
+          <Route path={R.MENU_AI_SNAP_PHOTOS.absPath} element={<AiSnapPhotosScreen />} />
+          <Route path={R.MENU_AI_SNAP_PROCESSING.absPath} element={<AiSnapProcessingScreen />} />
+          <Route path={R.MENU_AI_SNAP_REVIEW.absPath} element={<AiSnapReviewScreen />} />
+          <Route path={R.MENU_AI_SNAP.absPath} element={<AiSnapPhotosScreen />} />
+          <Route path={R.MENU_ADD.absPath} element={<MenuAddScreen />} />
+          <Route path="/owner" element={<OwnerShell />}>
+            <Route index element={<Navigate to={R.DASHBOARD.absPath} replace />} />
+            <Route path={R.DASHBOARD.relativePath} element={<DashboardScreen />} />
+            <Route path={R.ORDERS.relativePath} element={<OrdersScreen />} />
+            <Route path={R.MENU.relativePath} element={<MenuListScreen />} />
+            <Route path={R.MENU_GROUP.relativePath} element={<MenuGroupScreen />} />
+            <Route path={R.MENU_GROUP_CATEGORIES.relativePath} element={<MenuGroupScreen />} />
+            <Route path={R.MENU_GROUP_ADDONS.relativePath} element={<MenuGroupScreen />} />
+            <Route path={R.TABLES.relativePath} element={<TablesScreen />} />
+            <Route path={R.PAYOUTS.relativePath} element={<FinanceSalesScreen />} />
+            <Route path={R.PAYOUT_REQUESTS.relativePath} element={<PayoutRequestsScreen />} />
+            <Route path={R.PAYOUT_DETAIL.relativePath} element={<PayoutRequestsScreen />} />
+            <Route path={R.PAYOUT_ACCOUNTS.relativePath} element={<PayoutAccountsScreen />} />
+            <Route path={R.REPORTS.relativePath} element={<ReportsSummaryScreen />} />
+            <Route path={R.REPORTS_SALES.relativePath} element={<ReportsSalesScreen />} />
+            <Route path={R.REPORTS_ORDERS.relativePath} element={<ReportsOrdersScreen />} />
+            <Route path={R.REPORTS_PAYMENTS.relativePath} element={<ReportsPaymentsScreen />} />
+            <Route path={R.REPORTS_WAITER_CALLS.relativePath} element={<ReportsWaiterCallsScreen />} />
+            {/* Standalone settings sub-flows first (more specific than the :roleId detail). */}
+            <Route path={R.SETTINGS_STAFF_INVITE.relativePath} element={<InviteScreen />} />
+            <Route path={R.SETTINGS_BILLING_PLAN.relativePath} element={<PlanScreen />} />
+            <Route path={R.SETTINGS_ROLE_NEW.relativePath} element={<RoleEditorScreen />} />
+            <Route path={R.SETTINGS_ROLE_EDIT.relativePath} element={<RoleEditorScreen />} />
+            <Route path={R.SETTINGS_ROLE.relativePath} element={<RoleDetailScreen />} />
+            <Route path={R.SETTINGS_PREFERENCES.relativePath} element={<SettingsPreferencesScreen />} />
+            <Route path={R.SETTINGS_TAXES.relativePath} element={<SettingsTaxesScreen />} />
+            <Route path={R.SETTINGS_BILLING.relativePath} element={<SettingsBillingScreen />} />
+            <Route path={R.SETTINGS_STAFF.relativePath} element={<SettingsStaffScreen />} />
+            <Route path={R.SETTINGS_ROLES.relativePath} element={<SettingsRolesScreen />} />
+            <Route path={R.SETTINGS_SECURITY.relativePath} element={<SettingsSecurityScreen />} />
+            <Route path={R.SETTINGS_AUDIT.relativePath} element={<SettingsAuditScreen />} />
+            <Route path={R.SETTINGS.relativePath} element={<SettingsProfileScreen />} />
+          </Route>
+          <Route path="*" element={<Navigate to={R.DASHBOARD.absPath} replace />} />
+        </Routes>
+      </Suspense>
+    </RequireAuth>
   )
 }

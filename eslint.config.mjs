@@ -23,6 +23,10 @@ const ERROR_PATHS = [
   'apps/waiter/src/features/**',
   // Guest app ported zero-Tailwind (sprint 007 RFC #3).
   'apps/guest/src/features/**',
+  // Owner app: screens ported + resilient-UI pass (sprint 010) complete, verified zero-Tailwind.
+  'apps/owner/src/features/**',
+  // Admin app: screens + resilient-UI pass (sprint 010) complete, verified zero-Tailwind.
+  'apps/admin/src/features/**',
 ]
 
 export default tseslint.config(

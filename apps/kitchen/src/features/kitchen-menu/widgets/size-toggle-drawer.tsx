@@ -64,7 +64,9 @@ export function SizeToggleDrawer({
   const addOns = dish?.addOns ?? []
 
   return (
-    <Drawer open={!!dish} direction="right" size="md" title={dish?.name ?? ''} onClose={onClose}>
+    // No explicit direction: the Drawer defaults to a bottom sheet on phone (Figma mobile 2254:1931)
+    // and the right drawer at md+ (the kiosk/desktop layout) — see Drawer F-004.
+    <Drawer open={!!dish} size="md" title={dish?.name ?? ''} onClose={onClose}>
       {dish && (
         <Stack gap={5}>
           <Text size="body-sm" tone="text-muted">

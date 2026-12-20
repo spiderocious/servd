@@ -1,4 +1,4 @@
-import { DateRangePicker, Row, Spacer, Stack, Text, Button, useToast } from '@servd/ui'
+import { DateRangePicker, Row, Spacer, Stack, Text, Button, useBreakpoint, useToast } from '@servd/ui'
 import type { DateRangeOption } from '@servd/ui'
 import { Download } from '@icons'
 import type { ReportRange } from '../types/reports'
@@ -28,6 +28,38 @@ export function ReportHeader({
   onRange: (r: ReportRange) => void
 }>) {
   const { toast } = useToast()
+  const isPhone = useBreakpoint() === 'base'
+
+  if (isPhone) {
+    // Figma mobile 2082:10447: title, then the range picker on its own row, then a full-width
+    // Export button. The picker stays a left-aligned pill (its natural width); the Export button —
+    // the primary action in the Figma frame — spans full width.
+    return (
+      <Stack gap={3}>
+        <Text as="h1" size="display" weight="medium">
+          {title}
+        </Text>
+        <Row gap={2} align="center">
+          <DateRangePicker
+            value={range}
+            onChange={(v) => onRange(v as ReportRange)}
+            options={RANGES}
+            withIcon
+          />
+        </Row>
+        <Button
+          variant="primary"
+          fullWidth
+          leftIcon={<Download size={16} />}
+          onClick={() => toast('Report exported', 'success')}
+        >
+          Export report
+        </Button>
+        <Text tone="text-muted">{description}</Text>
+      </Stack>
+    )
+  }
+
   return (
     <Stack gap={3}>
       <Row gap={4} align="center">

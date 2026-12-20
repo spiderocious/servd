@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
 import { Center, Spinner } from '@servd/ui'
+import { RequireAuth } from './guards'
 
 const KitchenBoardScreen = lazy(() =>
   import('../features/kitchen-board').then((m) => ({ default: m.KitchenBoardScreen })),
@@ -31,14 +32,16 @@ function RouteFallback() {
  */
 export function KitchenRouter() {
   return (
-    <Suspense fallback={<RouteFallback />}>
-      <Routes>
-        <Route path={ROUTES.KITCHEN.DISPLAY.absPath} element={<KitchenBoardScreen />} />
-        <Route path={ROUTES.KITCHEN.ORDERS.absPath} element={<KitchenOrdersScreen />} />
-        <Route path={ROUTES.KITCHEN.MENU.absPath} element={<KitchenMenuScreen />} />
-        <Route path={ROUTES.KITCHEN.DASHBOARD.absPath} element={<KitchenDashboardScreen />} />
-        <Route path="*" element={<Navigate to={ROUTES.KITCHEN.DISPLAY.absPath} replace />} />
-      </Routes>
-    </Suspense>
+    <RequireAuth>
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
+          <Route path={ROUTES.KITCHEN.DISPLAY.absPath} element={<KitchenBoardScreen />} />
+          <Route path={ROUTES.KITCHEN.ORDERS.absPath} element={<KitchenOrdersScreen />} />
+          <Route path={ROUTES.KITCHEN.MENU.absPath} element={<KitchenMenuScreen />} />
+          <Route path={ROUTES.KITCHEN.DASHBOARD.absPath} element={<KitchenDashboardScreen />} />
+          <Route path="*" element={<Navigate to={ROUTES.KITCHEN.DISPLAY.absPath} replace />} />
+        </Routes>
+      </Suspense>
+    </RequireAuth>
   )
 }

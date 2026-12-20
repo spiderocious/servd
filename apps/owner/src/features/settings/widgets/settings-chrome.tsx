@@ -1,5 +1,5 @@
 import { Children, Fragment, isValidElement, type ReactNode } from 'react'
-import { Box, Button, Divider, Row, Stack, Switch, Text } from '@servd/ui'
+import { Box, Button, Divider, Row, Stack, Switch, Text, useBreakpoint } from '@servd/ui'
 
 /**
  * The page chrome shared by every settings screen. Matches Figma's `Page` node (208:56627): it fills
@@ -89,18 +89,32 @@ export function SettingsHeader({
   description?: ReactNode
   actions?: ReactNode
 }) {
+  const isPhone = useBreakpoint() === 'base'
+  const heading = (
+    <Stack gap={1} style={{ flex: 1, minWidth: 0 }}>
+      <Text as="h2" size="base" weight="medium">
+        {title}
+      </Text>
+      {description ? (
+        <Text size="body-sm" tone="text-muted">
+          {description}
+        </Text>
+      ) : null}
+    </Stack>
+  )
+  // On phone the actions (e.g. Edit roles + Invite staff) would squeeze the title into a sliver, so
+  // the heading gets its own row and the actions sit below it. md+ keep them on one baseline row.
+  if (isPhone) {
+    return (
+      <Stack gap={3} style={{ paddingTop: 8 }}>
+        {heading}
+        {actions ? <Row gap={2}>{actions}</Row> : null}
+      </Stack>
+    )
+  }
   return (
     <Row gap={3} align="center" style={{ flexWrap: 'wrap', paddingTop: 8 }}>
-      <Stack gap={1} style={{ flex: 1, minWidth: 0 }}>
-        <Text as="h2" size="base" weight="medium">
-          {title}
-        </Text>
-        {description ? (
-          <Text size="body-sm" tone="text-muted">
-            {description}
-          </Text>
-        ) : null}
-      </Stack>
+      {heading}
       {actions}
     </Row>
   )

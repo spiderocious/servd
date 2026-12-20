@@ -1,5 +1,6 @@
 import { cn } from '@servd/core'
 import { HelpCircle } from '../../icons'
+import { Skeleton } from '../skeleton'
 import type { HTMLAttributes } from 'react'
 
 export interface MetricCardProps extends HTMLAttributes<HTMLDivElement> {
@@ -17,6 +18,10 @@ export interface MetricCardProps extends HTMLAttributes<HTMLDivElement> {
   deltaLabel?: string
   /** A secondary caption line below the delta. */
   meta?: string
+  /** Renders a shape-matched skeleton inside the same card shell (same `p-[16px]` + border, so no
+   * layout jump) in place of the label/value/delta/meta while the metric loads. Pair with
+   * `QueryState`'s `skeleton` slot. */
+  loading?: boolean
 }
 
 /**
@@ -34,16 +39,32 @@ export function MetricCard({
   deltaDirection = 'up',
   deltaLabel,
   meta,
+  loading = false,
   className,
   ...rest
 }: Readonly<MetricCardProps>) {
   const up = deltaDirection === 'up'
+  const shell = cn(
+    'flex flex-col gap-[6px] rounded-[12px] border border-border bg-panel p-[16px]',
+    className,
+  )
+
+  if (loading) {
+    // Same shell + p-[16px] as the real card so the tile doesn't resize when the value lands; skeleton
+    // lines sized to the label, the 22px value, the delta pill, and the meta caption.
+    return (
+      <div className={shell} aria-busy="true" {...rest}>
+        <Skeleton height={12} width="50%" />
+        <Skeleton height={22} width="65%" />
+        <Skeleton height={18} width={88} rounded="full" />
+        <Skeleton height={12} width="40%" />
+      </div>
+    )
+  }
+
   return (
     <div
-      className={cn(
-        'flex flex-col gap-[6px] rounded-[12px] border border-border bg-panel p-[16px]',
-        className,
-      )}
+      className={shell}
       {...rest}
     >
       <div className="flex items-center gap-[6px]">

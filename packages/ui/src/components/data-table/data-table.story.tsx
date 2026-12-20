@@ -22,6 +22,13 @@ const DATA: TableRow[] = [
 
 const statusTone = { Ordering: 'positive', Free: 'default', Paused: 'warning' } as const
 
+const LOADING_COLUMNS: DataTableColumn<TableRow>[] = [
+  { key: 'name', header: 'Table', cell: (r) => r.name, cardTitle: true },
+  { key: 'area', header: 'Area', cell: (r) => r.area },
+  { key: 'status', header: 'Status', cell: (r) => r.status },
+  { key: 'covers', header: 'Covers', align: 'end', cell: (r) => r.covers },
+]
+
 function Demo() {
   const [page, setPage] = useState(1)
   const [rows, setRows] = useState(20)
@@ -67,6 +74,20 @@ const story: StoryModule = {
   name: 'DataTable',
   states: [
     { label: 'Tables grid — selectable, row ⋮ menu, pagination (resize below 768 for cards)', render: () => <Demo /> },
+    {
+      label: 'Loading — shape-matched skeleton rows (resize below 768 for card skeletons)',
+      render: () => (
+        <DataTable
+          columns={LOADING_COLUMNS}
+          rows={[]}
+          rowKey={(r) => r.id}
+          selectable
+          rowActions={() => []}
+          label="Tables (loading)"
+          loading
+        />
+      ),
+    },
   ],
 }
 

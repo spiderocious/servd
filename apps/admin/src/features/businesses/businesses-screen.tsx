@@ -3,15 +3,15 @@ import { useNavigate } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
 import {
   Badge,
-  Banner,
   DataTable,
+  ErrorState,
   Flex,
   Input,
   Pagination,
+  QueryState,
   Row,
   SegmentedControl,
   Spacer,
-  Spinner,
   Stack,
   Text,
 } from '@servd/ui'
@@ -46,7 +46,7 @@ export function BusinessesScreen() {
   const [size, setSize] = useState(10)
 
   const query: BusinessesQuery = { search, status, page, size }
-  const { data, isLoading, isError } = useBusinesses(query)
+  const businessesQ = useBusinesses(query)
 
   const columns: DataTableColumn<BusinessRow>[] = useMemo(
     () => [
@@ -90,8 +90,6 @@ export function BusinessesScreen() {
     [],
   )
 
-  const pages = data ? Math.max(1, Math.ceil(data.total / data.size)) : 1
-
   return (
     <Stack gap={6}>
       <Row gap={4} align="center">
@@ -125,45 +123,54 @@ export function BusinessesScreen() {
         />
       </Flex>
 
-      {isError ? (
-        <Banner type="negative" message="Couldn't load businesses. Try again in a moment." />
-      ) : isLoading ? (
-        <div style={{ paddingBlock: 48, display: 'flex', justifyContent: 'center' }}>
-          <Spinner size="lg" />
-        </div>
-      ) : (
-        <DataTable
-          label="Businesses"
-          columns={columns}
-          rows={data?.items ?? []}
-          rowKey={(r) => r.id}
-          onRowClick={(r) => navigate(ROUTES.ADMIN.BUSINESS_DETAIL.absPath.replace(':id', r.id))}
-          emptyState={
-            <Stack gap={2} align="center">
-              <Text weight="medium">No businesses match</Text>
-              <Text size="body-sm" tone="text-muted">
-                Try a different search or status filter.
-              </Text>
-            </Stack>
-          }
-          pagination={
-            data && data.total > 0 ? (
-              <Pagination
-                page={data.page}
-                pages={pages}
-                total={data.total}
-                noun={['business', 'businesses']}
-                onPage={setPage}
-                rows={size}
-                onRows={(r) => {
-                  setSize(r)
-                  setPage(1)
-                }}
-              />
-            ) : undefined
-          }
-        />
-      )}
+      <QueryState
+        query={businessesQ}
+        skeleton={<DataTable label="Businesses" columns={columns} rows={[]} rowKey={(r) => r.id} loading />}
+        error={(_err, retry) => (
+          <ErrorState
+            title="Couldn't load businesses"
+            message="Try again in a moment."
+            onRetry={retry}
+          />
+        )}
+      >
+        {(data) => {
+          const pages = Math.max(1, Math.ceil(data.total / size))
+          return (
+            <DataTable
+              label="Businesses"
+              columns={columns}
+              rows={data.items}
+              rowKey={(r) => r.id}
+              onRowClick={(r) => navigate(ROUTES.ADMIN.BUSINESS_DETAIL.absPath.replace(':id', r.id))}
+              emptyState={
+                <Stack gap={2} align="center">
+                  <Text weight="medium">No businesses match</Text>
+                  <Text size="body-sm" tone="text-muted">
+                    Try a different search or status filter.
+                  </Text>
+                </Stack>
+              }
+              pagination={
+                data.total > 0 ? (
+                  <Pagination
+                    page={data.page}
+                    pages={pages}
+                    total={data.total}
+                    noun={['business', 'businesses']}
+                    onPage={setPage}
+                    rows={size}
+                    onRows={(r) => {
+                      setSize(r)
+                      setPage(1)
+                    }}
+                  />
+                ) : undefined
+              }
+            />
+          )
+        }}
+      </QueryState>
     </Stack>
   )
 }

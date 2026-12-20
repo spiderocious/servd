@@ -6,9 +6,10 @@ import {
   ConfirmDialog,
   Divider,
   Modal,
+  QueryState,
   Row,
+  Skeleton,
   Spacer,
-  Spinner,
   Stack,
   Tabs,
   Text,
@@ -214,36 +215,45 @@ export function OrdersScreen() {
           onChange={goTab}
         />
 
-        {ordersQ.isLoading ? (
-          <Box py={8}>
-            <Spinner size="lg" />
-          </Box>
-        ) : list.length === 0 ? (
-          <Box border="border" radius="card" p={8}>
-            <Text tone="text-muted" align="center">
-              {EMPTY[tab]}
-            </Text>
-          </Box>
-        ) : (
-          <Stack gap={4}>
-            {list.map((o) => (
-              <OrderBoardCard
-                key={o.id}
-                order={o}
-                tableLabel={tableLabel(o.tableId)}
-                now={now}
-                busy={busyId === o.id}
-                onStart={() => start(o)}
-                onMarkReady={() => markReady(o)}
-                onMarkServed={() => markServed(o)}
-                onAddTime={() => addTime(o)}
-                onVoid={() => setVoidTarget(o)}
-                onView={() => setViewing(o)}
-                onCollectCash={() => collectCash(o)}
-              />
-            ))}
-          </Stack>
-        )}
+        <QueryState
+          query={ordersQ}
+          skeleton={
+            <Stack gap={4}>
+              <Skeleton height={132} width="100%" rounded="md" />
+              <Skeleton height={132} width="100%" rounded="md" />
+              <Skeleton height={132} width="100%" rounded="md" />
+            </Stack>
+          }
+        >
+          {() =>
+            list.length === 0 ? (
+              <Box border="border" radius="card" p={8}>
+                <Text tone="text-muted" align="center">
+                  {EMPTY[tab]}
+                </Text>
+              </Box>
+            ) : (
+              <Stack gap={4}>
+                {list.map((o) => (
+                  <OrderBoardCard
+                    key={o.id}
+                    order={o}
+                    tableLabel={tableLabel(o.tableId)}
+                    now={now}
+                    busy={busyId === o.id}
+                    onStart={() => start(o)}
+                    onMarkReady={() => markReady(o)}
+                    onMarkServed={() => markServed(o)}
+                    onAddTime={() => addTime(o)}
+                    onVoid={() => setVoidTarget(o)}
+                    onView={() => setViewing(o)}
+                    onCollectCash={() => collectCash(o)}
+                  />
+                ))}
+              </Stack>
+            )
+          }
+        </QueryState>
       </Stack>
 
       <Modal

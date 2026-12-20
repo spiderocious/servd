@@ -1,6 +1,6 @@
 import { useNavigate, useParams } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
-import { Banner, Box, Grid, Row, Spinner, Stack, Text } from '@servd/ui'
+import { Banner, ErrorState, Grid, Row, Skeleton, Stack, Text } from '@servd/ui'
 import { ArrowLeft } from '@icons'
 import { Surface } from '../../widgets/surface'
 import { useCode } from './api/use-codes'
@@ -19,7 +19,8 @@ import { SeverityBadge } from './widgets/severity-badge'
 export function CodeDetailScreen() {
   const { code } = useParams<{ code: string }>()
   const navigate = useNavigate()
-  const { data, isLoading, isError } = useCode(code)
+  const codeQ = useCode(code)
+  const { data } = codeQ
 
   return (
     <Stack gap={6}>
@@ -36,12 +37,17 @@ export function CodeDetailScreen() {
         </Row>
       </button>
 
-      {isLoading ? (
-        <Box py={8}>
-          <Spinner size="lg" />
-        </Box>
-      ) : isError || !data ? (
-        <Banner type="negative" message={`No code found for "${code}".`} />
+      {codeQ.isPending ? (
+        <Stack gap={5}>
+          <Skeleton height={36} width="50%" />
+          <Skeleton height={160} />
+        </Stack>
+      ) : codeQ.isError || !data ? (
+        <ErrorState
+          title={`No code found for "${code}"`}
+          message="It may not exist, or the registry couldn't be reached. Try again."
+          onRetry={() => codeQ.refetch()}
+        />
       ) : (
         <Stack gap={5}>
           <Row gap={3} align="center">

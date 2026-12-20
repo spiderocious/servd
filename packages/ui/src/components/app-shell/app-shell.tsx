@@ -1,7 +1,26 @@
-import { useCallback, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { cn } from '@servd/core'
-import { useIsMobile } from '../../primitives/layout/responsive/responsive'
+import { useBreakpoint } from '../../primitives/layout/responsive/responsive'
+
+/**
+ * Lets the nav content an app supplies in `primaryNav` know when AppShell is rendering it in a
+ * **collapsed (icon-only) rail** — the `sidebar` kind's `md` (tablet) state. The app's nav reads this
+ * with `useAppShellNav()` and renders its items icon-only (e.g. `<NavItem collapsed>`), hiding labels,
+ * sub-navs and the restaurant switcher's text. Defaults to not-collapsed, so nav supplied outside a
+ * shell (or in the full-sidebar / drawer states) renders normally with no change.
+ */
+export interface AppShellNavState {
+  /** True only in the `sidebar` kind's `md` icon-rail; false in full sidebar, drawer, and other kinds. */
+  collapsed: boolean
+}
+
+const AppShellNavContext = createContext<AppShellNavState>({ collapsed: false })
+
+/** Read whether AppShell is rendering `primaryNav` as a collapsed icon rail (see `AppShellNavState`). */
+export function useAppShellNav(): AppShellNavState {
+  return useContext(AppShellNavContext)
+}
 
 /**
  * The three structural shapes of the Servd app shells, from the extraction (`owner-shell.md`,
@@ -67,7 +86,11 @@ export function AppShell({
   onSidebarOpenChange,
   className,
 }: Readonly<AppShellProps>) {
-  const isMobile = useIsMobile()
+  const bp = useBreakpoint()
+  const isMobile = bp === 'base'
+  // Tablet (`md`, 768–1023): the `sidebar` kind collapses to an icon-only rail between the phone drawer
+  // and the full desktop sidebar.
+  const isTablet = bp === 'md'
 
   switch (nav.kind) {
     case 'sidebar':
@@ -79,6 +102,7 @@ export function AppShell({
           content={content}
           footer={footer}
           isMobile={isMobile}
+          isTablet={isTablet}
           sidebarOpen={sidebarOpen}
           onSidebarOpenChange={onSidebarOpenChange}
           className={className}
@@ -122,7 +146,7 @@ const contentCol = 'flex min-h-0 flex-1 flex-col overflow-auto'
 // 16px left / 20px right padding, no bottom border — the page below owns its own top padding.
 const panelHeaderRow = 'flex h-[64px] shrink-0 items-center gap-[16px] bg-panel pl-[16px] pr-[20px]'
 
-/** owner: sidebar + top bar; sidebar ↔ drawer on narrow. */
+/** owner/admin: top bar + a nav that is a drawer on phone, an icon rail on tablet, a full sidebar on desktop. */
 function SidebarShell({
   primaryNav,
   header,
@@ -130,12 +154,14 @@ function SidebarShell({
   content,
   footer,
   isMobile,
+  isTablet,
   sidebarOpen,
   onSidebarOpenChange,
   className,
 }: Readonly<
   Pick<AppShellProps, 'primaryNav' | 'header' | 'headerExtra' | 'content' | 'footer' | 'sidebarOpen' | 'onSidebarOpenChange' | 'className'> & {
     isMobile: boolean
+    isTablet: boolean
   }
 >) {
   const [internalOpen, setInternalOpen] = useState(false)
@@ -154,24 +180,28 @@ function SidebarShell({
     if (!isMobile && open) setOpen(false)
   }, [isMobile, open, setOpen])
 
-  // The side nav lives *on the page canvas* (Figma 208:56623): 240px wide, the page tone (no panel
-  // fill, no right border), with 12px side / 12px top / 16px bottom padding. On mobile it becomes a
-  // drawer that floats above a scrim, so it gets the panel fill + shadow there.
+  // The side nav lives *on the page canvas* (Figma 208:56623): 240px wide at desktop, the page tone (no
+  // panel fill, no right border), with 12px side / 12px top / 16px bottom padding. On **tablet** it is a
+  // 64px **icon-only rail** (same canvas tone, items centered via the collapsed nav affordance). On
+  // **mobile** it becomes a drawer that floats above a scrim, so it gets the panel fill + shadow there.
+  // The drawer always shows the full (labelled) nav regardless of the tablet rail.
+  const collapsed = isTablet && !isMobile
   const sidebar = (
     <aside
       className={cn(
-        'flex w-[240px] shrink-0 flex-col gap-[4px] px-[12px] pt-[12px] pb-[16px]',
+        'flex shrink-0 flex-col gap-[4px] pt-[12px] pb-[16px]',
+        collapsed ? 'w-[64px] items-stretch px-[10px]' : 'w-[240px] px-[12px]',
         isMobile ? 'fixed inset-y-0 left-0 z-[60] bg-panel shadow-modal' : 'bg-page',
       )}
       aria-label="Primary"
     >
-      {primaryNav}
+      <AppShellNavContext.Provider value={{ collapsed }}>{primaryNav}</AppShellNavContext.Provider>
     </aside>
   )
 
   return (
     <div className={cn('flex h-dvh overflow-hidden bg-page text-text', className)}>
-      {/* Desktop: sidebar always in flow. Mobile: sidebar is a drawer behind a scrim. */}
+      {/* Desktop: full sidebar in flow. Tablet: icon rail in flow. Mobile: drawer behind a scrim. */}
       {!isMobile && sidebar}
       {isMobile && open && (
         <>

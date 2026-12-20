@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Box, Grid, Row, Spinner, Stack, StatCard } from '@servd/ui'
+import { Box, Grid, QueryState, Row, Stack, StatCard, useBreakpoint } from '@servd/ui'
 import { ReportHeader } from './widgets/report-header'
 import { ReportTabs } from './widgets/report-tabs'
 import { ByWaiterCard, WhyCalledCard, fmtSeconds } from './widgets/call-breakdown'
@@ -25,11 +25,11 @@ import type { ReportRange } from './types/reports'
  */
 export function ReportsWaiterCallsScreen() {
   const [range, setRange] = useState<ReportRange>('today')
+  const isPhone = useBreakpoint() === 'base'
   const statsQ = useWaiterCalls(range)
   const breakdownQ = useWaiterCallsBreakdown(range)
   const requestsQ = useWaiterCallsRequests(range)
 
-  const stats = statsQ.data
   const breakdown = breakdownQ.data
   const requests = requestsQ.data ?? []
 
@@ -43,42 +43,51 @@ export function ReportsWaiterCallsScreen() {
         onRange={setRange}
       />
 
-      {statsQ.isLoading ? (
-        <Box py={8}>
-          <Spinner size="lg" />
-        </Box>
-      ) : (
-        <Grid cols={4} gap={3}>
-          <StatCard label="Calls" value={(stats?.calls ?? 0).toLocaleString('en-NG')} />
-          <StatCard
-            label="Avg response time"
-            value={stats ? fmtSeconds(stats.avgResponseSeconds) : '—'}
-          />
-          <StatCard
-            label="Answered within 2 min"
-            value={stats ? `${Math.round(stats.withinTwoMinPct)}%` : '—'}
-            meta={
-              stats
-                ? `${stats.withinTwoMin.toLocaleString('en-NG')} of ${stats.calls.toLocaleString('en-NG')} calls`
-                : undefined
-            }
-          />
-          <StatCard
-            label="Missed or passed"
-            value={(stats?.cancelled ?? 0).toLocaleString('en-NG')}
-            meta="All picked up by another waiter"
-          />
-        </Grid>
-      )}
+      <QueryState
+        query={statsQ}
+        skeleton={
+          <Grid cols={{ base: 2, md: 2, lg: 4 }} gap={3}>
+            <StatCard loading label="" value="" />
+            <StatCard loading label="" value="" />
+            <StatCard loading label="" value="" />
+            <StatCard loading label="" value="" />
+          </Grid>
+        }
+      >
+        {(stats) => (
+          <Grid cols={{ base: 2, md: 2, lg: 4 }} gap={3}>
+            <StatCard label="Calls" value={stats.calls.toLocaleString('en-NG')} />
+            <StatCard label="Avg response time" value={fmtSeconds(stats.avgResponseSeconds)} />
+            <StatCard
+              label="Answered within 2 min"
+              value={`${Math.round(stats.withinTwoMinPct)}%`}
+              meta={`${stats.withinTwoMin.toLocaleString('en-NG')} of ${stats.calls.toLocaleString('en-NG')} calls`}
+            />
+            <StatCard
+              label="Missed or passed"
+              value={stats.cancelled.toLocaleString('en-NG')}
+              meta="All picked up by another waiter"
+            />
+          </Grid>
+        )}
+      </QueryState>
 
-      <Row gap={4} align="start">
-        <Box style={{ flex: 2, minWidth: 0 }}>
+      {/* By-waiter (wider) beside why-called on tablet/desktop; stacked full-width on phone. */}
+      {isPhone ? (
+        <Stack gap={4}>
           <ByWaiterCard byWaiter={breakdown?.byWaiter ?? []} />
-        </Box>
-        <Box style={{ flex: 1, minWidth: 0 }}>
           <WhyCalledCard byReason={breakdown?.byReason ?? []} />
-        </Box>
-      </Row>
+        </Stack>
+      ) : (
+        <Row gap={4} align="start">
+          <Box style={{ flex: 2, minWidth: 0 }}>
+            <ByWaiterCard byWaiter={breakdown?.byWaiter ?? []} />
+          </Box>
+          <Box style={{ flex: 1, minWidth: 0 }}>
+            <WhyCalledCard byReason={breakdown?.byReason ?? []} />
+          </Box>
+        </Row>
+      )}
 
       <RequestList requests={requests} />
     </Stack>

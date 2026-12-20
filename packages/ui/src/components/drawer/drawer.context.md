@@ -7,14 +7,14 @@ figma: TBD
 since: 0.1.0
 props:
   - { name: open, type: boolean, default: undefined }
-  - { name: direction, type: "'right' | 'bottom'", default: "right" }
+  - { name: direction, type: "'right' | 'bottom'", default: "responsive (bottom on phone, right at md+)" }
   - { name: size, type: "'sm' | 'md'", default: "sm" }
   - { name: title, type: string, default: undefined }
   - { name: onClose, type: "() => void", default: undefined }
   - { name: children, type: ReactNode, default: undefined }
   - { name: contentClassName, type: string, default: undefined }
-states: [right, bottom, titled, closed]
-depends_on: []
+states: [responsive (bottom<md / right>=md), right, bottom, titled, closed]
+depends_on: [Responsive]
 tokens:
   - --color-panel-bg
   - --color-page-bg
@@ -31,12 +31,16 @@ tokens:
 ## What it is
 
 A side (`right`) or bottom panel with a scrim, an optional header, and a scrollable body. Locks page
-scroll while open and closes on scrim click. Renders nothing when `open` is false.
+scroll while open and closes on scrim click. Renders nothing when `open` is false. **By default it is
+responsive — a bottom sheet on phone (`base`, <md) and a right drawer at `md`+ — Drawer owns this switch
+(like AppShell owns sidebar↔rail↔drawer and DataTable owns row↔card).** Pass an explicit `direction` to
+pin the anchor at every width.
 
 ## When to use / not use
 
-- **Use** `direction="right"` for a side panel (filters, detail), `direction="bottom"` for a mobile
-  sheet.
+- **Default (no `direction`)** gives the right responsive behaviour on every surface — prefer it.
+- Pass `direction="right"` or `direction="bottom"` only to **pin** the anchor regardless of width (e.g.
+  a kiosk/tablet-only surface that always wants a side panel).
 - For a centered dialog use `Modal`; for a confirm use `ConfirmDialog`.
 
 ## Props
@@ -44,7 +48,7 @@ scroll while open and closes on scrim click. Renders nothing when `open` is fals
 | Prop | Type | Default | Notes |
 |---|---|---|---|
 | `open` | `boolean` | — | Mounts the drawer when true. |
-| `direction` | `right\|bottom` | `right` | Side panel vs bottom sheet. |
+| `direction` | `right\|bottom` | responsive | Omit → bottom sheet on phone, right drawer at md+. Pass a value to pin it at all widths (override wins). |
 | `size` | `sm\|md` | `sm` | Right-drawer width: `sm` 320px (compact detail), `md` 480px (form editors). |
 | `title` | `string` | — | Header title. |
 | `onClose` | `() => void` | — | Scrim click + close button. |
@@ -53,7 +57,8 @@ scroll while open and closes on scrim click. Renders nothing when `open` is fals
 
 ## States
 
-`right` · `bottom` · `titled` · `closed` (renders null).
+`responsive` (default — bottom <md / right ≥md) · `right` (pinned) · `bottom` (pinned) · `titled` ·
+`closed` (renders null).
 
 ## Behavior
 
@@ -68,12 +73,18 @@ enhancement.
 ```tsx
 import { Drawer } from '@servd/ui'
 
-<Drawer open={open} direction="right" title="Filters" onClose={close}>
+// Responsive by default: bottom sheet on phone, right drawer at md+.
+<Drawer open={open} title="Filters" onClose={close}>
   <FilterForm … />
 </Drawer>
+
+// Pin the anchor (e.g. a kiosk surface that always wants a side panel):
+<Drawer open={open} direction="right" title="Dish" onClose={close}>…</Drawer>
 ```
 
 ## Do / Don't
 
-- ✅ use `bottom` on mobile surfaces; the body scrolls within the panel.
+- ✅ **omit `direction`** on normal surfaces — the responsive default is the Figma behaviour (bottom on
+  phone, right on desktop).
+- ✅ pass an explicit `direction` only to pin a kiosk/tablet surface.
 - ❌ don't put a fixed-height body — let the panel's scroll handle overflow.

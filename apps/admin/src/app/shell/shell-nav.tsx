@@ -1,7 +1,7 @@
 import { useLocation, useNavigate } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { ROUTES } from '@servd/core'
-import { NavItem, Row, ServdMark, Spacer, Stack, Text } from '@servd/ui'
+import { NavItem, Row, ServdMark, Spacer, Stack, Text, useAppShellNav } from '@servd/ui'
 import {
   LayoutDashboard,
   Store,
@@ -49,6 +49,8 @@ export function ShellNav({ onNavigate }: { onNavigate?: () => void }) {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const { can } = useAdminAuth()
+  // AppShell renders this nav as a collapsed icon rail at tablet (`md`) — icons only, no wordmark.
+  const { collapsed } = useAppShellNav()
 
   function go(path: string) {
     navigate(path)
@@ -59,16 +61,18 @@ export function ShellNav({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     <>
-      <Row gap={3} align="center" className="px-[8px] py-[4px]">
+      <Row gap={3} align="center" justify={collapsed ? 'center' : 'start'} className="px-[8px] py-[4px]">
         <ServdMark size={28} />
-        <Stack>
-          <Text as="span" size="sm" weight="semibold">
-            Servd
-          </Text>
-          <Text as="span" size="xs" tone="text-muted">
-            Admin console
-          </Text>
-        </Stack>
+        {!collapsed && (
+          <Stack>
+            <Text as="span" size="sm" weight="semibold">
+              Servd
+            </Text>
+            <Text as="span" size="xs" tone="text-muted">
+              Admin console
+            </Text>
+          </Stack>
+        )}
       </Row>
       <div className="h-[12px] shrink-0" />
       <nav aria-label="Main" className="flex flex-col gap-[2px]">
@@ -79,6 +83,7 @@ export function ShellNav({ onNavigate }: { onNavigate?: () => void }) {
             href={entry.path}
             icon={entry.icon}
             label={entry.label}
+            collapsed={collapsed}
             state={isActive(pathname, entry) ? 'active' : 'default'}
             onClick={(e) => {
               e.preventDefault()

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Badge, Box, Button, CallCard, Grid, Row, Stack, Tabs, Text, useToast } from '@servd/ui'
+import { Badge, Box, Button, CallCard, Grid, QueryState, Row, Skeleton, Stack, Tabs, Text, useToast } from '@servd/ui'
 import { ApiError, resolveError } from '@servd/core'
 import { WaiterShell } from '../../app/shell/waiter-shell'
 import {
@@ -89,6 +89,17 @@ export function WaiterCallsScreen() {
         />
         <Tabs tabs={tabs} value={filter} onChange={(v) => setFilter(v as Filter)} label="Filter calls" />
 
+        <QueryState
+          query={callsQ}
+          skeleton={
+            <Grid cols={{ base: 1, md: 2 }} gap={4}>
+              <Skeleton height={140} width="100%" rounded="md" />
+              <Skeleton height={140} width="100%" rounded="md" />
+            </Grid>
+          }
+        >
+          {() => (
+            <Stack gap={5}>
         {/* You're-on-it section always shows your accepted calls (except on the Done tab). */}
         {filter !== 'done' && mine.length > 0 && (
           <Stack gap={3}>
@@ -159,6 +170,9 @@ export function WaiterCallsScreen() {
             { value: String(waiting.length), label: 'waiting now' },
           ]}
         />
+            </Stack>
+          )}
+        </QueryState>
       </Stack>
     </WaiterShell>
   )

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { formatMoney, ROUTES } from '@servd/core'
-import { Box, Button, DataTable, Row, Spacer, Spinner, Stack, StatCard, Text } from '@servd/ui'
+import { Box, Button, DataTable, QueryState, Row, Spacer, Stack, StatCard, Text } from '@servd/ui'
 import type { DataTableColumn } from '@servd/ui'
 import { Plus } from '@icons'
 import { FinanceTabs } from './widgets/finance-tabs'
@@ -63,36 +63,44 @@ export function PayoutRequestsScreen() {
         </Button>
       </Row>
 
-      {payoutsQ.isLoading ? (
-        <Box py={8}>
-          <Spinner size="lg" />
-        </Box>
-      ) : (
-        <>
-          <Box style={{ maxWidth: 320 }}>
-            <StatCard
-              label="Available balance"
-              value={balanceQ.data ? formatMoney(balanceQ.data.available) : '—'}
-              meta="Ready to pay out now"
-            />
-          </Box>
+      <QueryState
+        query={payoutsQ}
+        skeleton={
+          <>
+            <Box style={{ maxWidth: 320 }}>
+              <StatCard loading label="" value="" />
+            </Box>
+            <DataTable columns={columns} rows={[]} rowKey={(p) => p.id} loading />
+          </>
+        }
+      >
+        {() => (
+          <>
+            <Box style={{ maxWidth: 320 }}>
+              <StatCard
+                label="Available balance"
+                value={balanceQ.data ? formatMoney(balanceQ.data.available) : '—'}
+                meta="Ready to pay out now"
+              />
+            </Box>
 
-          <DataTable
-            label="Payout requests"
-            columns={columns}
-            rows={payouts}
-            rowKey={(p) => p.id}
-            onRowClick={(p) => openRow(p.id)}
-            emptyState={
-              <Box py={8}>
-                <Text tone="text-muted" align="center">
-                  No payouts yet. Request one to move your balance to your bank.
-                </Text>
-              </Box>
-            }
-          />
-        </>
-      )}
+            <DataTable
+              label="Payout requests"
+              columns={columns}
+              rows={payouts}
+              rowKey={(p) => p.id}
+              onRowClick={(p) => openRow(p.id)}
+              emptyState={
+                <Box py={8}>
+                  <Text tone="text-muted" align="center">
+                    No payouts yet. Request one to move your balance to your bank.
+                  </Text>
+                </Box>
+              }
+            />
+          </>
+        )}
+      </QueryState>
 
       <RequestPayoutModal
         open={requestOpen}

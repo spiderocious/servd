@@ -2,6 +2,7 @@ import { cn } from '@servd/core'
 import { X } from '@icons'
 import { useEffect, useRef } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
+import { useBreakpoint } from '../../primitives/layout/responsive/responsive'
 
 export type DrawerDirection = 'right' | 'bottom'
 
@@ -11,6 +12,11 @@ export type DrawerSize = 'sm' | 'md'
 
 export interface DrawerProps {
   open: boolean
+  /**
+   * Anchor side. **Omit for the responsive default** — a **bottom sheet on phone (`base`, <md)** and a
+   * **right drawer at `md`+** (Drawer owns this switch, like AppShell/DataTable own theirs). Pass an
+   * explicit `'right'` or `'bottom'` to pin it at all widths (override wins — back-compat).
+   */
   direction?: DrawerDirection
   size?: DrawerSize
   title?: string
@@ -38,6 +44,10 @@ const panelStyle: CSSProperties = {
  * design + behavior, Tailwind in v4 shorthand (`shadow-modal`, `rounded-l/t-drawer`). The scrim/panel
  * transitions use the `--motion-drawer` / easing tokens via inline style, as the old component did.
  *
+ * **Responsive (default):** with no `direction` prop, Drawer is a **bottom sheet on phone** and a **right
+ * drawer at md+** — it owns this switch (as AppShell owns sidebar↔rail↔drawer and DataTable owns
+ * row↔card), so callers don't branch per screen. An explicit `direction` pins the anchor at all widths.
+ *
  * A11y: locks body scroll, closes on scrim click AND Escape, moves focus into the panel on open and
  * restores it on close. The old component had `aria-modal="true"` but no Escape / focus handling — a
  * latent keyboard-a11y gap fixed in the rebuild (surfaced, like the CallCard dark-mode fix). A full
@@ -45,7 +55,7 @@ const panelStyle: CSSProperties = {
  */
 export function Drawer({
   open,
-  direction = 'right',
+  direction,
   size = 'sm',
   title,
   onClose,
@@ -54,6 +64,11 @@ export function Drawer({
   contentClassName,
 }: Readonly<DrawerProps>) {
   const panelRef = useRef<HTMLDivElement>(null)
+  // Responsive default (no explicit `direction`): bottom sheet on phone, right drawer at md+. An
+  // explicit prop pins it at all widths (back-compat — existing callers that pass 'right'/'bottom' are
+  // unchanged). `useBreakpoint` is SSR-safe (defaults to `lg` → `right`), so no hydration surprise.
+  const isPhone = useBreakpoint() === 'base'
+  const effectiveDirection: DrawerDirection = direction ?? (isPhone ? 'bottom' : 'right')
 
   useEffect(() => {
     if (!open) return
@@ -93,7 +108,7 @@ export function Drawer({
         tabIndex={-1}
         className={cn(
           'absolute flex flex-col bg-panel shadow-modal focus:outline-none',
-          direction === 'right'
+          effectiveDirection === 'right'
             ? `top-0 right-0 h-full ${RIGHT_WIDTH[size]} max-w-full rounded-l-drawer`
             : 'right-0 bottom-0 left-0 max-h-[90dvh] rounded-t-drawer',
           contentClassName,

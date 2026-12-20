@@ -6,15 +6,17 @@ import {
   Button,
   DataTable,
   DateRangePicker,
+  EmptyState,
   Grid,
   Input,
   MetricCard,
+  QueryState,
   Row,
   SegmentedControl,
   Spacer,
-  Spinner,
   Stack,
   Text,
+  useBreakpoint,
 } from '@servd/ui'
 import type { BadgeProps, DataTableColumn, DateRangeOption } from '@servd/ui'
 import { Download, Search } from '@icons'
@@ -72,6 +74,9 @@ export function FinanceSalesScreen() {
   const [query, setQuery] = useState('')
   const [saleId, setSaleId] = useState<string | null>(null)
   const [range, setRange] = useState('7d')
+  // Phone: header splits to two rows; the 4 metric cards go 2×2 (the long ₦ values clip at 4-up below a
+  // desktop width — Figma mobile 2061:8514 uses 2-up); the filter row stacks.
+  const isPhone = useBreakpoint() === 'base'
 
   const archiveQ = useSalesArchive()
   const summaryQ = useFinanceSummary()
@@ -87,7 +92,6 @@ export function FinanceSalesScreen() {
     () => new Map((tablesQ.data ?? []).map((t) => [t.id, t.label])),
     [tablesQ.data],
   )
-  const summary = summaryQ.data
   const deltas = compareQ.data?.deltas
 
   const counts = useMemo(() => {
@@ -135,30 +139,59 @@ export function FinanceSalesScreen() {
       <Stack gap={5}>
         <FinanceTabs />
 
-        {/* Page header: title · date range · export. */}
-        <Row gap={3} align="center">
-          <Text as="h1" size="display" weight="medium">
-            Finance
-          </Text>
-          <Spacer grow />
-          <DateRangePicker value={range} onChange={setRange} options={RANGES} />
-          <Button variant="primary" leftIcon={<Download size={16} />}>
-            Export report
-          </Button>
-        </Row>
+        {/* Page header: title · date range · export. On phone the controls drop to a second row. */}
+        {isPhone ? (
+          <Stack gap={4}>
+            <Text as="h1" size="display" weight="medium">
+              Finance
+            </Text>
+            <Row gap={3} align="center">
+              <DateRangePicker value={range} onChange={setRange} options={RANGES} />
+              <Spacer grow />
+              <Button variant="primary" leftIcon={<Download size={16} />}>
+                Export report
+              </Button>
+            </Row>
+          </Stack>
+        ) : (
+          <Row gap={3} align="center">
+            <Text as="h1" size="display" weight="medium">
+              Finance
+            </Text>
+            <Spacer grow />
+            <DateRangePicker value={range} onChange={setRange} options={RANGES} />
+            <Button variant="primary" leftIcon={<Download size={16} />}>
+              Export report
+            </Button>
+          </Row>
+        )}
 
         <Text size="body-lg" tone="text-muted">
           Money in, taxes and payouts across all branches. Amounts include orders paid at the table and
           at the counter.
         </Text>
 
-        {summaryQ.isLoading || !summary ? (
-          <Box py={8}>
-            <Spinner size="lg" />
-          </Box>
-        ) : (
-          <>
-            <Grid cols={4} gap={3}>
+        <QueryState
+          query={summaryQ}
+          skeleton={
+            <Grid cols={{ base: 2, md: 2, lg: 4 }} gap={3}>
+              <MetricCard loading label="" value="" />
+              <MetricCard loading label="" value="" />
+              <MetricCard loading label="" value="" />
+              <MetricCard loading label="" value="" />
+            </Grid>
+          }
+          empty={
+            <EmptyState
+              title="No sales yet"
+              message="Once guests pay, your sales summary and history will appear here."
+            />
+          }
+          isEmpty={(data) => !data}
+        >
+          {(summary) => (
+            <>
+              <Grid cols={{ base: 2, md: 2, lg: 4 }} gap={3}>
               <MetricCard
                 label="Total sales"
                 value={formatMoney(summary.paidGross)}
@@ -206,28 +239,44 @@ export function FinanceSalesScreen() {
               </Stack>
             </Box>
 
-            <Row gap={4} align="center">
-              <SegmentedControl
-                label="Filter sales"
-                size="sm"
-                options={[
-                  { value: 'all', label: `All  ${counts.all}` },
-                  { value: 'paid', label: `Paid  ${counts.paid}` },
-                  { value: 'refunded', label: `Refunded  ${counts.refunded}` },
-                ]}
-                value={tab}
-                onChange={setTab}
-              />
-              <Box style={{ flex: 1, minWidth: 0 }}>
-                <Input
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search by order number or table"
-                  aria-label="Search by order number or table"
-                  leftElement={<Search size={16} />}
+            {(() => {
+              const segmented = (
+                <SegmentedControl
+                  label="Filter sales"
+                  size="sm"
+                  options={[
+                    { value: 'all', label: `All  ${counts.all}` },
+                    { value: 'paid', label: `Paid  ${counts.paid}` },
+                    { value: 'refunded', label: `Refunded  ${counts.refunded}` },
+                  ]}
+                  value={tab}
+                  onChange={setTab}
                 />
-              </Box>
-            </Row>
+              )
+              const searchField = (
+                <Box style={{ flex: 1, minWidth: 0 }}>
+                  <Input
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Search by order number or table"
+                    aria-label="Search by order number or table"
+                    leftElement={<Search size={16} />}
+                  />
+                </Box>
+              )
+              return isPhone ? (
+                // Phone: the segment control on its own row, then search below (Figma mobile 2061:8514).
+                <Stack gap={3}>
+                  {segmented}
+                  {searchField}
+                </Stack>
+              ) : (
+                <Row gap={4} align="center">
+                  {segmented}
+                  {searchField}
+                </Row>
+              )
+            })()}
 
             <DataTable
               label="Sales history"
@@ -259,8 +308,9 @@ export function FinanceSalesScreen() {
                 </Button>
               ) : null}
             </Row>
-          </>
-        )}
+            </>
+          )}
+        </QueryState>
 
         <SaleDrawer saleId={saleId} tableLabels={tableLabels} onClose={() => setSaleId(null)} />
       </Stack>

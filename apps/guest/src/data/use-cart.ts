@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { apiClient, EP } from '@servd/api'
-import { parseMoneyAmount } from '@servd/core'
+import { apiClient, demoGuestMenu, EP } from '@servd/api'
+import { ApiError, parseMoneyAmount } from '@servd/core'
 import type { GuestCategory, GuestItem, GuestMenuView, GuestSide, GuestVariation } from './types'
 
 export type MenuItem = GuestItem
@@ -52,17 +52,41 @@ export function unitPrice(item: MenuItem, variationId: string | null, sideIds: s
   return (item.basePrice ? base : vPrice) + sidesTotal
 }
 
+/** Why a menu load failed — drives which recovery actions the error screen offers:
+ *  - `not-found`: the code doesn't match a table (invalid/expired/typo) → re-enter or re-scan the code.
+ *  - `network`: the request itself failed (offline, server down, CORS) → the code may be fine → retry. */
+export type MenuErrorKind = 'not-found' | 'network'
+
 type MenuState =
   | { status: 'loading' }
-  | { status: 'error'; message: string }
+  | { status: 'error'; kind: MenuErrorKind; message: string }
   | { status: 'ready'; menu: GuestMenuView }
 
-export function useMenu(tableToken: string | undefined) {
+export interface UseMenuOptions {
+  /** Render the demo storefront from local fixture data — no backend call, works on any build. */
+  demo?: boolean
+}
+
+export function useMenu(tableToken: string | undefined, options: UseMenuOptions = {}) {
+  const demo = options.demo ?? false
   const [state, setState] = useState<MenuState>({ status: 'loading' })
+  // Bumped by `reload()` to re-run the fetch effect — lets the error state offer a Try-again that
+  // actually re-requests the menu (a guest on a flaky connection can't easily hard-reload a QR page).
+  const [reloadKey, setReloadKey] = useState(0)
+  const reload = useCallback(() => setReloadKey((k) => k + 1), [])
 
   useEffect(() => {
+    // Demo table: render the UI from local fixture data, no backend, independent of USE_MOCK.
+    if (demo) {
+      setState({ status: 'ready', menu: demoGuestMenu() as GuestMenuView })
+      return
+    }
     if (!tableToken) {
-      setState({ status: 'error', message: 'No table found. Please scan the QR code again.' })
+      setState({
+        status: 'error',
+        kind: 'not-found',
+        message: 'We couldn’t find a table for that code. Scan the QR code again or re-enter the code.',
+      })
       return
     }
     let cancelled = false
@@ -72,13 +96,35 @@ export function useMenu(tableToken: string | undefined) {
       .then((menu) => {
         if (!cancelled) setState({ status: 'ready', menu })
       })
-      .catch(() => {
-        if (!cancelled) setState({ status: 'error', message: 'Could not load the menu. Please try again.' })
+      .catch((err: unknown) => {
+        if (cancelled) return
+        // Distinguish "this code is wrong" (re-enter/re-scan) from "we couldn't reach the server" (retry).
+        // The backend NEVER 404s a bad guest token — by design it returns 403 forbidden
+        // (SV-MENU-ERR-0005, "This table's menu link isn't active.") for any invalid/expired/inactive
+        // token, so a bad code and a real-but-inactive one are indistinguishable (anti-enumeration).
+        // So a forbidden/bad-token response is a "wrong code", NOT a connection problem — map it to
+        // not-found (re-scan/re-enter), never the network/retry arm (whose retry would just loop).
+        const notFound =
+          err instanceof ApiError &&
+          (err.isNotFound() || err.isForbidden() || err.code === 'SV-MENU-ERR-0005' || err.status === 404)
+        if (notFound) {
+          setState({
+            status: 'error',
+            kind: 'not-found',
+            message: 'That table code isn’t valid. It may have expired — scan the QR code again or re-enter the code.',
+          })
+        } else {
+          setState({
+            status: 'error',
+            kind: 'network',
+            message: 'We couldn’t load the menu. Check your connection and try again.',
+          })
+        }
       })
     return () => {
       cancelled = true
     }
-  }, [tableToken])
+  }, [tableToken, reloadKey, demo])
 
   const items = useMemo(() => {
     if (state.status !== 'ready') return new Map<string, MenuItem>()
@@ -104,12 +150,14 @@ export function useMenu(tableToken: string | undefined) {
   return {
     status: state.status,
     errorMessage: state.status === 'error' ? state.message : null,
+    errorKind: state.status === 'error' ? state.kind : null,
     business: state.status === 'ready' ? state.menu.business : null,
     currency: state.status === 'ready' ? state.menu.currency : 'NGN',
     categories,
     popular,
     getItem,
     hasItem: (id: string) => items.has(id),
+    reload,
   }
 }
 

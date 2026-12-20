@@ -233,3 +233,14 @@
   --color-action-destructive:   #dc2626;
   --color-action-destructive-hover: #b91c1c;
 }
+
+/* ── Document base ──
+ * Paint the document itself with the theme's page colour and advertise the active scheme to the UA.
+ * Without this, nothing fills <html>/<body>: an app that renders a full-height screen (e.g. the guest
+ * storefront's loading/error states) leaks the browser-default WHITE body behind it — so in a dark-mode
+ * browser you'd get themed (light-on-dark) text on a white background: unreadable "ghost" text. This one
+ * rule themes every app's document surface and keeps form controls / scrollbars in the right scheme. */
+:root { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; }
+html { background: var(--color-page-bg); }
+body { margin: 0; background: var(--color-page-bg); color: var(--color-text-primary); }

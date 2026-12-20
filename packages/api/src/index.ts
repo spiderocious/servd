@@ -36,5 +36,11 @@ export { ENV } from './config/env'
 // ── Mock mode (USE_MOCK): the seam lives inside apiClient; the app installs fixtures at startup.
 // Fixture authors use registerMock/registerMocks/mockError; the app calls installMocks().
 export { installMocks } from './mock/install-mocks'
+// Seeds a fake authenticated session in mock mode so the sprint-010 auth guards don't bounce a mock
+// session to a dead dev port. Call after installMocks() in the app root with the app's audience.
+export { seedMockSession } from './mock/seed-mock-session'
 export { registerMock, registerMocks, mockError } from './mock/mock-registry'
+// The demo storefront menu (shape = guest GuestMenuView), for the guest app's UI-only /demo route —
+// renders the storefront without a backend, independent of USE_MOCK.
+export { demoGuestMenu } from './mock/fixtures/guest-menu'
 export type { MockHandler, MockContext, MockError, HttpMethod } from './mock/mock-registry'
