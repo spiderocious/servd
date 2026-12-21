@@ -8,12 +8,12 @@ import { Center, Spinner } from '@servd/ui'
  * While the boot-time session restore runs (`AuthProvider` calling `/auth/me` from a persisted
  * refresh token), show a full-height spinner. With no session once that settles, hand off to the
  * shared Servd account front door — a CROSS-APP redirect, because the owner app mounts no login
- * route of its own (login lives at `accounts.getservd.io`, built in sprint 011). Until then this is
- * the "guard-now, destination-later" fix: a lost or CORS-blocked session stops rendering the empty
- * logged-in shell (the prod bug this sprint exists to kill) and is sent somewhere deterministic.
+ * route of its own (login lives in the `accounts` app at `ENV.AUTH_BASE_URL`). The account app
+ * authenticates, then redirects back to this app's `/auth/callback` with a one-time code that
+ * `AuthCallbackScreen` exchanges for a session (sprint 013; the backend handoff was built in 011).
  *
- * Must wrap ABOVE both owner route tiers — the full-bleed wizard screens are siblings of
- * `OwnerShell`, not children — so this renders inside `OwnerRouter` around the entire `<Routes>`.
+ * Guards every owner route EXCEPT `/auth/callback` — the return leg must stay outside this guard,
+ * since it is what creates the session. Mounted as a pathless layout route in `OwnerRouter`.
  */
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth()

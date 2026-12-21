@@ -15,6 +15,8 @@ import {
   useToast,
 } from '@servd/ui'
 import type { BadgeProps } from '@servd/ui'
+import { EmptyState } from '@servd/ui'
+import { Bell } from '@icons'
 import type { CallEvent, CallRequest, CallStatus } from '../types/reports'
 
 const STATUS: Record<CallStatus, { variant: BadgeProps['variant']; label: string }> = {
@@ -118,11 +120,17 @@ export function RequestList({ requests }: Readonly<{ requests: CallRequest[] }>)
             </div>
           ))}
           {rows.length === 0 ? (
-            <Box py={6}>
-              <Text tone="text-muted" align="center">
-                No requests match this filter.
-              </Text>
-            </Box>
+            <EmptyState
+              variant="bare"
+              icon={<Bell size={22} />}
+              title={requests.length === 0 ? 'No waiter calls yet' : 'Nothing matches this filter'}
+              message={
+                requests.length === 0
+                  ? 'Guest calls in this period will appear here, with who answered and how long it took.'
+                  : 'No requests match the filter you picked. Switch back to “All” to see every call.'
+              }
+              minHeight={160}
+            />
           ) : null}
         </Stack>
       </Stack>

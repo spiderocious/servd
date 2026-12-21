@@ -6,6 +6,9 @@ interface ImportMetaEnv {
   readonly VITE_APP_ENV?: string
   readonly VITE_USE_MOCK?: string
   readonly VITE_AUTH_BASE_URL?: string
+  readonly VITE_OWNER_BASE_URL?: string
+  readonly VITE_KITCHEN_BASE_URL?: string
+  readonly VITE_WAITER_BASE_URL?: string
 }
 
 interface ImportMeta {

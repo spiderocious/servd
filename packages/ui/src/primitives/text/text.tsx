@@ -60,8 +60,14 @@ const ALIGN: Record<TextAlign, string> = {
 export interface TextProps extends HTMLAttributes<HTMLElement> {
   /** Element to render — `p` (default), `span`, `h1`–`h6`, `label`, etc. */
   as?: ElementType
-  /** Type scale. Default `base`. `display` is the branded heading face. */
+  /** Type scale. Default `base`. */
   size?: TextSize
+  /**
+   * Font family. `'body'` (default) is Geist — all owner/staff UI. `'display'` is the branded
+   * condensed face (Staatliches) used on the guest storefront only; it renders uppercase with a touch
+   * of tracking, matching the guest menu's item/section headings.
+   */
+  font?: 'body' | 'display'
   /** Font weight. Default `normal`. */
   weight?: TextWeight
   /** Text color — a theme text token (never a raw color). Default `text`. */
@@ -85,6 +91,7 @@ export interface TextProps extends HTMLAttributes<HTMLElement> {
 export function Text({
   as,
   size = 'base',
+  font = 'body',
   weight = 'normal',
   tone = 'text',
   align,
@@ -98,6 +105,7 @@ export function Text({
     <Tag
       className={cn(
         SIZE[size],
+        font === 'display' && 'font-display uppercase tracking-wide',
         WEIGHT[weight],
         COLOR[tone],
         align !== undefined && ALIGN[align],

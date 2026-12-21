@@ -30,10 +30,14 @@ export function orderLineToItem(l: OrderLineView): TicketItem {
   return { quantity: l.qty, name: l.itemName, note: lineSubLabel(l) }
 }
 
-/** Bare table label for the ticket header; counter/pickup orders get an honest fallback. */
+/**
+ * Full seat label for the ticket header, rendered verbatim (e.g. "Table 14", "Bar 1", "VIP 1").
+ * Counter/pickup orders (no table) get an honest fallback. The kitchen board shows mixed seat types,
+ * so the ticket no longer assumes a "Table " prefix.
+ */
 export function tableHeaderLabel(tableId: string | null, tables: StaffTableView[]): string {
   if (!tableId) return 'Counter'
-  return tables.find((t) => t.id === tableId)?.label.replace(/^Table\s*/i, '') ?? '—'
+  return tables.find((t) => t.id === tableId)?.label ?? '—'
 }
 
 function minsBetween(a: string, bMs: number) {

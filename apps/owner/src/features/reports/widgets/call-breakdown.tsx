@@ -1,6 +1,7 @@
 import { Fragment } from 'react'
-import { Avatar, Box, Divider, Row, Spacer, Stack, Text } from '@servd/ui'
+import { Avatar, Box, Divider, EmptyState, Row, Spacer, Stack, Text } from '@servd/ui'
 import type { AvatarTone } from '@servd/ui'
+import { Bell } from '@icons'
 import type { WaiterCallStat, ReasonStat } from '../types/reports'
 
 // Placeholder support for Figma fields the by-waiter rollup doesn't carry (area, fastest-response):
@@ -39,11 +40,13 @@ export function ByWaiterCard({ byWaiter }: Readonly<{ byWaiter: WaiterCallStat[]
           </Text>
         </Row>
         {byWaiter.length === 0 ? (
-          <Box py={6}>
-            <Text tone="text-muted" align="center">
-              No calls answered in this period yet.
-            </Text>
-          </Box>
+          <EmptyState
+            variant="bare"
+            icon={<Bell size={22} />}
+            title="No calls answered yet"
+            message="When your team answers guest calls in this period, who handled them will show here."
+            minHeight={160}
+          />
         ) : (
           <Stack>
             <Row gap={3} align="center">
@@ -134,7 +137,13 @@ export function WhyCalledCard({ byReason }: Readonly<{ byReason: ReasonStat[] }>
           Why guests called
         </Text>
         {byReason.length === 0 ? (
-          <Text tone="text-muted">No calls in this period yet.</Text>
+          <EmptyState
+            variant="bare"
+            icon={<Bell size={22} />}
+            title="No calls yet"
+            message="Once guests call a waiter in this period, the reasons they called will break down here."
+            minHeight={160}
+          />
         ) : (
           <Stack gap={4}>
             {byReason.map((r) => {

@@ -36,9 +36,29 @@ function Demo() {
   )
 }
 
+function PillDemo() {
+  const [kitchenView, setKitchenView] = useState<'orders' | 'menu' | 'dashboard'>('orders')
+  return (
+    <SegmentedControl
+      label="Kitchen views"
+      variant="pill"
+      value={kitchenView}
+      onChange={setKitchenView}
+      options={[
+        { value: 'orders', label: 'Orders' },
+        { value: 'menu', label: 'Menu' },
+        { value: 'dashboard', label: 'Dashboard' },
+      ]}
+    />
+  )
+}
+
 const story: StoryModule = {
   name: 'SegmentedControl',
-  states: [{ label: 'Two-way + fill three-way', render: () => <Demo /> }],
+  states: [
+    { label: 'Two-way + fill three-way', render: () => <Demo /> },
+    { label: 'Pill variant (kitchen view switch)', render: () => <PillDemo /> },
+  ],
 }
 
 export default story

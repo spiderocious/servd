@@ -23,6 +23,10 @@ export const EP = {
   AUTH_ME: '/auth/me',
   AUTH_PIN: '/auth/pin',
   AUTH_PIN_VERIFY: '/auth/pin/verify',
+  // Cross-app login handoff (sprint 011): accounts. mints a one-time code (/authorize), the target
+  // app burns it for tokens (/exchange, with an X-Servd-App header).
+  AUTH_AUTHORIZE: '/auth/authorize',
+  AUTH_EXCHANGE: '/auth/exchange',
   OWNER_PERMISSIONS: '/owner/permissions',
   OWNER_ROLES: '/owner/roles',
   OWNER_ROLE: (roleId: string) => `/owner/roles/${roleId}`,
@@ -210,6 +214,9 @@ export const EP = {
    * data only in dev — there is no real per-order itemized endpoint yet (honestly disclosed). */
   OWNER_REPORTS_ORDERS: '/owner/reports/orders',
   OWNER_REPORTS_PAYMENTS: '/owner/reports/payments',
+  /** #18: itemized per-payment history (ref, order ref, method, amount, fee, status, time) — the real
+   * "trace any sale back to a table" archive behind the Sales-by-order report. `?range=`, `?status=`. */
+  OWNER_REPORTS_PAYMENTS_ITEMS: '/owner/reports/payments/items',
   OWNER_REPORTS_WAITER_CALLS: '/owner/reports/waiter-calls',
   /** FLAG-21: by-waiter + by-reason breakdown. */
   OWNER_REPORTS_WAITER_CALLS_BREAKDOWN: '/owner/reports/waiter-calls/breakdown',

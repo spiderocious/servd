@@ -73,7 +73,7 @@ export function MockCheckoutScreen() {
               </Text>
               <Text size="body-sm" tone="text-muted" align="center">
                 {outcome === 'success'
-                  ? 'The order will update once the webhook has been processed.'
+                  ? 'Your payment went through. Head back and your order will update in a moment.'
                   : 'You can go back and try again.'}
               </Text>
               <Button variant="primary" size="md" fullWidth onClick={() => navigate(-1)}>

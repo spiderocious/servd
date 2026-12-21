@@ -16,13 +16,13 @@ import {
   useBreakpoint,
 } from '@servd/ui'
 import type { BadgeProps, DataTableColumn } from '@servd/ui'
-import { Search } from '@icons'
+import { Search, CreditCard } from '@icons'
 import { ReportHeader } from './widgets/report-header'
 import { ReportTabs } from './widgets/report-tabs'
 import { ReportSkeleton } from './widgets/report-skeleton'
 import { MethodCard } from './widgets/method-card'
-import { usePayments, useOrdersReport } from './api/use-reports'
-import type { OrderRow, ReportRange } from './types/reports'
+import { usePayments, usePaymentItems } from './api/use-reports'
+import type { PaymentItem, ReportRange } from './types/reports'
 
 type MethodFilter = 'all' | 'card' | 'transfer' | 'ussd' | 'cash'
 
@@ -34,36 +34,56 @@ const METHOD_FILTERS = [
   { value: 'cash' as const, label: 'Cash' },
 ]
 
-type PayStatus = 'Successful' | 'Refunded' | 'Failed · retried'
-
-/** A recent-payment row (sample — the reports backend returns method totals, not individual txns). */
-interface PaymentRow {
-  id: string
-  time: string
-  order: string
-  method: string
-  methodKey: MethodFilter
-  reference: string
-  amount: OrderRow['total']
-  status: PayStatus
+/** The payment's own `method` string → one of the filter buckets. */
+function methodFilterFor(method: string): MethodFilter {
+  const p = method.toLowerCase()
+  if (p.includes('card')) return 'card'
+  if (p.includes('transfer') || p.includes('bank')) return 'transfer'
+  if (p.includes('ussd')) return 'ussd'
+  if (p.includes('cash')) return 'cash'
+  return 'all'
 }
 
-const STATUS_TONE: Record<PayStatus, BadgeProps['variant']> = {
-  Successful: 'positive',
-  Refunded: 'negative',
-  'Failed · retried': 'warning',
+/** Payment status → badge tone (same mapping as the Sales-by-order screen). */
+function statusTone(status: string): BadgeProps['variant'] {
+  switch (status) {
+    case 'successful':
+      return 'positive'
+    case 'refunded':
+    case 'partial':
+      return 'warning'
+    case 'failed':
+      return 'negative'
+    default:
+      return 'default'
+  }
 }
 
-const COLUMNS: DataTableColumn<PaymentRow>[] = [
-  { key: 'time', header: 'Time', cell: (r) => r.time, cardTitle: true },
-  { key: 'order', header: 'Order', cell: (r) => <Text tone="text-link">#{r.order}</Text> },
-  { key: 'method', header: 'Method', cell: (r) => r.method },
-  { key: 'reference', header: 'Reference', cell: (r) => r.reference || '—' },
+/** A short, local settled (or created) time for a payment. */
+function when(p: PaymentItem): string {
+  const iso = p.paidAt ?? p.createdAt
+  return new Date(iso).toLocaleString('en-NG', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+const COLUMNS: DataTableColumn<PaymentItem>[] = [
+  { key: 'time', header: 'Time', cell: (r) => when(r), cardTitle: true },
+  {
+    key: 'order',
+    header: 'Order',
+    cell: (r) => <Text tone="text-link">{r.orderRef ?? r.ref}</Text>,
+  },
+  { key: 'method', header: 'Method', cell: (r) => r.methodLabel },
+  { key: 'reference', header: 'Reference', cell: (r) => r.ref || '—' },
   { key: 'amount', header: 'Amount', align: 'end', cell: (r) => formatMoney(r.amount) },
   {
     key: 'status',
     header: 'Status',
-    cell: (r) => <Badge variant={STATUS_TONE[r.status]}>{r.status}</Badge>,
+    cell: (r) => <Badge variant={statusTone(r.status)}>{r.status}</Badge>,
   },
 ]
 
@@ -75,9 +95,10 @@ const COLUMNS: DataTableColumn<PaymentRow>[] = [
  * @route /owner/reports/payments
  *
  * Payments report: one share card per method (amount, share, payments·fees, a share meter) from the
- * real /owner/reports/payments totals, then a filterable "Recent payments" list. The itemized per-txn
- * list has no backend yet (reports returns method totals only), so the rows are sample data derived
- * from the orders report — matched to Figma visually, flagged in FIGMA-PASS-2.md (NOTE-23 / FLAG-21).
+ * real /owner/reports/payments totals, then a filterable "Recent payments" list backed by the REAL
+ * itemized payments history (GET /owner/reports/payments/items, #18 — the same source as Sales-by-order).
+ * Rewired 2026-12-21: the list previously derived synthetic refs/statuses from the never-built
+ * /reports/orders endpoint (a live 404 → "Not found" toast); both the fabrication and the dead call are gone.
  */
 export function ReportsPaymentsScreen() {
   const [range, setRange] = useState<ReportRange>('7d')
@@ -85,37 +106,21 @@ export function ReportsPaymentsScreen() {
   const [query, setQuery] = useState('')
   const isPhone = useBreakpoint() === 'base'
   const paymentsQ = usePayments(range)
-  const ordersQ = useOrdersReport(range)
+  const itemsQ = usePaymentItems(range)
   const slices = paymentsQ.data ?? []
   const totalMinor = slices.reduce((sum, s) => sum + Number(s.amount.amount), 0)
 
-  // Sample recent-payment rows derived from the per-order archive (which already carries id/date/total/
-  // payment). Reference + status are synthesised deterministically to match Figma's recent-payments list.
-  const payments: PaymentRow[] = useMemo(() => {
-    const rows = ordersQ.data?.rows ?? []
-    return rows.map((o, i) => {
-      const methodKey = methodKeyFor(o.payment)
-      return {
-        id: `${o.id}-${i}`,
-        time: o.date,
-        order: o.id,
-        method: methodLabel(o.payment, i),
-        methodKey,
-        reference: methodKey === 'cash' ? '' : `${o.id.replace('SV-', 'SV-PAY-')}${refSuffix(i)}`,
-        amount: o.total,
-        status: statusFor(i),
-      }
-    })
-  }, [ordersQ.data?.rows])
-
+  // The REAL itemized payments history (#18) — the same source as the Sales-by-order screen. Filtered
+  // by method bucket + a free-text search over order/payment ref. No synthesised refs or statuses.
   const visible = useMemo(() => {
+    const all = itemsQ.data ?? []
     const q = query.trim().toLowerCase()
-    return payments.filter(
+    return all.filter(
       (p) =>
-        (method === 'all' || p.methodKey === method) &&
-        (!q || `${p.order} ${p.reference} ${p.method}`.toLowerCase().includes(q)),
+        (method === 'all' || methodFilterFor(p.method) === method) &&
+        (!q || `${p.orderRef ?? ''} ${p.ref} ${p.methodLabel}`.toLowerCase().includes(q)),
     )
-  }, [payments, method, query])
+  }, [itemsQ.data, method, query])
 
   return (
     <Stack gap={6}>
@@ -132,6 +137,7 @@ export function ReportsPaymentsScreen() {
         skeleton={<ReportSkeleton />}
         empty={
           <EmptyState
+            icon={<CreditCard size={24} />}
             title="No paid orders in this period yet"
             message="Once guests pay, the breakdown by payment method will appear here."
           />
@@ -223,38 +229,3 @@ export function ReportsPaymentsScreen() {
   )
 }
 
-function methodKeyFor(payment: string): MethodFilter {
-  const p = payment.toLowerCase()
-  if (p.includes('card')) return 'card'
-  if (p.includes('transfer') || p.includes('bank')) return 'transfer'
-  if (p.includes('ussd')) return 'ussd'
-  if (p.includes('cash')) return 'cash'
-  return 'all'
-}
-
-/** A fuller method label with a masked account/last-four, to match Figma ("Card ·· 4417"). */
-function methodLabel(payment: string, i: number): string {
-  const key = methodKeyFor(payment)
-  if (key === 'card') return `Card ·· ${4000 + ((i * 417) % 6000)}`
-  if (key === 'transfer') return 'Bank transfer · GTBank'
-  if (key === 'ussd') return 'USSD · *737#'
-  return 'Cash'
-}
-
-function refSuffix(i: number): string {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789'
-  let out = ''
-  let n = (i + 7) * 2654435761
-  for (let k = 0; k < 4; k++) {
-    out += chars[Math.abs(n) % chars.length]
-    n = Math.floor(n / chars.length)
-  }
-  return out
-}
-
-/** Mostly Successful, with the occasional Refunded / Failed·retried to mirror Figma's status mix. */
-function statusFor(i: number): PayStatus {
-  if (i === 3) return 'Refunded'
-  if (i === 11) return 'Failed · retried'
-  return 'Successful'
-}

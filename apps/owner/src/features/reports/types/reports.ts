@@ -13,7 +13,11 @@ export interface SummaryView {
   tax: Money
   serviceCharge: Money
   discount: Money
+  /** #19: total refunded in the window (attributed refund lines). Real, from the API. */
+  refunds: Money
   paidGross: Money
+  /** #19: paidGross − refunds (money actually kept). Real, from the API. */
+  net: Money
   from: string
   to: string
 }
@@ -33,6 +37,25 @@ export interface PaymentSlice {
   fee: Money
 }
 
+/** One line of the real itemized payments history (`GET /owner/reports/payments/items`, #18) — the
+ * "trace any sale back to a table" archive. `orderRef` is null for non-order payments; card last-4 /
+ * bank name are NOT persisted, so only `methodLabel` (method + coarse channel) is shown. */
+export interface PaymentItem {
+  id: string
+  ref: string
+  orderId: string | null
+  orderRef: string | null
+  method: string
+  channel: string | null
+  methodLabel: string
+  provider: string
+  amount: Money
+  fee: Money
+  status: string
+  createdAt: string
+  paidAt: string | null
+}
+
 /** Headline waiter-call totals. */
 export interface WaiterCallsView {
   calls: number
@@ -49,9 +72,17 @@ export interface WaiterCallsView {
 export interface ItemSales {
   itemId: string
   name: string
+  /** #17: the item's current category name; null if the item was deleted. */
+  categoryName: string | null
   qty: number
   orders: number
   gross: Money
+  /** #19: amount refunded against this item in the window (real, from the API). */
+  refund: Money
+  /** #19: qty attributed to full-line refunds. */
+  refundedQty: number
+  /** #19: gross − refund (real, from the API). */
+  net: Money
 }
 
 /** `GET /owner/reports/sales/items?top=N` — best-selling first; `top`/`lowest` are convenience

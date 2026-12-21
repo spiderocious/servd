@@ -30,7 +30,10 @@ export function AccountMenu() {
   function handleLogout() {
     setOpen(false)
     logout()
-    navigate(ROUTES.ONBOARDING.LOGIN.absPath)
+    // Navigate to the app root, not the dead SPA-era `/onboarding/login`. With the session cleared,
+    // `RequireAuth` turns the root into the cross-app redirect to the accounts sign-in front door —
+    // one clean hop, no stale-route flash.
+    navigate(ROUTES.ROOT.absPath, { replace: true })
   }
 
   return (

@@ -90,7 +90,10 @@ export function WaiterMeScreen() {
   const colleagues = roster.filter((r) => r.userId !== ME)
   const myOpenSessions = (floorQ.data ?? []).filter((f) => f.ownerUserId === ME).map((f) => f.sessionId)
 
-  const name = 'You'
+  // The signed-in waiter's real name, so the profile avatar/initials match the top-bar avatar
+  // (both now derive from the auth session). Falls back to a neutral placeholder only while the
+  // session restore is still in flight — never shows a stray "Y" from a hardcoded 'You'.
+  const name = auth.user?.name?.trim() || 'You'
   // Real logout: end the session so the auth guard hands off to the accounts front door for a fresh
   // sign-in (W-10 — "Log out" used to only navigate to the PIN lock while keeping the session alive,
   // which stranded the device as locked-but-authed). "Lock this device" (keep session, PIN re-lock)

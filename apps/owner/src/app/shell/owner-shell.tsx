@@ -3,9 +3,11 @@ import { ROUTES } from '@servd/core'
 import { AppShell } from '@servd/ui'
 import { ShellNav } from './shell-nav'
 import { ShellTopBarHeader, ShellTopBarActions } from './shell-top-bar'
+import { MobileBottomNav } from './mobile-bottom-nav'
 
 /** Map a pathname to the top-bar title. Longest-prefix match so nested routes inherit their section. */
 const TITLES: ReadonlyArray<readonly [string, string]> = [
+  [ROUTES.OWNER.MORE.absPath, 'More'],
   [ROUTES.OWNER.SETTINGS.absPath, 'Settings'],
   [ROUTES.OWNER.REPORTS.absPath, 'Reports'],
   [ROUTES.OWNER.PAYOUTS.absPath, 'Finance'],
@@ -34,6 +36,7 @@ export function OwnerShell() {
     <AppShell
       nav={{ kind: 'sidebar' }}
       primaryNav={<ShellNav />}
+      mobileBottomNav={<MobileBottomNav />}
       header={<ShellTopBarHeader title={titleFor(pathname)} />}
       headerExtra={<ShellTopBarActions />}
       content={

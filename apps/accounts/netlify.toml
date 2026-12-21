@@ -1,0 +1,24 @@
+# Netlify — Servd accounts app (the shared sign-in / sign-up front door)
+#
+# IMPORTANT: web/ is the git repo root, so in the Netlify UI the Base directory is the
+# repository root (web/). The build therefore runs FROM web/ — no 'cd' needed. The
+# "Project to deploy" picker (apps/accounts) is only how Netlify locates this netlify.toml.
+#
+# Publish dir is relative to the repo root (web/), hence apps/accounts/dist.
+
+[build]
+  command = "corepack enable && pnpm install --frozen-lockfile && pnpm --filter @servd/app-accounts build"
+  publish = "apps/accounts/dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+  PNPM_VERSION = "11.13.0"
+  # Stop Netlify's implicit 'npm install'; pnpm handles deps.
+  NPM_FLAGS = "--version"
+
+# SPA fallback — the app has no router basename and owns its origin root.
+# Without this, any deep link 404s on reload.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

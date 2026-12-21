@@ -56,7 +56,9 @@ export function ItemCardGrid({
       </div>
 
       <div className="p-3">
-        <p className="truncate text-sm font-medium leading-5 text-text">{name}</p>
+        {/* The guest storefront uses the branded display face (Staatliches) for item names — Figma
+            6:14945 (`font-['Staatliches']` 16px). Matches ItemCardPopular's title treatment. */}
+        <p className="truncate font-display text-[16px] uppercase leading-5 tracking-wide text-text">{name}</p>
         <div className="mt-0.5 flex items-center gap-1.5">
           <span className="text-sm font-semibold leading-5 text-text">{price}</span>
           {originalPrice ? (

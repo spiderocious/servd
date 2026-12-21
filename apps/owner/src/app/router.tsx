@@ -1,9 +1,10 @@
 import { lazy, Suspense } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
 import { Center, Spinner } from '@servd/ui'
 import { OwnerShell } from './shell/owner-shell'
 import { RequireAuth } from './guards'
+import { AuthCallbackScreen } from './auth-callback-screen'
 
 const MenuGroupScreen = lazy(() =>
   import('../features/menu-group').then((m) => ({ default: m.MenuGroupScreen })),
@@ -28,6 +29,9 @@ const AiSnapReviewScreen = lazy(() =>
 )
 const DashboardScreen = lazy(() =>
   import('../features/dashboard').then((m) => ({ default: m.DashboardScreen })),
+)
+const MoreScreen = lazy(() =>
+  import('../features/more').then((m) => ({ default: m.MoreScreen })),
 )
 const TablesScreen = lazy(() =>
   import('../features/tables').then((m) => ({ default: m.TablesScreen })),
@@ -111,15 +115,27 @@ function Loading() {
  * route; the shell's `<Outlet/>` hosts the active screen. Ported screens are lazy-loaded; the rest
  * are placeholders so navigation works end-to-end while the port proceeds screen by screen.
  *
- * `RequireAuth` wraps the whole `<Routes>` — above BOTH route tiers (the full-bleed wizard screens
- * are siblings of `OwnerShell`, not children) — so no authenticated owner surface renders without a
- * session.
+ * `/auth/callback` (the cross-app login handoff return leg) is the one route OUTSIDE `RequireAuth`:
+ * it is what CREATES the session, so it must not sit behind the guard that would bounce it to login.
+ * Every other route is wrapped by `RequireAuth` — above BOTH remaining tiers (the full-bleed wizard
+ * screens are siblings of `OwnerShell`, not children) — so no authenticated owner surface renders
+ * without a session.
  */
 export function OwnerRouter() {
   return (
-    <RequireAuth>
-      <Suspense fallback={<Loading />}>
-        <Routes>
+    <Suspense fallback={<Loading />}>
+      <Routes>
+        {/* Handoff return leg — exchanges the one-time code for a session. OUTSIDE the guard. */}
+        <Route path={ROUTES.AUTH_CALLBACK.absPath} element={<AuthCallbackScreen />} />
+        {/* Pathless layout route: guards everything below without consuming a URL segment, so the
+            child routes keep their absolute paths. */}
+        <Route
+          element={
+            <RequireAuth>
+              <Outlet />
+            </RequireAuth>
+          }
+        >
           {/* Full-bleed wizard steps render OUTSIDE the shell (own chrome, no sidebar). */}
           <Route path={R.MENU_ADD_MANUAL.absPath} element={<MenuAddManualScreen />} />
           <Route path={R.MENU_AI_SNAP_PHOTOS.absPath} element={<AiSnapPhotosScreen />} />
@@ -136,6 +152,7 @@ export function OwnerRouter() {
             <Route path={R.MENU_GROUP_CATEGORIES.relativePath} element={<MenuGroupScreen />} />
             <Route path={R.MENU_GROUP_ADDONS.relativePath} element={<MenuGroupScreen />} />
             <Route path={R.TABLES.relativePath} element={<TablesScreen />} />
+            <Route path={R.MORE.relativePath} element={<MoreScreen />} />
             <Route path={R.PAYOUTS.relativePath} element={<FinanceSalesScreen />} />
             <Route path={R.PAYOUT_REQUESTS.relativePath} element={<PayoutRequestsScreen />} />
             <Route path={R.PAYOUT_DETAIL.relativePath} element={<PayoutRequestsScreen />} />
@@ -161,8 +178,8 @@ export function OwnerRouter() {
             <Route path={R.SETTINGS.relativePath} element={<SettingsProfileScreen />} />
           </Route>
           <Route path="*" element={<Navigate to={R.DASHBOARD.absPath} replace />} />
-        </Routes>
-      </Suspense>
-    </RequireAuth>
+        </Route>
+      </Routes>
+    </Suspense>
   )
 }

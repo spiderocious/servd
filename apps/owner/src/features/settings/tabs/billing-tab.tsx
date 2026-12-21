@@ -7,6 +7,7 @@ import {
   Button,
   type DataTableColumn,
   DataTable,
+  EmptyState,
   Grid,
   Modal,
   Row,
@@ -16,6 +17,7 @@ import {
   Text,
   useToast,
 } from '@servd/ui'
+import { Receipt } from '@icons'
 import { useAddCard, useBilling, useCancelBilling, useInvoices, usePauseBilling, useResumeBilling } from '../api/use-billing'
 import type { InvoiceView } from '../types/billing'
 
@@ -55,6 +57,10 @@ export function BillingTab() {
   const isPaused = billing.status === 'paused'
   const isCancelling = billing.cancelAtPeriodEnd
   const isActive = billing.status === 'active' && !isCancelling
+  const isTrialing = billing.status === 'trialing'
+  // There's an upcoming bill (date + amount) whenever the plan is active OR on trial, and not
+  // paused or set to cancel at period end. The header line and the tiles must agree on this.
+  const billsNextPeriod = (isActive || isTrialing) && !isPaused && !isCancelling
   const busy = pause.isPending || cancel.isPending || resume.isPending
 
   function addCardNow() {
@@ -150,8 +156,8 @@ export function BillingTab() {
         <Grid cols={3} gap={1}>
           {[
             { label: 'Billing cycle', value: cycleName },
-            { label: 'Next bill date', value: isActive && billing.currentPeriodEnd ? dateLabel(billing.currentPeriodEnd) : '—' },
-            { label: 'Next bill amount', value: isActive ? formatMoneyWhole(billing.price) : formatMoneyWhole({ ...billing.price, amount: 0 }) },
+            { label: 'Next bill date', value: billsNextPeriod && billing.currentPeriodEnd ? dateLabel(billing.currentPeriodEnd) : '—' },
+            { label: 'Next bill amount', value: billsNextPeriod ? formatMoneyWhole(billing.price) : formatMoneyWhole({ ...billing.price, amount: 0 }) },
           ].map((s) => (
             <Box key={s.label} px={5} py={4}>
               <Stack gap={3}>
@@ -210,9 +216,12 @@ export function BillingTab() {
           Billing history
         </Text>
         {invoices.length === 0 ? (
-          <Text size="sm" tone="text-muted">
-            No invoices yet.
-          </Text>
+          <EmptyState
+            icon={<Receipt size={24} />}
+            title="No invoices yet"
+            message="Your invoices will show up here after your first billing cycle. You can download each one as a receipt."
+            minHeight={220}
+          />
         ) : (
           <DataTable label="Billing history" columns={columns} rows={invoices} rowKey={(i) => i.id} />
         )}

@@ -14,6 +14,9 @@ interface RequestOptions {
   idempotencyKey?: string
   /** Skip the Authorization header and the 401-refresh-retry dance (public/guest routes). */
   skipAuth?: boolean
+  /** Extra request headers (e.g. `X-Servd-App` on the cross-app /auth/exchange). Merged last, so a
+   * caller can set a header the client doesn't know about without touching the client. */
+  headers?: Record<string, string>
 }
 
 // Single-flight refresh with a short result cache. The backend ROTATES the refresh token on every
@@ -124,6 +127,7 @@ async function request<T>(
     if (token) headers['Authorization'] = `Bearer ${token}`
   }
   if (options.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey
+  if (options.headers) Object.assign(headers, options.headers)
 
   const response = await fetch(`${ENV.API_BASE_URL}/api/v1${path}`, {
     method,

@@ -20,6 +20,7 @@ import {
   useBreakpoint,
 } from '@servd/ui'
 import type { DataTableColumn } from '@servd/ui'
+import { BarChart2 } from '@icons'
 import { ReportHeader } from './widgets/report-header'
 import { ReportTabs } from './widgets/report-tabs'
 import { ReportSkeleton } from './widgets/report-skeleton'
@@ -63,20 +64,6 @@ const ITEM_COLUMNS: DataTableColumn<RankedItem>[] = [
   { key: 'share', header: 'Share of sales', align: 'end', cell: (r) => r.share },
 ]
 
-/** Placeholder item→category map for the top-sellers "Category" column (no backend field). */
-const ITEM_CATEGORY: Record<string, string> = {
-  'Catfish peppersoup': 'Peppersoup',
-  'Goat meat peppersoup': 'Peppersoup',
-  'Chicken peppersoup': 'Peppersoup',
-  'Jollof rice & chicken': 'Rice dishes',
-  'Fried rice & turkey': 'Rice dishes',
-  'Pounded yam & egusi': 'Swallow',
-  'Beef suya': 'Grills',
-  'Grilled tilapia': 'Grills',
-  Chapman: 'Drinks',
-  Zobo: 'Drinks',
-}
-
 /**
  * @figma-screen Owner · Reports · Summary
  * @figma-node   206:52279
@@ -87,8 +74,9 @@ const ITEM_CATEGORY: Record<string, string> = {
  * Reports summary: range picker, the six-cell KPI grid (No. of sales / Total sales value / a
  * best+lowest seller panel ‖ Items sold / Average prep time), the ranked top-sellers table
  * (# · Item · Category · Sold · Gross sales · Share of sales), and the honest sales-by-day chart.
- * The bespoke monthly combo chart, Average prep time, and per-item Category are data gaps — matched
- * visually with derived/placeholder values (FIGMA-PASS-2.md, NOTE-23).
+ * Average prep time and per-item Category are now REAL (GET /owner/reports/prep-time; ItemSales
+ * .categoryName, #17). The best/lowest seller panel shows a placeholder line until there are paid
+ * orders rather than rendering an empty card.
  */
 export function ReportsSummaryScreen() {
   const navigate = useNavigate()
@@ -119,7 +107,7 @@ export function ReportsSummaryScreen() {
   const rankedItems: RankedItem[] = (items?.items ?? []).map((it, i) => ({
     ...it,
     rank: i + 1,
-    category: ITEM_CATEGORY[it.name] ?? '—',
+    category: it.categoryName ?? '—',
     share: totalGross > 0 ? `${((Number(it.gross.amount) / totalGross) * 100).toFixed(1)}%` : '—',
   }))
   const sharePct = (it: ItemSales) =>
@@ -140,6 +128,7 @@ export function ReportsSummaryScreen() {
         skeleton={<ReportSkeleton />}
         empty={
           <EmptyState
+            icon={<BarChart2 size={24} />}
             title="No report data yet"
             message="Once there are paid orders in this period, your summary will appear here."
           />
@@ -188,26 +177,37 @@ export function ReportsSummaryScreen() {
             ),
             sellerPanel: (
               <Box border="border" radius="card" bg="panel" style={{ paddingInline: 24, paddingBlock: 20 }}>
-                <Stack gap={5}>
-                  {items?.top ? (
-                    <SellerLine
-                      caption="Best selling item"
-                      name={items.top.name}
-                      badge={formatMoneyWhole(items.top.gross)}
-                      badgeTone="positive"
-                      sub={`${items.top.qty.toLocaleString('en-NG')} sold · ${sharePct(items.top)} of gross sales`}
-                    />
-                  ) : null}
-                  {items?.lowest ? (
-                    <SellerLine
-                      caption="Lowest selling item"
-                      name={items.lowest.name}
-                      badge={formatMoneyWhole(items.lowest.gross)}
-                      badgeTone="negative"
-                      sub={`${items.lowest.qty.toLocaleString('en-NG')} sold · ${sharePct(items.lowest)} of gross sales`}
-                    />
-                  ) : null}
-                </Stack>
+                {items?.top || items?.lowest ? (
+                  <Stack gap={5}>
+                    {items?.top ? (
+                      <SellerLine
+                        caption="Best selling item"
+                        name={items.top.name}
+                        badge={formatMoneyWhole(items.top.gross)}
+                        badgeTone="positive"
+                        sub={`${items.top.qty.toLocaleString('en-NG')} sold · ${sharePct(items.top)} of gross sales`}
+                      />
+                    ) : null}
+                    {items?.lowest ? (
+                      <SellerLine
+                        caption="Lowest selling item"
+                        name={items.lowest.name}
+                        badge={formatMoneyWhole(items.lowest.gross)}
+                        badgeTone="negative"
+                        sub={`${items.lowest.qty.toLocaleString('en-NG')} sold · ${sharePct(items.lowest)} of gross sales`}
+                      />
+                    ) : null}
+                  </Stack>
+                ) : (
+                  <Stack gap={2}>
+                    <Text size="sm" tone="text-muted">
+                      Best &amp; lowest sellers
+                    </Text>
+                    <Text size="body-sm" tone="text-muted">
+                      Your best and lowest selling items will show here once there are paid orders.
+                    </Text>
+                  </Stack>
+                )}
               </Box>
             ),
           })}

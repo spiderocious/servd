@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Box, Center, Grid, KitchenTicket, QueryState, Skeleton, Stack, Tabs, Text, useToast } from '@servd/ui'
+import { Box, EmptyState, Grid, KitchenTicket, QueryState, Skeleton, Stack, Tabs, useToast } from '@servd/ui'
 import type { TabItem, TicketStatus } from '@servd/ui'
 import { ApiError, resolveError } from '@servd/core'
+import { ChefHat } from '@icons'
 import { KitchenShell } from '../../app/shell/kitchen-shell'
 import {
   useBranchId,
@@ -132,16 +133,11 @@ export function KitchenOrdersScreen() {
           >
             {() =>
               visible.length === 0 ? (
-                <Center style={{ minHeight: 280 }}>
-                  <Stack gap={1} align="center">
-                    <Text size="base" weight="medium" tone="text-muted">
-                      No {activeTab === 'new' ? 'incoming' : TAB_LABELS[activeTab].toLowerCase()} orders
-                    </Text>
-                    <Text size="body-sm" tone="text-muted">
-                      Orders will appear here when they come in.
-                    </Text>
-                  </Stack>
-                </Center>
+                <EmptyState
+                  icon={<ChefHat size={24} />}
+                  title={`No ${activeTab === 'new' ? 'incoming' : TAB_LABELS[activeTab].toLowerCase()} orders`}
+                  message="Orders will appear here the moment they come in."
+                />
               ) : (
                 <Grid cols={{ base: 1, md: 2, lg: 3 }} gap={4}>
                   {visible.map((order) => {

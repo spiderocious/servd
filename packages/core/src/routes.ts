@@ -28,6 +28,22 @@ export const ROUTES = {
     ENTER_CODE: route("enter-code", ONBOARDING_BASE),
   },
 
+  // The cross-app login handoff return leg (sprint 011): the accounts app redirects the browser back
+  // to `<app-origin>/auth/callback?code=…`, which exchanges the code for tokens. A top-level path (not
+  // under an app base), so it's the same literal in every app and matches what the guards send as
+  // redirect_uri (`${window.location.origin}/auth/callback`). Rendered OUTSIDE the app's auth guard.
+  AUTH_CALLBACK: route("auth/callback"),
+
+  // The shared accounts app (accounts.getservd.io) — the cross-app sign-in / sign-up front door that
+  // owner, kitchen and waiter redirect to when they have no session. Top-level paths (accounts owns
+  // its origin root): the role-app guards hard-redirect to `${AUTH_BASE_URL}/login?target=…`, so LOGIN
+  // must be the literal `/login`. VERIFY is the OTP step; SIGN_UP is new-business onboarding.
+  ACCOUNTS: {
+    LOGIN: route("login"),
+    VERIFY: route("verify"),
+    SIGN_UP: route("signup"),
+  },
+
   OWNER: {
     ROOT: route("owner"),
     DASHBOARD: route("dashboard", OWNER_BASE),
@@ -65,6 +81,8 @@ export const ROUTES = {
     PAYOUT_REQUESTS: route("payouts/requests", OWNER_BASE),
     PAYOUT_ACCOUNTS: route("payouts/accounts", OWNER_BASE),
     PAYOUT_DETAIL: route("payouts/requests/:payoutId", OWNER_BASE),
+    /** Phone-only "More" overflow screen (the 5th bottom-tab): Categories, Finance, Reports, Settings, etc. */
+    MORE: route("more", OWNER_BASE),
   },
 
   KITCHEN: {
@@ -112,7 +130,10 @@ export const ROUTES = {
     // GET /menu/:code, POST /orders/:code and POST /calls/:code (the backend uses one token for all
     // three — see notice.md); it's passed through to those endpoints unchanged.
     LANDING: { absPath: "/", relativePath: "/" },
-    // The storefront menu for a table code. Flat and short on purpose.
+    // The storefront menu for a table code. Flat and short on purpose: the guest app serves the menu at
+    // the BARE "/<code>". The backend prints `<GUEST_BASE_URL>/m/<code>` on the QR; the marketing site
+    // redirects "/m/<code>" to the guest host (buy.getservd.io/<code>), so the guest app itself never
+    // sees a "/t/" or "/m/" segment — only "/<code>". (Go-live decision 2026-12-21: no "/t/" anywhere.)
     MENU: { absPath: "/:code", relativePath: ":code" },
     // A UI-only demo table backed by mock data, so the storefront can be shown without a real table.
     DEMO: { absPath: "/demo", relativePath: "demo" },

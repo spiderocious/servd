@@ -4,8 +4,8 @@ import {
   Box,
   Button,
   CategoryPill,
-  Center,
   Divider,
+  EmptyState,
   Flex,
   Input,
   ListRow,
@@ -311,16 +311,11 @@ export function KitchenMenuScreen() {
             >
               {() =>
                 visibleGroups.length === 0 ? (
-                  <Center style={{ minHeight: 280 }}>
-                    <Stack gap={1} align="center">
-                      <Text size="sm" weight="medium">
-                        No dishes found
-                      </Text>
-                      <Text size="body-sm" tone="text-muted">
-                        Try a different search or filter.
-                      </Text>
-                    </Stack>
-                  </Center>
+                  <EmptyState
+                    icon={<Search size={24} />}
+                    title="No dishes found"
+                    message="Try a different search or filter. The menu is managed from the owner app."
+                  />
                 ) : (
                   <Stack>
                     {visibleGroups.map((group) => (

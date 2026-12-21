@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
 import { Center, Spinner } from '@servd/ui'
 import { RequireAuth } from './guards'
+import { AuthCallbackScreen } from './auth-callback-screen'
 
 const WaiterCallsScreen = lazy(() =>
   import('../features/waiter-calls').then((m) => ({ default: m.WaiterCallsScreen })),
@@ -40,6 +41,9 @@ export function WaiterRouter() {
   return (
     <Suspense fallback={<RouteFallback />}>
       <Routes>
+        {/* Cross-app login handoff return leg — exchanges the one-time code for a session. OUTSIDE the
+            guard (it CREATES the session). Distinct from the PIN lock, which re-locks a LIVE session. */}
+        <Route path={ROUTES.AUTH_CALLBACK.absPath} element={<AuthCallbackScreen />} />
         {/* Login (PIN lock) stays OUTSIDE the guard so it can't redirect to itself. */}
         <Route path={ROUTES.WAITER.LOGIN.absPath} element={<WaiterLoginScreen />} />
         <Route

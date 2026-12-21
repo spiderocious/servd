@@ -48,6 +48,13 @@ export interface AppShellProps {
    * header, or bottom-bar/rail) and owns the responsive switch; the app does not position it.
    */
   primaryNav: ReactNode
+  /**
+   * For `sidebar`: an optional phone **bottom tab bar** (a `BottomNav`). When supplied, the `sidebar`
+   * kind renders this fixed bottom bar on phone *instead of* the hamburger + drawer — the sidebar/rail
+   * still shows on tablet+ unchanged. Omit to keep the phone drawer (admin). Ignored off the `sidebar`
+   * kind and off phone.
+   */
+  mobileBottomNav?: ReactNode
   /** The top bar content (brand/search/account/actions). Optional for shapes that don't use one. */
   header?: ReactNode
   /**
@@ -78,6 +85,7 @@ export interface AppShellProps {
 export function AppShell({
   nav,
   primaryNav,
+  mobileBottomNav,
   header,
   headerExtra,
   content,
@@ -97,6 +105,7 @@ export function AppShell({
       return (
         <SidebarShell
           primaryNav={primaryNav}
+          mobileBottomNav={mobileBottomNav}
           header={header}
           headerExtra={headerExtra}
           content={content}
@@ -146,9 +155,10 @@ const contentCol = 'flex min-h-0 flex-1 flex-col overflow-auto'
 // 16px left / 20px right padding, no bottom border — the page below owns its own top padding.
 const panelHeaderRow = 'flex h-[64px] shrink-0 items-center gap-[16px] bg-panel pl-[16px] pr-[20px]'
 
-/** owner/admin: top bar + a nav that is a drawer on phone, an icon rail on tablet, a full sidebar on desktop. */
+/** owner/admin: top bar + a nav that is a drawer (or a phone bottom bar) on phone, an icon rail on tablet, a full sidebar on desktop. */
 function SidebarShell({
   primaryNav,
+  mobileBottomNav,
   header,
   headerExtra,
   content,
@@ -159,11 +169,18 @@ function SidebarShell({
   onSidebarOpenChange,
   className,
 }: Readonly<
-  Pick<AppShellProps, 'primaryNav' | 'header' | 'headerExtra' | 'content' | 'footer' | 'sidebarOpen' | 'onSidebarOpenChange' | 'className'> & {
+  Pick<
+    AppShellProps,
+    'primaryNav' | 'mobileBottomNav' | 'header' | 'headerExtra' | 'content' | 'footer' | 'sidebarOpen' | 'onSidebarOpenChange' | 'className'
+  > & {
     isMobile: boolean
     isTablet: boolean
   }
 >) {
+  // On phone, when the app supplies a bottom tab bar, that replaces the hamburger + drawer entirely
+  // (Figma owner mobile — a bottom bar, not a drawer). Off phone, or when no bottom bar is supplied
+  // (admin), the drawer path below is used.
+  const useMobileBottomBar = isMobile && mobileBottomNav != null
   const [internalOpen, setInternalOpen] = useState(false)
   const open = sidebarOpen ?? internalOpen
   const setOpen = useCallback(
@@ -180,12 +197,24 @@ function SidebarShell({
     if (!isMobile && open) setOpen(false)
   }, [isMobile, open, setOpen])
 
+  // Desktop rail pin: the top bar's sidebar-toggle lets the user collapse the full desktop sidebar to
+  // the icon rail. The toggle lives in the app-supplied `header` slot (outside this component), so it
+  // reaches us over a window event rather than a prop drilled through the slot. Tablet is always a rail
+  // regardless; this only affects desktop.
+  const [railPinned, setRailPinned] = useState(false)
+  useEffect(() => {
+    const toggle = () => setRailPinned((v) => !v)
+    window.addEventListener('servd:toggle-rail', toggle)
+    return () => window.removeEventListener('servd:toggle-rail', toggle)
+  }, [])
+
   // The side nav lives *on the page canvas* (Figma 208:56623): 240px wide at desktop, the page tone (no
   // panel fill, no right border), with 12px side / 12px top / 16px bottom padding. On **tablet** it is a
   // 64px **icon-only rail** (same canvas tone, items centered via the collapsed nav affordance). On
   // **mobile** it becomes a drawer that floats above a scrim, so it gets the panel fill + shadow there.
-  // The drawer always shows the full (labelled) nav regardless of the tablet rail.
-  const collapsed = isTablet && !isMobile
+  // The drawer always shows the full (labelled) nav regardless of the tablet rail. On **desktop** the
+  // user may pin the rail collapsed via the top-bar toggle (`railPinned`).
+  const collapsed = (isTablet || railPinned) && !isMobile
   const sidebar = (
     <aside
       className={cn(
@@ -194,6 +223,18 @@ function SidebarShell({
         isMobile ? 'fixed inset-y-0 left-0 z-[60] bg-panel shadow-modal' : 'bg-page',
       )}
       aria-label="Primary"
+      // On a phone the sidebar is a drawer over a scrim; tapping a nav item navigates but React Router
+      // keeps the drawer mounted, so it used to linger open over the new page. Close the drawer when the
+      // tap lands on a navigation link (an `<a>`, which is what NavItem renders) — router-agnostic, so
+      // @servd/ui needs no navigation dependency. We scope to anchors so opening a non-navigating control
+      // inside the drawer (e.g. the restaurant switcher `<button>`) doesn't dismiss it. No-op off phone.
+      onClick={
+        isMobile
+          ? (e) => {
+              if ((e.target as HTMLElement).closest('a')) setOpen(false)
+            }
+          : undefined
+      }
     >
       <AppShellNavContext.Provider value={{ collapsed }}>{primaryNav}</AppShellNavContext.Provider>
     </aside>
@@ -201,9 +242,10 @@ function SidebarShell({
 
   return (
     <div className={cn('flex h-dvh overflow-hidden bg-page text-text', className)}>
-      {/* Desktop: full sidebar in flow. Tablet: icon rail in flow. Mobile: drawer behind a scrim. */}
+      {/* Desktop: full sidebar in flow. Tablet: icon rail in flow. Mobile: drawer behind a scrim —
+          unless the app supplies a bottom bar, in which case the phone has no sidebar/drawer at all. */}
       {!isMobile && sidebar}
-      {isMobile && open && (
+      {isMobile && !useMobileBottomBar && open && (
         <>
           <button
             type="button"
@@ -216,12 +258,23 @@ function SidebarShell({
       )}
 
       {/* Content area: a gutter around the floating white panel (Figma 208:56624 — pr/py 12, no pl;
-          the left gap is the sidebar's own right padding). */}
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden py-[12px] pr-[12px]">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[12px] bg-panel">
-          {(header || headerExtra || isMobile) && (
+          the left gap is the sidebar's own right padding). On phone with a bottom bar the panel runs
+          full-bleed (no left/right gutter) and the content clears the fixed bar. */}
+      <div
+        className={cn(
+          'flex min-w-0 flex-1 flex-col overflow-hidden py-[12px] pr-[12px]',
+          useMobileBottomBar && 'px-0 pb-0',
+        )}
+      >
+        <div
+          className={cn(
+            'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[12px] bg-panel',
+            useMobileBottomBar && 'rounded-none',
+          )}
+        >
+          {(header || headerExtra || (isMobile && !useMobileBottomBar)) && (
             <header className={panelHeaderRow}>
-              {isMobile && (
+              {isMobile && !useMobileBottomBar && (
                 <button
                   type="button"
                   aria-label="Open navigation"
@@ -236,10 +289,13 @@ function SidebarShell({
               {headerExtra && <div className="flex shrink-0 items-center gap-[12px]">{headerExtra}</div>}
             </header>
           )}
-          <main className={contentCol}>{content}</main>
+          <main className={cn(contentCol, useMobileBottomBar && 'pb-[calc(60px+env(safe-area-inset-bottom))]')}>{content}</main>
           {footer && <div className="shrink-0">{footer}</div>}
         </div>
       </div>
+
+      {/* Phone (when the app opts in): a fixed bottom tab bar in place of the drawer. */}
+      {useMobileBottomBar && <div className="fixed inset-x-0 bottom-0 z-[50]">{mobileBottomNav}</div>}
     </div>
   )
 }

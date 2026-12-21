@@ -4,6 +4,7 @@ import type {
   CallRequest,
   ItemSalesView,
   OrdersReport,
+  PaymentItem,
   PaymentSlice,
   PrepTimeView,
   ReportRange,
@@ -24,6 +25,7 @@ export const reportKeys = {
     ['owner', 'reports', 'sales', 'items', range, top] as const,
   prepTime: (range: ReportRange) => ['owner', 'reports', 'prep-time', range] as const,
   orders: (range: ReportRange) => ['owner', 'reports', 'orders', range] as const,
+  paymentItems: (range: ReportRange) => ['owner', 'reports', 'payments', 'items', range] as const,
   payments: (range: ReportRange) => ['owner', 'reports', 'payments', range] as const,
   waiterCalls: (range: ReportRange) => ['owner', 'reports', 'waiter-calls', range] as const,
   waiterCallsBreakdown: (range: ReportRange) =>
@@ -84,12 +86,23 @@ export function usePrepTime(range: ReportRange) {
   })
 }
 
-/* ── Orders (sample data) ────────────────────────────────────────────────────────────────────── */
+/* ── Orders (sample data — legacy, endpoint not implemented) ─────────────────────────────────── */
 
 export function useOrdersReport(range: ReportRange) {
   return useQuery({
     queryKey: reportKeys.orders(range),
     queryFn: () => apiClient.get<OrdersReport>(`${EP.OWNER_REPORTS_ORDERS}?range=${range}`),
+    staleTime: STALE,
+  })
+}
+
+/** #18: the REAL itemized payments history that backs the Sales-by-order report. Bare array of
+ * PaymentItem, newest first. */
+export function usePaymentItems(range: ReportRange) {
+  return useQuery({
+    queryKey: reportKeys.paymentItems(range),
+    queryFn: () =>
+      apiClient.get<PaymentItem[]>(`${EP.OWNER_REPORTS_PAYMENTS_ITEMS}?range=${range}`),
     staleTime: STALE,
   })
 }
@@ -125,11 +138,14 @@ export function useWaiterCallsBreakdown(range: ReportRange) {
   })
 }
 
+/** Individual waiter-call records. There is no backend endpoint for this yet (the old
+ * `/waiter-calls/requests` route 404s), so we do NOT fire a doomed request — we resolve to an empty
+ * list. The screen's "All requests" section then shows its honest empty state. When the backend adds
+ * the per-call-record endpoint, swap this body for the real `apiClient.get` call. */
 export function useWaiterCallsRequests(range: ReportRange) {
   return useQuery({
     queryKey: reportKeys.waiterCallsRequests(range),
-    queryFn: () =>
-      apiClient.get<CallRequest[]>(`${EP.OWNER_REPORTS_WAITER_CALLS_REQUESTS}?range=${range}`),
+    queryFn: (): Promise<CallRequest[]> => Promise.resolve([]),
     staleTime: STALE,
   })
 }

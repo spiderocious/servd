@@ -6,6 +6,7 @@ import {
   Button,
   Chart,
   DateRangePicker,
+  EmptyState,
   Grid,
   QueryState,
   Row,
@@ -17,7 +18,7 @@ import {
   useBreakpoint,
 } from '@servd/ui'
 import type { DateRangeOption } from '@servd/ui'
-import { Download, Camera, QrCode, Users, Utensils } from '@icons'
+import { Download, Camera, QrCode, Users, Utensils, BarChart2 } from '@icons'
 import { useAuth } from '@servd/api'
 import { useBusinessProfile } from '../../app/shell/api/use-business'
 import {
@@ -296,11 +297,13 @@ export function DashboardScreen() {
                 query={salesQ}
                 skeleton={<Skeleton height={256} width="100%" rounded="md" />}
                 empty={
-                  <Box py={6}>
-                    <Text tone="text-muted" align="center">
-                      No sales in this period yet.
-                    </Text>
-                  </Box>
+                  <EmptyState
+                    variant="bare"
+                    icon={<BarChart2 size={22} />}
+                    title="No sales in this period yet"
+                    message="Your daily sales will chart here once guests start paying."
+                    minHeight={256}
+                  />
                 }
                 isEmpty={() => salesData.length === 0}
               >

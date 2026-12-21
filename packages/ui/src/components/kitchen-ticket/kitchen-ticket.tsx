@@ -14,6 +14,10 @@ export interface TicketItem {
 export type TicketStatus = 'new' | 'preparing' | 'ready'
 
 export interface KitchenTicketProps extends HTMLAttributes<HTMLDivElement> {
+  /**
+   * The seat label, rendered verbatim as the ticket title — e.g. "Table 14", "Bar 1", "VIP 1",
+   * "Counter". Pass the full label (the kitchen board shows mixed seat types), not a bare number.
+   */
   tableNumber: number | string
   orderId: string
   location?: string
@@ -97,7 +101,7 @@ export function KitchenTicket({
       <div className="flex flex-col gap-3 px-4 pt-[14px] pb-4">
         <div className="flex items-center gap-2.5">
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="truncate text-[18px] font-semibold leading-6 text-text">Table {tableNumber}</span>
+            <span className="truncate text-[18px] font-semibold leading-6 text-text">{tableNumber}</span>
             <span className="truncate text-[12px] leading-4 text-text-muted">
               {orderId}
               {location && ` · ${location}`}

@@ -6,6 +6,8 @@ import type { Money } from '@servd/core'
 export interface GuestBusiness {
   id: string
   name: string
+  /** Optional brand logo; the storefront header shows it, else the name initials. */
+  logoUrl?: string
 }
 
 export interface GuestGroup {

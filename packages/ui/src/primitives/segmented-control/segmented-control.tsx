@@ -14,6 +14,12 @@ export interface SegmentedControlProps<T extends string> {
   onChange: (value: T) => void
   /** Size. Default `md`. */
   size?: 'sm' | 'md'
+  /**
+   * Visual variant. `default` — the forms-layer look (`page` track, soft-square segments).
+   * `pill` — the Servd "view switch" look (`kbd-bg` track, fully-rounded segments), as in the kitchen
+   * top bar (Figma 2108:435).
+   */
+  variant?: 'default' | 'pill'
   /** Stretch segments to fill the width. Default false. */
   fill?: boolean
   /** Accessible name for the group. */
@@ -32,17 +38,20 @@ export function SegmentedControl<T extends string>({
   value,
   onChange,
   size = 'md',
+  variant = 'default',
   fill = false,
   label,
   disabled = false,
   className,
 }: Readonly<SegmentedControlProps<T>>) {
+  const pill = variant === 'pill'
   return (
     <div
       role="radiogroup"
       aria-label={label}
       className={cn(
-        'inline-flex gap-[2px] rounded-[10px] bg-page p-[3px]',
+        'inline-flex p-[3px]',
+        pill ? 'gap-1 rounded-pill bg-kbd-bg p-1' : 'gap-[2px] rounded-[10px] bg-page',
         fill && 'flex w-full',
         disabled && 'cursor-not-allowed opacity-50',
         className,
@@ -59,10 +68,19 @@ export function SegmentedControl<T extends string>({
             disabled={disabled}
             onClick={() => onChange(opt.value)}
             className={cn(
-              'rounded-[8px] font-medium transition-colors focus-visible:outline-none',
-              size === 'sm' ? 'px-[10px] py-[5px] text-[13px] leading-[18px]' : 'px-[14px] py-[7px] text-sm leading-5',
+              'font-medium transition-colors focus-visible:outline-none',
+              pill
+                ? 'rounded-pill px-3.5 py-1.5 text-[13px] leading-[18px]'
+                : cn(
+                    'rounded-[8px]',
+                    size === 'sm'
+                      ? 'px-[10px] py-[5px] text-[13px] leading-[18px]'
+                      : 'px-[14px] py-[7px] text-sm leading-5',
+                  ),
               fill && 'flex-1',
-              active ? 'bg-panel text-text shadow-sm' : 'text-text-muted hover:text-text',
+              active
+                ? cn('bg-panel text-text', pill ? 'font-semibold shadow-[0_1px_3px_rgba(0,0,0,0.06)]' : 'shadow-sm')
+                : 'text-text-muted hover:text-text',
             )}
           >
             {opt.label}

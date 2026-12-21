@@ -27,3 +27,7 @@ export type { ErrorAction, ResolvedError } from './codes'
 // ── Toast bus (framework-free pub/sub so @servd/api can surface a toast without importing @servd/ui)
 export { emitToast, dismissToast, subscribeToasts, getToastsSnapshot } from './toast-bus'
 export type { ToastTone, ToastEntry } from './toast-bus'
+
+// ── Nigerian states + LGAs (ported from the old frontend's states-and-lgas.json)
+export { NIGERIAN_STATES, lgasForState, stateName, lgaName } from './geo/nigeria'
+export type { NigerianState, Lga } from './geo/nigeria'

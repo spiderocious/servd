@@ -19,7 +19,7 @@ import {
   useBreakpoint,
 } from '@servd/ui'
 import type { BadgeProps, DataTableColumn, DateRangeOption } from '@servd/ui'
-import { Download, Search } from '@icons'
+import { Download, Search, Wallet } from '@icons'
 import { useTables } from '../tables/api/use-tables'
 import { FinanceTabs } from './widgets/finance-tabs'
 import { PaymentMixCard } from './widgets/payment-mix-card'
@@ -183,6 +183,7 @@ export function FinanceSalesScreen() {
           }
           empty={
             <EmptyState
+              icon={<Wallet size={24} />}
               title="No sales yet"
               message="Once guests pay, your sales summary and history will appear here."
             />

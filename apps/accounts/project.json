@@ -1,0 +1,30 @@
+{
+  "name": "accounts",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/accounts/src",
+  "projectType": "application",
+  "tags": [
+    "type:app",
+    "scope:app"
+  ],
+  "targets": {
+    "dev": {
+      "command": "vite --port 5178",
+      "options": {
+        "cwd": "apps/accounts"
+      }
+    },
+    "build": {
+      "command": "vite build",
+      "options": {
+        "cwd": "apps/accounts"
+      }
+    },
+    "typecheck": {
+      "command": "tsc -p apps/accounts/tsconfig.json --noEmit"
+    },
+    "lint": {
+      "command": "eslint apps/accounts/src"
+    }
+  }
+}

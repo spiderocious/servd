@@ -1,0 +1,59 @@
+import type { AuthTokens, AuthUser } from '@servd/core'
+import { apiClient } from '../services/api-client'
+import { EP } from '../constants/endpoints'
+
+/**
+ * Cross-app login handoff client (sprint 011). The accounts app collects a verified OTP and calls
+ * `authorize()` to mint a one-time code; the target app's `/auth/callback` route calls `exchange()`
+ * to burn that code for the real token pair. Both are PUBLIC (no access token yet) → `skipAuth`.
+ *
+ * The backend reads two things server-side for `exchange`, never from the body: the client IP (IP-bind)
+ * and the `X-Servd-App` header (the exchanging app's slug, audience-bound). So `exchange` MUST send that
+ * header; the body carries only `{ code }`.
+ */
+
+/** App slugs the handoff understands (maps to the backend audience: owner→owner, kitchen/waiter→staff).
+ * Admin is NOT part of the handoff — it logs in in-app. */
+export type HandoffApp = 'owner' | 'kitchen' | 'waiter'
+
+/** POST /auth/authorize — mint a one-time code for `target`, redirecting to `redirectUri`. Called by
+ * the accounts app after it has verified the user's OTP. Returns the opaque code + the (validated)
+ * redirect the browser should go to next. */
+export interface AuthorizeResult {
+  code: string
+  redirectUri: string
+  /**
+   * When the signed-in account's role doesn't match the app it tried to open, the server still mints a
+   * code (bound to the account's real audience) and names the app it SHOULD open here. The accounts
+   * front door maps this slug → that app's callback URL (from its own env) and redirects there, showing
+   * "Signing you in as <displayName> (<roleName>)…". Empty/absent on a normal, matching sign-in.
+   */
+  correctedTarget?: HandoffApp
+  roleName?: string
+  displayName?: string
+}
+
+export function authorize(input: {
+  email: string
+  code: string
+  target: HandoffApp
+  redirectUri: string
+}): Promise<AuthorizeResult> {
+  return apiClient.post<AuthorizeResult>(EP.AUTH_AUTHORIZE, input, { skipAuth: true })
+}
+
+/** POST /auth/exchange — trade a one-time code for the real token pair + user. `app` is sent as the
+ * `X-Servd-App` header (the backend audience-binds the code to it); the body carries only the code.
+ * Called by the target app's `/auth/callback` route. */
+export interface ExchangeResult {
+  tokens: AuthTokens
+  user: AuthUser
+}
+
+export function exchange(code: string, app: HandoffApp): Promise<ExchangeResult> {
+  return apiClient.post<ExchangeResult>(
+    EP.AUTH_EXCHANGE,
+    { code },
+    { skipAuth: true, headers: { 'X-Servd-App': app } },
+  )
+}

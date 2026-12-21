@@ -10,6 +10,7 @@ props:
   - { name: value, type: T, default: undefined }
   - { name: onChange, type: "(value: T) => void", default: undefined }
   - { name: size, type: "'sm' | 'md'", default: "md" }
+  - { name: variant, type: "'default' | 'pill'", default: "default" }
   - { name: fill, type: boolean, default: "false" }
   - { name: label, type: string, default: undefined }
   - { name: disabled, type: boolean, default: "false" }

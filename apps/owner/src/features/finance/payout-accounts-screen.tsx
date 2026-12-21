@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Badge, Box, Button, Divider, EmptyState, QueryState, Row, Skeleton, Spacer, Stack, Text, useToast } from '@servd/ui'
-import { Plus } from '@icons'
+import { Plus, Banknote } from '@icons'
 import { Fragment } from 'react'
 import { FinanceTabs } from './widgets/finance-tabs'
 import { AddAccountModal } from './widgets/add-account-modal'
@@ -107,8 +107,14 @@ export function PayoutAccountsScreen() {
         }
         empty={
           <EmptyState
+            icon={<Banknote size={24} />}
             title="No payout accounts yet"
-            message="Add a bank account so you can request a payout."
+            message="Add a bank account so you can request a payout and get paid."
+            action={
+              <Button variant="primary" leftIcon={<Plus size={16} />} onClick={() => setAddOpen(true)}>
+                Add account
+              </Button>
+            }
           />
         }
       >

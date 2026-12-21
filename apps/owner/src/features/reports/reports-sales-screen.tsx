@@ -3,44 +3,24 @@ import { formatMoney, formatMoneyWhole } from '@servd/core'
 import type { Money } from '@servd/core'
 import { Box, Button, DataTable, EmptyState, Grid, QueryState, SegmentedControl, Stack, StatCard, Text } from '@servd/ui'
 import type { DataTableColumn } from '@servd/ui'
+import { BarChart2 } from '@icons'
 import { ReportHeader } from './widgets/report-header'
 import { ReportTabs } from './widgets/report-tabs'
 import { ReportSkeleton } from './widgets/report-skeleton'
 import { useSales, useSalesItems, useSummary } from './api/use-reports'
 import type { ItemSales, ReportRange } from './types/reports'
 
-/** Placeholder item→category map — the sales rollup has no category join (FIGMA-PASS-2.md). */
-const ITEM_CATEGORY: Record<string, string> = {
-  'Catfish peppersoup': 'Peppersoup',
-  'Goat meat peppersoup': 'Peppersoup',
-  'Chicken peppersoup': 'Peppersoup',
-  'Rabbit peppersoup': 'Peppersoup',
-  'Jollof rice & chicken': 'Rice dishes',
-  'Jollof rice': 'Rice dishes',
-  'Fried rice & turkey': 'Rice dishes',
-  'Pounded yam & egusi': 'Swallows & soups',
-  'Beef suya': 'Grills',
-  Suya: 'Grills',
-  'Grilled tilapia': 'Grills',
-  'Puff-puff': 'Small chops',
-  Chapman: 'Drinks',
-  Zobo: 'Drinks',
-}
-
-/** An item row enriched with the Figma sales-by-item columns (discounts/refunds/net are derived). */
+/** An item row for the sales-by-item table. `refund`/`net`/`category` are REAL (from the API, #17/#19);
+ * per-item discount has no backend field so it renders as a dash. */
 interface ItemRow extends ItemSales {
   category: string
-  discount: Money
-  refund: Money
-  net: Money
 }
 
-/** A rolled-up category row for the "By category" view. */
+/** A rolled-up category row for the "By category" view. Gross/refund/net summed from real item rows. */
 interface CategoryRow {
   category: string
   qty: number
   gross: Money
-  discount: Money
   refund: Money
   net: Money
 }
@@ -54,7 +34,6 @@ const ITEM_COLUMNS: DataTableColumn<ItemRow>[] = [
   { key: 'category', header: 'Category', cell: (r) => r.category },
   { key: 'qty', header: 'Qty sold', align: 'end', cell: (r) => r.qty.toLocaleString('en-NG') },
   { key: 'gross', header: 'Gross sales', align: 'end', cell: (r) => formatMoney(r.gross) },
-  { key: 'discount', header: 'Discounts', align: 'end', cell: (r) => dashOrMoney(r.discount, true) },
   { key: 'refund', header: 'Refunds', align: 'end', cell: (r) => dashOrMoney(r.refund, true) },
   { key: 'net', header: 'Net sales', align: 'end', cell: (r) => formatMoney(r.net) },
 ]
@@ -63,7 +42,6 @@ const CATEGORY_COLUMNS: DataTableColumn<CategoryRow>[] = [
   { key: 'category', header: 'Category', cardTitle: true, cell: (r) => r.category },
   { key: 'qty', header: 'Qty sold', align: 'end', cell: (r) => r.qty.toLocaleString('en-NG') },
   { key: 'gross', header: 'Gross sales', align: 'end', cell: (r) => formatMoney(r.gross) },
-  { key: 'discount', header: 'Discounts', align: 'end', cell: (r) => dashOrMoney(r.discount, true) },
   { key: 'refund', header: 'Refunds', align: 'end', cell: (r) => dashOrMoney(r.refund, true) },
   { key: 'net', header: 'Net sales', align: 'end', cell: (r) => formatMoney(r.net) },
 ]
@@ -75,10 +53,11 @@ const CATEGORY_COLUMNS: DataTableColumn<CategoryRow>[] = [
  * @figma-verified 2026-12-19
  * @route /owner/reports/sales
  *
- * Sales report: the eight money tiles (gross, discounts, refunds, net ‖ VAT, service, total, items
- * sold) over an honest-where-possible item breakdown with a By item / By category toggle. Refunds,
- * Net sales, Items sold, per-item Category/Discounts/Refunds are derived or placeholder — the sales
- * rollup is day- and item-level only, no per-item discount/refund/category (FIGMA-PASS-2.md).
+ * Sales report: the money tiles (gross, discounts, refunds, net ‖ VAT, service, total, items sold)
+ * over the item breakdown with a By item / By category toggle. Summary refunds + net and per-item
+ * category/refund/net are REAL (backend #17/#19: ReportSummary.refunds/net, ItemSales
+ * .categoryName/refund/net). Per-item discount has no backend field, so that column is omitted
+ * rather than fabricated; summary-level Discounts remains a real tile.
  */
 export function ReportsSalesScreen() {
   const [range, setRange] = useState<ReportRange>('7d')
@@ -90,29 +69,21 @@ export function ReportsSalesScreen() {
   const items = itemsQ.data?.items ?? []
 
   // Derived money figures for the Figma stat grid.
-  const netSales = s ? ngn(Number(s.gross.amount) - Number(s.discount.amount)) : ngn(0)
-  // Refunds have no summary field — a small placeholder slice of gross, flagged.
-  const refunds = s ? ngn(Math.round(Number(s.gross.amount) * 0.012)) : ngn(0)
+  // Net sales and refunds are REAL summary fields now (#19): net = paidGross − refunds.
+  const netSales = s ? s.net : ngn(0)
+  const refunds = s ? s.refunds : ngn(0)
   const vatRate = 7.5
   const serviceRate = 5
   const itemsSold = items.reduce((n, it) => n + it.qty, 0)
   const totalItems = itemsQ.data?.items.length ?? 0
 
-  // Per-item derived rows: discount ~3% of gross, refund ~1% (deterministic by index), net = gross − both.
+  // Per-item rows use REAL fields: category (#17), refund + net (#19) come straight from the API.
   const itemRows: ItemRow[] = useMemo(
     () =>
-      items.map((it, i) => {
-        const gross = Number(it.gross.amount)
-        const discount = i % 3 === 0 ? Math.round(gross * 0.025) : 0
-        const refund = i % 4 === 1 ? Math.round(gross * 0.015) : 0
-        return {
-          ...it,
-          category: ITEM_CATEGORY[it.name] ?? 'Other',
-          discount: ngn(discount),
-          refund: ngn(refund),
-          net: ngn(gross - discount - refund),
-        }
-      }),
+      items.map((it) => ({
+        ...it,
+        category: it.categoryName ?? '—',
+      })),
     [items],
   )
 
@@ -123,13 +94,11 @@ export function ReportsSalesScreen() {
         category: r.category,
         qty: 0,
         gross: ngn(0),
-        discount: ngn(0),
         refund: ngn(0),
         net: ngn(0),
       }
       cur.qty += r.qty
       cur.gross = ngn(Number(cur.gross.amount) + Number(r.gross.amount))
-      cur.discount = ngn(Number(cur.discount.amount) + Number(r.discount.amount))
       cur.refund = ngn(Number(cur.refund.amount) + Number(r.refund.amount))
       cur.net = ngn(Number(cur.net.amount) + Number(r.net.amount))
       byCat.set(r.category, cur)
@@ -154,6 +123,7 @@ export function ReportsSalesScreen() {
         skeleton={<ReportSkeleton />}
         empty={
           <EmptyState
+            icon={<BarChart2 size={24} />}
             title="No sales in this period yet"
             message="Once there are paid orders in this period, the sales breakdown will appear here."
           />
@@ -176,7 +146,7 @@ export function ReportsSalesScreen() {
             <StatCard
               label="Net sales"
               value={formatMoneyWhole(netSales)}
-              meta="Gross minus discounts and refunds"
+              meta="Paid sales minus refunds"
             />
             <StatCard label={`VAT collected (${vatRate}%)`} value={formatMoneyWhole(s.tax)} meta="On net sales" />
             <StatCard

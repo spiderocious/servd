@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Board, BoardColumn, Box, Center, KitchenTicket, QueryState, Select, Skeleton, Stack, Text, useToast } from '@servd/ui'
+import { Board, BoardColumn, Box, EmptyState, KitchenTicket, QueryState, Select, Skeleton, Stack, useToast } from '@servd/ui'
 import type { TicketStatus } from '@servd/ui'
 import { ApiError, resolveError } from '@servd/core'
 import { KitchenShell } from '../../app/shell/kitchen-shell'
@@ -25,10 +25,10 @@ import {
   timerLabel,
 } from '../../data/ticket-view'
 
-const COLUMNS: { id: TicketStatus; label: string; accent: string }[] = [
-  { id: 'new', label: 'New', accent: 'bg-brand' },
-  { id: 'preparing', label: 'Preparing', accent: 'bg-warning-solid' },
-  { id: 'ready', label: 'Ready', accent: 'bg-positive-solid' },
+const COLUMNS: { id: TicketStatus; label: string; accent: string; empty: string }[] = [
+  { id: 'new', label: 'New', accent: 'bg-brand', empty: 'New orders will land here as they come in.' },
+  { id: 'preparing', label: 'Preparing', accent: 'bg-warning-solid', empty: 'Start a ticket to move it here.' },
+  { id: 'ready', label: 'Ready', accent: 'bg-positive-solid', empty: 'Finished tickets wait here for pickup.' },
 ]
 
 function minsBetween(a: string, bMs: number) {
@@ -147,11 +147,7 @@ export function KitchenBoardScreen() {
                 accentClassName={col.accent}
                 emptyState={
                   columnOrders.length === 0 ? (
-                    <Center style={{ minHeight: 80 }}>
-                      <Text size="body-sm" tone="text-muted">
-                        No tickets
-                      </Text>
-                    </Center>
+                    <EmptyState variant="bare" minHeight={120} title="All clear" message={col.empty} />
                   ) : undefined
                 }
               >

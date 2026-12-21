@@ -22,7 +22,7 @@ function RouteFallback() {
  *   /                 → EntryScreen   (code field + Scan QR — the front door with no code)
  *   /demo             → MenuScreen demo (UI-only storefront on local fixture data, any build)
  *   /app/mock-checkout → the dev hosted-checkout stand-in (internal routes live under /app/*)
- *   /:code            → MenuScreen    (the storefront for a table code — the QR target)
+ *   /:code            → MenuScreen    (the storefront; the QR lands here via the marketing redirect)
  * The `/:code` route is LAST so the fixed paths above are matched first; an unknown nested path falls
  * through to the entry screen (never a fake "demo" table, which only ever rendered a not-found error).
  */

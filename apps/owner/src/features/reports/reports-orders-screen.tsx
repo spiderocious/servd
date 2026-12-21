@@ -1,190 +1,193 @@
 import { useMemo, useState } from 'react'
 import { formatMoney } from '@servd/core'
 import {
+  Badge,
   Box,
   Button,
   DataTable,
   EmptyState,
-  Grid,
   Input,
   QueryState,
   Row,
-  SegmentedControl,
   Spacer,
   Stack,
-  StatCard,
   Text,
   useBreakpoint,
   useToast,
 } from '@servd/ui'
 import type { DataTableColumn } from '@servd/ui'
-import { Search } from '@icons'
+import { Search, Receipt } from '@icons'
 import { ReportSkeleton } from './widgets/report-skeleton'
 import { ReportHeader } from './widgets/report-header'
 import { ReportTabs } from './widgets/report-tabs'
-import { useOrdersReport } from './api/use-reports'
-import type { OrderRow, ReportRange } from './types/reports'
+import { usePaymentItems } from './api/use-reports'
+import type { PaymentItem, ReportRange } from './types/reports'
 
-type Channel = 'all' | 'dine-in' | 'counter'
+/** Payment status → badge tone. */
+function statusTone(status: string): 'positive' | 'negative' | 'warning' | 'default' {
+  switch (status) {
+    case 'successful':
+      return 'positive'
+    case 'refunded':
+    case 'partial':
+      return 'warning'
+    case 'failed':
+      return 'negative'
+    default:
+      return 'default'
+  }
+}
 
-const CHANNELS = [
-  { value: 'all' as const, label: 'All' },
-  { value: 'dine-in' as const, label: 'Dine-in' },
-  { value: 'counter' as const, label: 'Counter' },
-]
+/** A short, local date-time for the payment's settled (or created) time. */
+function when(p: PaymentItem): string {
+  const iso = p.paidAt ?? p.createdAt
+  return new Date(iso).toLocaleString('en-NG', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
 
-const COLUMNS: DataTableColumn<OrderRow>[] = [
-  { key: 'order', header: 'Order', cell: (r) => <Text tone="text-link">#{r.id}</Text> },
-  { key: 'table', header: 'Table', cell: (r) => r.table, cardTitle: true },
-  { key: 'date', header: 'Date', cell: (r) => r.date },
-  { key: 'items', header: 'Items', align: 'end', cell: (r) => String(r.items) },
-  { key: 'subtotal', header: 'Subtotal', align: 'end', cell: (r) => formatMoney(r.subtotal) },
-  { key: 'vat', header: 'VAT', align: 'end', cell: (r) => formatMoney(r.vat) },
-  { key: 'service', header: 'Service', align: 'end', cell: (r) => formatMoney(r.service) },
-  { key: 'total', header: 'Total', align: 'end', cell: (r) => formatMoney(r.total) },
-  { key: 'payment', header: 'Payment', cell: (r) => r.payment },
+const COLUMNS: DataTableColumn<PaymentItem>[] = [
+  {
+    key: 'order',
+    header: 'Order',
+    cardTitle: true,
+    cell: (r) => <Text tone="text-link">{r.orderRef ?? r.ref}</Text>,
+  },
+  { key: 'date', header: 'Date', cell: (r) => when(r) },
+  { key: 'method', header: 'Method', cell: (r) => r.methodLabel },
+  { key: 'amount', header: 'Amount', align: 'end', cell: (r) => formatMoney(r.amount) },
+  { key: 'fee', header: 'Fee', align: 'end', cell: (r) => formatMoney(r.fee) },
+  {
+    key: 'status',
+    header: 'Status',
+    cell: (r) => <Badge variant={statusTone(r.status)}>{r.status}</Badge>,
+  },
 ]
 
 /**
  * @figma-screen Owner · Reports · Sales by order
  * @figma-node   206:54198
  * @figma-url    https://www.figma.com/design/dsroCp3uKgv0ksHAbiB2en/Servd?node-id=206-54198
- * @figma-verified 2026-12-18 (ported 2026-12-19)
+ * @figma-verified 2026-12-18 (ported 2026-12-19; re-wired to real data 2026-12-21)
  * @route /owner/reports/orders
  *
- * Per-order itemized archive: KPI tiles, then a channel-filtered, searchable table. There's no real
- * per-order itemized endpoint yet (Finance → Sales is the real header-level archive), so the rows are
- * sample data — matched to Figma visually, flagged in FIGMA-PASS-2.md rather than with an on-screen notice.
+ * Sales by order: the real itemized payments history (GET /owner/reports/payments/items, #18) — every
+ * settled payment with its order ref, method, amount, fee and status, searchable by order/payment ref.
+ * The per-order VAT/service/items split and card last-4 / bank name are NOT persisted, so those
+ * columns are omitted rather than fabricated — the table shows only what the schema actually stores.
  */
 export function ReportsOrdersScreen() {
   const { toast } = useToast()
   const [range, setRange] = useState<ReportRange>('7d')
-  const [channel, setChannel] = useState<Channel>('all')
   const [query, setQuery] = useState('')
   const isPhone = useBreakpoint() === 'base'
 
-  const ordersQ = useOrdersReport(range)
-  const report = ordersQ.data
+  const paymentsQ = usePaymentItems(range)
+  const all = useMemo(() => paymentsQ.data ?? [], [paymentsQ.data])
 
   const rows = useMemo(() => {
-    const all = report?.rows ?? []
     const q = query.trim().toLowerCase()
-    return all.filter(
-      (r) =>
-        (channel === 'all' || r.channel === channel) &&
-        (!q || `${r.id} ${r.table}`.toLowerCase().includes(q)),
+    if (!q) return all
+    return all.filter((r) =>
+      `${r.orderRef ?? ''} ${r.ref}`.toLowerCase().includes(q),
     )
-  }, [report?.rows, channel, query])
+  }, [all, query])
 
   return (
     <Stack gap={6}>
       <ReportTabs />
       <ReportHeader
         title="Sales by order"
-        description="Every paid order with its full breakdown, so you can trace any sale back to a table."
+        description="Every settled payment with its order, method and fee, so you can trace any sale back to a table."
         range={range}
         onRange={setRange}
       />
 
       <QueryState
-        query={ordersQ}
+        query={paymentsQ}
         skeleton={<ReportSkeleton />}
         empty={
           <EmptyState
-            title="No orders in this period yet"
-            message="Paid orders in this period will appear here with their full breakdown."
+            icon={<Receipt size={24} />}
+            title="No payments in this period yet"
+            message="Settled payments in this period will appear here, newest first."
           />
         }
-        isEmpty={(data) => !data}
+        isEmpty={(data) => data.length === 0}
       >
-        {(report) => (
+        {() => (
           <Stack gap={6}>
-          {/* Figma 4-up. These tiles include a ₦ order-value (e.g. Largest order ₦86,400) that clips
-             at 2-up on a 375px phone, so phone is 1-up; tablet 2-up, lg restores the Figma 4-up. */}
-          <Grid cols={{ base: 1, md: 2, lg: 4 }} gap={3}>
-            {report.stats.map((st) => (
-              <StatCard key={st.title} label={st.title} value={st.value} meta={st.sub} />
-            ))}
-          </Grid>
-
-          {isPhone ? (
-            // Phone: title, then the channel toggle, a full-width search, and Download stacked.
-            <Stack gap={3}>
-              <Stack gap={1}>
-                <Text as="h2" size="xl" weight="medium">
-                  Orders
-                </Text>
-                <Text size="sm" tone="text-muted">
-                  Newest first
-                </Text>
-              </Stack>
-              <SegmentedControl
-                label="Channel"
-                options={CHANNELS}
-                value={channel}
-                onChange={setChannel}
-                size="sm"
-              />
-              <Input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search order or table"
-                aria-label="Search order or table"
-                leftElement={<Search size={16} />}
-              />
-              <Button variant="secondary" fullWidth onClick={() => toast('CSV downloaded', 'success')}>
-                Download CSV
-              </Button>
-            </Stack>
-          ) : (
-            <Row gap={4} align="end">
-              <Stack gap={1}>
-                <Text as="h2" size="xl" weight="medium">
-                  Orders
-                </Text>
-                <Text size="sm" tone="text-muted">
-                  Newest first
-                </Text>
-              </Stack>
-              <Spacer grow />
-              <SegmentedControl
-                label="Channel"
-                options={CHANNELS}
-                value={channel}
-                onChange={setChannel}
-                size="sm"
-              />
-              <Box style={{ width: 220 }}>
+            {isPhone ? (
+              <Stack gap={3}>
+                <Stack gap={1}>
+                  <Text as="h2" size="xl" weight="medium">
+                    Payments
+                  </Text>
+                  <Text size="sm" tone="text-muted">
+                    Newest first
+                  </Text>
+                </Stack>
                 <Input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search order or table"
-                  aria-label="Search order or table"
+                  placeholder="Search order or payment ref"
+                  aria-label="Search order or payment ref"
                   leftElement={<Search size={16} />}
                 />
-              </Box>
-              <Button variant="secondary" onClick={() => toast('CSV downloaded', 'success')}>
-                Download CSV
-              </Button>
-            </Row>
-          )}
+                <Button
+                  variant="secondary"
+                  fullWidth
+                  onClick={() => toast('CSV downloaded', 'success')}
+                >
+                  Download CSV
+                </Button>
+              </Stack>
+            ) : (
+              <Row gap={4} align="end">
+                <Stack gap={1}>
+                  <Text as="h2" size="xl" weight="medium">
+                    Payments
+                  </Text>
+                  <Text size="sm" tone="text-muted">
+                    Newest first
+                  </Text>
+                </Stack>
+                <Spacer grow />
+                <Box style={{ width: 240 }}>
+                  <Input
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Search order or payment ref"
+                    aria-label="Search order or payment ref"
+                    leftElement={<Search size={16} />}
+                  />
+                </Box>
+                <Button variant="secondary" onClick={() => toast('CSV downloaded', 'success')}>
+                  Download CSV
+                </Button>
+              </Row>
+            )}
 
-          <DataTable
-            label="Orders"
-            columns={COLUMNS}
-            rows={rows}
-            rowKey={(r) => r.id}
-            emptyState={
-              <Box py={8}>
-                <Text tone="text-muted" align="center">
-                  No orders match. Try an order number like SV-2476 or a table name.
-                </Text>
-              </Box>
-            }
-          />
-          <Text size="sm" tone="text-muted">
-            Showing {rows.length} of {report.total.toLocaleString('en-NG')} orders
-          </Text>
+            <DataTable
+              label="Payments"
+              columns={COLUMNS}
+              rows={rows}
+              rowKey={(r) => r.id}
+              emptyState={
+                <Box py={8}>
+                  <Text tone="text-muted" align="center">
+                    No payments match. Try an order number like SV-2476.
+                  </Text>
+                </Box>
+              }
+            />
+            <Text size="sm" tone="text-muted">
+              Showing {rows.length.toLocaleString('en-NG')} of {all.length.toLocaleString('en-NG')}{' '}
+              payments
+            </Text>
           </Stack>
         )}
       </QueryState>

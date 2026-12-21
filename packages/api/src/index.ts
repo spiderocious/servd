@@ -26,6 +26,14 @@ export { isMockUrl, mockCheckoutUrl, launchPayment } from './services/payment-la
 export { AuthProvider, useAuth } from './context/auth-context'
 export { decodeAudience } from './auth/decode-audience'
 
+// ── Cross-app login handoff (sprint 011): accounts mints a code (authorize), the target app burns it
+// for tokens (exchange, with an X-Servd-App header). Used by the accounts app + the apps' /auth/callback.
+export { authorize, exchange } from './auth/handoff'
+export type { HandoffApp, AuthorizeResult, ExchangeResult } from './auth/handoff'
+// Headless logic for an app's /auth/callback route (the handoff return leg): exchange the code → login.
+export { useAuthCallback } from './auth/use-auth-callback'
+export type { AuthCallbackStatus } from './auth/use-auth-callback'
+
 // ── React-query foundation (one client per app, mounted via QueryProvider)
 export { createQueryClient } from './query/query-client'
 export { QueryProvider } from './query/query-provider'

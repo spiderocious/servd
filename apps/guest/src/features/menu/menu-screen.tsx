@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
 import {
+  Avatar,
   Box,
   Button,
   CallWaiterButton,
@@ -11,7 +12,6 @@ import {
   Grid,
   ItemCardGrid,
   ItemCardPopular,
-  Modal,
   Row,
   Stack,
   Text,
@@ -20,18 +20,18 @@ import {
 } from '@servd/ui'
 import type { WaiterCallStep } from '@servd/ui'
 import { apiClient, EP } from '@servd/api'
-import { Sun, Moon, QrCode, RefreshCw, Pencil, AlertCircle } from '@icons'
+import { QrCode, RefreshCw, Pencil, AlertCircle } from '@icons'
 import type { CallReasonView } from '../../data/types'
 import { displayPrice, formatNaira, useCart, useMenu } from '../../data/use-cart'
 import { useWaiterCall } from '../../data/use-waiter-call'
-import { useTheme } from '../../app/theme/theme-provider'
 import { QrScanner } from '../entry'
 import { MealView } from './widgets/meal-view'
 import { CartPanel } from './widgets/cart-panel'
 import { CallForm } from './widgets/call-form'
 import { MenuSkeleton } from './widgets/menu-skeleton'
+import { AppearanceControl } from './widgets/appearance-control'
 
-type Overlay = 'none' | 'appearance' | 'callForm' | 'status' | 'cart' | 'meal'
+type Overlay = 'none' | 'callForm' | 'status' | 'cart' | 'meal'
 
 /** Map the guest call phase → the frozen WaiterCallModal's callState + steps. */
 function callStateFor(phase: string): 'finding' | 'on_the_way' | 'arrived' {
@@ -70,7 +70,6 @@ export function MenuScreen({ demo = false }: { demo?: boolean } = {}) {
   const tableToken = demo ? 'demo' : code
   const isMobile = useIsMobile()
   const isDesktop = !isMobile
-  const { theme, setTheme, toggleTheme } = useTheme()
   const [overlay, setOverlay] = useState<Overlay>('none')
 
   const menu = useMenu(tableToken, { demo })
@@ -191,22 +190,17 @@ export function MenuScreen({ demo = false }: { demo?: boolean } = {}) {
       {/* Header */}
       <Box bg="panel" px={4} py={3} border="border" style={{ position: 'sticky', top: 0, zIndex: 30, borderWidth: 0, borderBottomWidth: 1 }}>
         <Row gap={3} align="center" justify="between">
-          <Text size="xl" weight="semibold" truncate>
-            {restaurantName}
-          </Text>
+          <Row gap={2} align="center" style={{ minWidth: 0 }}>
+            {/* Storefront logo (Figma 6:14886) — the restaurant's brand mark beside its name. */}
+            <Avatar name={restaurantName} src={menu.business?.logoUrl ?? undefined} size="sm" tone="brand" />
+            <Text size="xl" weight="semibold" truncate>
+              {restaurantName}
+            </Text>
+          </Row>
           <Row gap={2} align="center">
-            <Button
-              variant="ghost"
-              size="sm"
-              iconOnly
-              onClick={toggleTheme}
-              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            >
-              {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-            </Button>
-            <Button variant="ghost" size="sm" onClick={() => setOverlay('appearance')} aria-label="Appearance">
-              <Sun size={18} />
-            </Button>
+            {/* One appearance control → Light/Dark/System chooser (bottom sheet on phone, popover on
+                desktop). Figma 2036:1374. Replaces the earlier binary toggle button. */}
+            <AppearanceControl isDesktop={isDesktop} />
           </Row>
         </Row>
         <Box style={{ overflowX: 'auto', marginTop: 12 }}>
@@ -224,7 +218,7 @@ export function MenuScreen({ demo = false }: { demo?: boolean } = {}) {
           {menu.popular.length > 0 && (
             <Box id="menu-popular" style={{ scrollMarginTop: 120 }}>
               <Stack gap={3}>
-                <Text size="lg" weight="semibold">
+                <Text as="h2" size="xl" font="display">
                   Popular
                 </Text>
                 <Grid cols={{ base: 2, md: 3 }} gap={4}>
@@ -246,7 +240,7 @@ export function MenuScreen({ demo = false }: { demo?: boolean } = {}) {
           {menu.categories.map((category) => (
             <Box key={category.id} id={`menu-${category.id}`} style={{ scrollMarginTop: 120 }}>
               <Stack gap={3}>
-                <Text size="lg" weight="semibold">
+                <Text as="h2" size="xl" font="display">
                   {category.name}
                 </Text>
                 <Grid cols={{ base: 2, md: 3, lg: 4 }} gap={4}>
@@ -333,17 +327,6 @@ export function MenuScreen({ demo = false }: { demo?: boolean } = {}) {
           }}
         />
       )}
-
-      <Modal open={overlay === 'appearance'} onClose={close} title="Appearance">
-        <Stack gap={2}>
-          <Button variant={theme === 'light' ? 'primary' : 'secondary'} size="md" fullWidth onClick={() => setTheme('light')}>
-            Light
-          </Button>
-          <Button variant={theme === 'dark' ? 'primary' : 'secondary'} size="md" fullWidth onClick={() => setTheme('dark')}>
-            Dark
-          </Button>
-        </Stack>
-      </Modal>
     </Box>
   )
 }
