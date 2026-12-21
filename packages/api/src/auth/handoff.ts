@@ -50,10 +50,22 @@ export interface ExchangeResult {
   user: AuthUser
 }
 
+/** In-flight/settled exchanges by code. The code is SINGLE-USE server-side (GETDEL), so a second POST
+ * with the same code always 401s. Sharing one promise per code makes the exchange idempotent in the
+ * browser: any remount, StrictMode double-invoke or duplicate hook instance reuses the first request
+ * instead of spending the code twice. A failed exchange is evicted so the user can retry. */
+const exchanges = new Map<string, Promise<ExchangeResult>>()
+
 export function exchange(code: string, app: HandoffApp): Promise<ExchangeResult> {
-  return apiClient.post<ExchangeResult>(
-    EP.AUTH_EXCHANGE,
-    { code },
-    { skipAuth: true, headers: { 'X-Servd-App': app } },
-  )
+  const key = `${app}:${code}`
+  const existing = exchanges.get(key)
+  if (existing) return existing
+  const pending = apiClient
+    .post<ExchangeResult>(EP.AUTH_EXCHANGE, { code }, { skipAuth: true, headers: { 'X-Servd-App': app } })
+    .catch((err: unknown) => {
+      exchanges.delete(key)
+      throw err
+    })
+  exchanges.set(key, pending)
+  return pending
 }

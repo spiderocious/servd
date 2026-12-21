@@ -71,9 +71,11 @@ export interface ExportJobsProviderProps {
  */
 export function ExportJobsProvider({ children, onEvent }: Readonly<ExportJobsProviderProps>) {
   const { user } = useAuth()
-  // Remount per user so the lazy initial state re-reads that user's storage.
+  // NEVER `key` this on the user: it wraps the whole app (router included), so a key flip on login
+  // would remount every screen — e.g. re-run /auth/callback and spend its one-time code twice.
+  // ExportJobsInner reloads the per-user storage in place instead.
   return (
-    <ExportJobsInner key={user?.id ?? 'anon'} userKey={user?.id ?? 'anon'} onEvent={onEvent}>
+    <ExportJobsInner userKey={user?.id ?? 'anon'} onEvent={onEvent}>
       {children}
     </ExportJobsInner>
   )
@@ -86,6 +88,15 @@ function ExportJobsInner({
 }: Readonly<ExportJobsProviderProps & { userKey: string }>) {
   const [jobs, setJobs] = useState<ExportJob[]>(() => loadJobs(userKey))
   const [pendingKeys, setPendingKeys] = useState<string[]>([])
+  // The user changed (login/logout): swap in THAT user's stored exports without remounting children.
+  // Adjusting state during render re-renders before commit, so the save effect never writes the old
+  // user's jobs under the new key.
+  const [loadedFor, setLoadedFor] = useState(userKey)
+  if (loadedFor !== userKey) {
+    setLoadedFor(userKey)
+    setJobs(loadJobs(userKey))
+    setPendingKeys([])
+  }
   // Jobs started in THIS page session auto-open their download when ready; restored ones don't.
   const startedHere = useRef(new Set<string>())
   const onEventRef = useRef(onEvent)
