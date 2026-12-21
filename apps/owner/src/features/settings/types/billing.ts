@@ -12,12 +12,8 @@ export interface PlanView {
   prices: Record<BillingCycle, Money>
   limits: Record<string, number>
   features: Record<string, boolean>
-  /** Marketing tagline under the plan name. */
-  tagline: string
-  /** "What's included" display bullets, in order. */
-  included: string[]
-  /** Optional add-on lines under the included list. */
-  addOns: string[]
+  // NOTE: the wire has no tagline / "included" bullets / add-ons — the picker derives them from
+  // `limits` + `features` (see helpers/plan-copy.ts). Don't add them back here: only the mock had them.
 }
 
 export interface BillingView {

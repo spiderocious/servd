@@ -18,6 +18,7 @@ import {
 import { ArrowLeft, Check, X } from '@icons'
 import { useBilling, useChangePlan, usePlans } from './api/use-billing'
 import type { BillingCycle } from './types/billing'
+import { planIncluded, planTagline } from './helpers/plan-copy'
 import { PlanChoiceCard } from './widgets/plan-choice-card'
 import { SettingsPage } from './widgets/settings-chrome'
 
@@ -136,9 +137,9 @@ export function PlanScreen() {
                 name={`${p.name} plan`}
                 price={formatMoneyWhole(p.prices[cycle])}
                 period={PERIOD[cycle]}
-                tagline={p.tagline}
-                included={p.included}
-                addOns={p.addOns}
+                tagline={planTagline(p)}
+                included={planIncluded(p)}
+                addOns={[]}
                 current={isCurrent}
                 selected={selected === p.code}
                 onSelect={() => setSelected(p.code)}

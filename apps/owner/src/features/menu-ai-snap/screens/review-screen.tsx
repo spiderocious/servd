@@ -5,6 +5,7 @@ import { Box, Button, Center, Flex, Row, Spinner, Stack, Text, useBreakpoint, us
 import { Camera, Check, ChevronDown, ChevronRight, Clock, Plus, X } from '@icons'
 import { fetchAiSnapJob, publishAiSnapJob } from '../api/use-aisnap'
 import type { AiSnapJobView, AiSnapSelection } from '../types/aisnap'
+import { SourcePhotoTile } from '../widgets/source-photo-tile'
 
 /* ── Local editable mirror of the real extracted tree ──────────────── */
 
@@ -489,12 +490,7 @@ export function AiSnapReviewScreen() {
               </Text>
               <Flex direction={isPhone ? 'row' : 'col'} gap={3} wrap={isPhone}>
                 {(job?.sourceImageRefs ?? []).map((ref, i) => (
-                  <Stack key={ref} gap={1} style={isPhone ? { width: 108, flexShrink: 0 } : undefined}>
-                    <Box style={{ aspectRatio: '3 / 4', borderRadius: 10, background: 'var(--color-badge-bg)', border: '1px solid var(--color-border)' }} />
-                    <Text size="body-sm" tone="text-muted">
-                      Page {i + 1}
-                    </Text>
-                  </Stack>
+                  <SourcePhotoTile key={ref} src={ref} page={i + 1} {...(isPhone ? { width: 108 } : {})} />
                 ))}
                 <Box
                   as="button"
