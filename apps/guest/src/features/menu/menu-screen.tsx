@@ -316,8 +316,9 @@ export function MenuScreen({ demo = false }: { demo?: boolean } = {}) {
         />
       )}
 
-      {/* The owner turned on "Ask for the guest's name before ordering": gate the menu until one is saved. */}
-      {!demo && menu.requireGuestName && !guestName.name && (
+      {/* The owner turned on "Ask for the guest's name before ordering": gate the menu until one is saved
+          (after the welcome card, so two modals never stack). */}
+      {!demo && welcomed && menu.requireGuestName && !guestName.name && (
         <NameGate restaurantName={menu.business?.name ?? ''} onSave={guestName.save} />
       )}
 

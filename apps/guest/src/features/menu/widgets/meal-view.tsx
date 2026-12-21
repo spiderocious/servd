@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { MealModal } from '@servd/ui'
 import {
+  displayPrice,
   formatNaira,
   sidePrice,
   sidesFor,
@@ -43,7 +44,12 @@ export function MealView({
     anyVariationAvailable &&
     (variations.length === 0 || (variationId !== null && !selectedVariation?.soldOut))
 
-  const price = unitPrice(item, variationId, sideIds)
+  // Until a required variation is chosen the price is "From <cheapest>"; after, it follows the choice.
+  const pricedByVariation = variations.length > 0
+  const priceText =
+    pricedByVariation && variationId === null
+      ? `From ${formatNaira(displayPrice(item))}`
+      : formatNaira(unitPrice(item, variationId, sideIds))
   const tags = [categoryName, item.tag].filter((t): t is string => Boolean(t))
 
   return (
@@ -51,7 +57,7 @@ export function MealView({
       tags={tags}
       imageUrl={item.photoUrl}
       name={item.name}
-      price={formatNaira(price)}
+      price={priceText}
       description={item.description}
       variations={variations.map((v) => ({
         id: v.id,

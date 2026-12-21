@@ -27,7 +27,11 @@ function renderMenu(code: string) {
 beforeAll(async () => {
   await installMocks()
 })
-beforeEach(() => window.localStorage.removeItem(GUEST_NAME_KEY))
+beforeEach(() => {
+  window.localStorage.removeItem(GUEST_NAME_KEY)
+  // The welcome card (#44) shows first, once per visit; these tests are about the name prompt that follows it.
+  for (const code of ['name-required', 'abc123']) window.sessionStorage.setItem(`servd.menu.welcomed.${code}`, '1')
+})
 
 const SLOW = { timeout: 5000 }
 
