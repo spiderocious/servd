@@ -9,7 +9,8 @@ import { Box, Row, Text } from '@servd/ui'
  */
 export function MetaPill({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
-    <Box radius="pill" bg="badge-bg" px={3} py={1}>
+    // Hug the content: as a child of a column Stack the Box would otherwise stretch to the full row.
+    <Box radius="pill" bg="badge-bg" px={3} py={1} style={{ width: 'fit-content', maxWidth: '100%', alignSelf: 'flex-start' }}>
       <Row gap={2} align="center">
         {icon}
         <Text as="span" size="sm" weight="medium">

@@ -274,12 +274,6 @@ interface PlanView {
   prices: Record<BillingCycle, Money>
   limits: Record<string, number>
   features: Record<string, boolean>
-  /** Marketing tagline shown under the plan name (source of truth: landing-page/src/lib/plans.ts). */
-  tagline: string
-  /** "What's included" display bullets, in order (source of truth: landing page). */
-  included: string[]
-  /** Optional add-on lines shown under the included list (e.g. "Extra kitchen access ₦30,000 / year"). */
-  addOns: string[]
 }
 
 interface BillingView {
@@ -313,75 +307,37 @@ interface InvoiceView {
   createdAt: string
 }
 
-// Pricing + benefits mirror the public pricing page (landing-page/src/lib/plans.ts): annual = 10×
-// monthly ("2 months free"), quarterly = 3× monthly. Amounts are kobo. Compare-matrix booleans
-// (`features`) back the "Compare plans" table; `included`/`tagline`/`addOns` back the plan cards.
+// Mirrors the REAL `GET /plans` contract (backend subscription seed, migration 000007): only
+// `{id, code, name, currency, prices, limits, features}` — no tagline/bullets (the plan picker derives
+// those). Amounts are kobo; limits use -1 = unlimited. Keep this identical in shape to prod so the mock
+// can never mask a field the backend doesn't send.
 const PLANS: PlanView[] = [
   {
     id: 'plan_starter',
     code: 'starter',
     name: 'Starter',
     currency: 'NGN',
-    prices: { monthly: ngn(1000000), quarterly: ngn(3000000), annual: ngn(10000000) },
-    limits: { branches: 1, staff: 2, tables: 15 },
-    tagline: 'For a single small restaurant',
-    included: ['1 kitchen access', '2 waiter accounts', 'QR ordering and payments', 'Basic reports', 'AI Snap menu'],
-    addOns: [],
-    features: {
-      qr_ordering: true,
-      kitchen_access: true,
-      menus_addons: true,
-      sales_reports: true,
-      ai_snap: true,
-      custom_roles: false,
-      refund_approvals: false,
-      accounting: false,
-      priority_support: false,
-    },
+    prices: { monthly: ngn(500000), quarterly: ngn(1350000), annual: ngn(5000000) },
+    limits: { categories: 5, custom_roles: 0, items: 50, kitchens: 1, staff: 3 },
+    features: { ai_snap: false, csv_export: false, priority_support: false, refund_approvals: false, splits: false },
   },
   {
     id: 'plan_pro',
     code: 'pro',
     name: 'Pro',
     currency: 'NGN',
-    prices: { monthly: ngn(1500000), quarterly: ngn(4500000), annual: ngn(15000000) },
-    limits: { branches: 3, staff: 4, tables: 60 },
-    tagline: 'For busy restaurants growing fast',
-    included: ['2 kitchen access', '4 waiter accounts', 'AI Snap menu', 'Full reports and CSV export', '2 custom staff roles'],
-    addOns: ['Extra kitchen access ₦30,000 / year', 'Extra staff ₦2,500 / year'],
-    features: {
-      qr_ordering: true,
-      kitchen_access: true,
-      menus_addons: true,
-      sales_reports: true,
-      ai_snap: true,
-      custom_roles: true,
-      refund_approvals: true,
-      accounting: false,
-      priority_support: false,
-    },
+    prices: { monthly: ngn(1500000), quarterly: ngn(4050000), annual: ngn(15000000) },
+    limits: { categories: 50, custom_roles: 5, items: 500, kitchens: 3, staff: 15 },
+    features: { ai_snap: true, csv_export: true, priority_support: false, refund_approvals: true, splits: true },
   },
   {
     id: 'plan_business',
     code: 'business',
     name: 'Business',
     currency: 'NGN',
-    prices: { monthly: ngn(2500000), quarterly: ngn(7500000), annual: ngn(25000000) },
-    limits: { branches: -1, staff: -1, tables: -1 },
-    tagline: 'For large kitchens with several chefs',
-    included: ['Everything in Pro', 'Unlimited kitchen access', 'Unlimited waiter accounts', 'Unlimited custom staff roles', 'Priority support'],
-    addOns: ['Extra kitchen access ₦30,000 / year'],
-    features: {
-      qr_ordering: true,
-      kitchen_access: true,
-      menus_addons: true,
-      sales_reports: true,
-      ai_snap: true,
-      custom_roles: true,
-      refund_approvals: true,
-      accounting: true,
-      priority_support: true,
-    },
+    prices: { monthly: ngn(4000000), quarterly: ngn(10800000), annual: ngn(40000000) },
+    limits: { categories: -1, custom_roles: -1, items: -1, kitchens: -1, staff: -1 },
+    features: { ai_snap: true, csv_export: true, priority_support: true, refund_approvals: true, splits: true },
   },
 ]
 

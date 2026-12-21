@@ -28,18 +28,28 @@ const fromToggle = (c: ToggleCycle): BillingCycle => (c === 'annually' ? 'annual
 
 const PERIOD: Record<BillingCycle, string> = { monthly: '/ month', quarterly: '/ quarter', annual: '/ year' }
 
-/** "Compare plans" matrix rows (feature key → label), in Figma order (208:59918). */
-const COMPARE_ROWS: { key: string; label: string }[] = [
-  { key: 'qr_ordering', label: 'QR table ordering and payment' },
-  { key: 'kitchen_access', label: 'Kitchen access' },
-  { key: 'menus_addons', label: 'Menus, categories and add-ons' },
-  { key: 'sales_reports', label: 'Sales and payment reports' },
-  { key: 'ai_snap', label: 'AI Snap menu' },
+/** "Compare plans" capacity rows (plan `limits` key → label). -1 renders as "Unlimited". */
+const COMPARE_LIMITS: { key: string; label: string }[] = [
+  { key: 'kitchens', label: 'Kitchens' },
+  { key: 'staff', label: 'Staff accounts' },
   { key: 'custom_roles', label: 'Custom staff roles' },
+  { key: 'items', label: 'Menu items' },
+  { key: 'categories', label: 'Menu categories' },
+]
+
+/** "Compare plans" feature rows (plan `features` key → label). Keys are the real API's, not the mock's. */
+const COMPARE_FEATURES: { key: string; label: string }[] = [
+  { key: 'ai_snap', label: 'AI Snap menu' },
+  { key: 'csv_export', label: 'CSV export' },
   { key: 'refund_approvals', label: 'Refund approvals' },
-  { key: 'accounting', label: 'Accounting integrations' },
+  { key: 'splits', label: 'Bill splitting' },
   { key: 'priority_support', label: 'Priority support' },
 ]
+
+function limitCell(value: number | undefined): string {
+  if (value === undefined || value === 0) return '—'
+  return value === -1 ? 'Unlimited' : String(value)
+}
 
 export function PlanScreen() {
   const navigate = useNavigate()
@@ -171,14 +181,26 @@ export function PlanScreen() {
                 </tr>
               </thead>
               <tbody>
-                {COMPARE_ROWS.map((row) => (
+                {COMPARE_LIMITS.map((row) => (
                   <tr key={row.key} style={{ borderTop: '1px solid var(--color-border)' }}>
                     <td style={{ padding: '12px 20px' }}>
                       <Text size="sm">{row.label}</Text>
                     </td>
                     {plans.map((p) => (
                       <td key={p.id} style={{ padding: '12px 20px', textAlign: 'center' }}>
-                        {p.features[row.key] ? (
+                        <Text size="sm">{limitCell(p.limits?.[row.key])}</Text>
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+                {COMPARE_FEATURES.map((row) => (
+                  <tr key={row.key} style={{ borderTop: '1px solid var(--color-border)' }}>
+                    <td style={{ padding: '12px 20px' }}>
+                      <Text size="sm">{row.label}</Text>
+                    </td>
+                    {plans.map((p) => (
+                      <td key={p.id} style={{ padding: '12px 20px', textAlign: 'center' }}>
+                        {p.features?.[row.key] ? (
                           <Check size={16} style={{ color: 'var(--color-positive)', display: 'inline' }} aria-label="Included" />
                         ) : (
                           <X size={16} style={{ color: 'var(--color-text-muted)', display: 'inline' }} aria-label="Not included" />
