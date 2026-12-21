@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { QueryProvider, installMocks } from '@servd/api'
+import { ExportJobsProvider, QueryProvider, installMocks } from '@servd/api'
 import { ToastProvider } from '@servd/ui'
 import { ReportsSummaryScreen } from './reports-summary-screen'
 import { ReportsSalesScreen } from './reports-sales-screen'
@@ -14,7 +14,10 @@ function renderScreen(ui: React.ReactElement, path: string) {
   return render(
     <QueryProvider>
       <ToastProvider>
-        <MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter>
+        {/* The report screens' Export buttons read the app-level exports tray (task 37). */}
+        <ExportJobsProvider>
+          <MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter>
+        </ExportJobsProvider>
       </ToastProvider>
     </QueryProvider>,
   )
@@ -59,10 +62,10 @@ describe('Reports · By order (mock mode)', () => {
   it('lists orders and filters by search', async () => {
     renderScreen(<ReportsOrdersScreen />, '/owner/reports/orders')
     expect(await screen.findByRole('heading', { name: 'Sales by order' })).toBeInTheDocument()
-    expect(await screen.findByText('#SV-2481')).toBeInTheDocument()
-    await userEvent.type(screen.getByRole('textbox', { name: /Search order or table/ }), 'SV-2468')
-    expect(await screen.findByText('#SV-2468')).toBeInTheDocument()
-    expect(screen.queryByText('#SV-2481')).not.toBeInTheDocument()
+    expect(await screen.findByText('SV-2481')).toBeInTheDocument()
+    await userEvent.type(screen.getByRole('textbox', { name: /Search order or payment ref/ }), 'SV-2468')
+    expect(await screen.findByText('SV-2468')).toBeInTheDocument()
+    expect(screen.queryByText('SV-2481')).not.toBeInTheDocument()
   })
 })
 
@@ -72,7 +75,7 @@ describe('Reports · Payments (mock mode)', () => {
     expect(await screen.findByRole('heading', { name: 'Sales by payment method' })).toBeInTheDocument()
     // Each method's share meter is a card; "Card"/"Bank transfer" also appear in the filter + table,
     // so assert on the meters (one per method card) rather than the ambiguous labels.
-    expect(await screen.findByText('Bank transfer')).toBeInTheDocument()
+    expect((await screen.findAllByText('Bank transfer')).length).toBeGreaterThan(0)
     expect(screen.getAllByRole('meter').length).toBeGreaterThan(0)
     // Recent payments table renders once the orders report resolves.
     expect(await screen.findByRole('table', { name: 'Recent payments' })).toBeInTheDocument()
@@ -80,16 +83,14 @@ describe('Reports · Payments (mock mode)', () => {
 })
 
 describe('Reports · Waiter calls (mock mode)', () => {
-  it('shows breakdowns and opens a request drawer', async () => {
+  it('shows the breakdowns and an honest empty "All requests" list', async () => {
     renderScreen(<ReportsWaiterCallsScreen />, '/owner/reports/waiter-calls')
     expect(await screen.findByRole('heading', { name: 'Waiter calls' })).toBeInTheDocument()
     // By-waiter + why-called breakdowns.
     expect(await screen.findByText('Ngozi Okafor')).toBeInTheDocument()
     expect(screen.getByText('Why guests called')).toBeInTheDocument()
-    // Open the first request in the drawer.
-    const firstRow = await screen.findByText('Table 9 · Terrace')
-    await userEvent.click(firstRow)
-    expect(await screen.findByRole('dialog')).toBeInTheDocument()
-    expect(screen.getByText('Response time')).toBeInTheDocument()
+    // There is no per-call-record backend endpoint yet (useWaiterCallsRequests resolves to []), so the
+    // "All requests" list shows its empty state instead of rows / a detail drawer.
+    expect(await screen.findByText('No waiter calls yet')).toBeInTheDocument()
   })
 })

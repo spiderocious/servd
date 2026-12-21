@@ -38,7 +38,11 @@ interface SummaryView {
   tax: Money
   serviceCharge: Money
   discount: Money
+  /** #19: total refunded in the window. */
+  refunds: Money
   paidGross: Money
+  /** #19: paidGross − refunds. */
+  net: Money
   from: string
   to: string
 }
@@ -70,9 +74,16 @@ interface WaiterCallsView {
 interface ItemSales {
   itemId: string
   name: string
+  /** #17: the item's current category; null if the item was deleted. */
+  categoryName: string | null
   qty: number
   orders: number
   gross: Money
+  /** #19: refunded against this item in the window. */
+  refund: Money
+  refundedQty: number
+  /** #19: gross − refund. */
+  net: Money
 }
 
 interface ItemSalesView {
@@ -194,7 +205,9 @@ const SUMMARY: SummaryView = {
   tax: ngn(9633750), // ₦96,337.50 (7.5% VAT-ish)
   serviceCharge: ngn(12845000), // ₦128,450.00 (10%)
   discount: ngn(4120000), // ₦41,200.00
+  refunds: ngn(1280000), // ₦12,800.00
   paidGross: ngn(119380000), // ₦1,193,800.00
+  net: ngn(118100000), // paidGross − refunds
   from: FROM,
   to: TO,
 }
@@ -207,7 +220,9 @@ const PREV_SUMMARY: SummaryView = {
   tax: ngn(8340000),
   serviceCharge: ngn(11120000),
   discount: ngn(3680000),
+  refunds: ngn(940000),
   paidGross: ngn(102640000), // ₦1,026,400.00
+  net: ngn(101700000),
   from: PREV_FROM,
   to: PREV_TO,
 }
@@ -255,14 +270,14 @@ const SALES: SalesPoint[] = SALES_SHAPE.map(([back, orders, grossKobo]) => ({
 // ── Item sales (best-first) ──────────────────────────────────────────────────────────────────────
 
 const ITEM_SALES: ItemSales[] = [
-  { itemId: 'mi_jollof_chicken', name: 'Jollof rice & chicken', qty: 186, orders: 171, gross: ngn(8928000) },
-  { itemId: 'mi_suya', name: 'Beef suya', qty: 142, orders: 118, gross: ngn(6390000) },
-  { itemId: 'mi_catfish_pepsoup', name: 'Catfish peppersoup', qty: 97, orders: 94, gross: ngn(6305000) },
-  { itemId: 'mi_pounded_yam_egusi', name: 'Pounded yam & egusi', qty: 78, orders: 76, gross: ngn(4680000) },
-  { itemId: 'mi_grilled_tilapia', name: 'Grilled tilapia', qty: 52, orders: 51, gross: ngn(4420000) },
-  { itemId: 'mi_fried_rice', name: 'Fried rice & turkey', qty: 69, orders: 64, gross: ngn(3588000) },
-  { itemId: 'mi_chapman', name: 'Chapman', qty: 124, orders: 88, gross: ngn(3100000) },
-  { itemId: 'mi_zobo', name: 'Zobo', qty: 83, orders: 61, gross: ngn(1245000) },
+  { itemId: 'mi_jollof_chicken', name: 'Jollof rice & chicken', categoryName: 'Mains', qty: 186, orders: 171, gross: ngn(8928000), refund: ngn(0), refundedQty: 0, net: ngn(8928000) },
+  { itemId: 'mi_suya', name: 'Beef suya', categoryName: 'Mains', qty: 142, orders: 118, gross: ngn(6390000), refund: ngn(0), refundedQty: 0, net: ngn(6390000) },
+  { itemId: 'mi_catfish_pepsoup', name: 'Catfish peppersoup', categoryName: 'Mains', qty: 97, orders: 94, gross: ngn(6305000), refund: ngn(0), refundedQty: 0, net: ngn(6305000) },
+  { itemId: 'mi_pounded_yam_egusi', name: 'Pounded yam & egusi', categoryName: 'Mains', qty: 78, orders: 76, gross: ngn(4680000), refund: ngn(0), refundedQty: 0, net: ngn(4680000) },
+  { itemId: 'mi_grilled_tilapia', name: 'Grilled tilapia', categoryName: 'Mains', qty: 52, orders: 51, gross: ngn(4420000), refund: ngn(0), refundedQty: 0, net: ngn(4420000) },
+  { itemId: 'mi_fried_rice', name: 'Fried rice & turkey', categoryName: 'Mains', qty: 69, orders: 64, gross: ngn(3588000), refund: ngn(0), refundedQty: 0, net: ngn(3588000) },
+  { itemId: 'mi_chapman', name: 'Chapman', categoryName: 'Drinks', qty: 124, orders: 88, gross: ngn(3100000), refund: ngn(0), refundedQty: 0, net: ngn(3100000) },
+  { itemId: 'mi_zobo', name: 'Zobo', categoryName: 'Drinks', qty: 83, orders: 61, gross: ngn(1245000), refund: ngn(0), refundedQty: 0, net: ngn(1245000) },
 ]
 
 const ITEM_SALES_VIEW: ItemSalesView = {
@@ -398,6 +413,46 @@ const CALL_REQUESTS: CallRequest[] = [
   },
 ]
 
+// ── Itemized payments (GET /owner/reports/payments/items, #18) ────────────────────────────────────
+// The "By order" and "By payment method" screens list the real itemized payment history. Derived from
+// the sample orders above so the order refs (#SV-2481…) line up across both reports.
+
+interface PaymentItem {
+  id: string
+  ref: string
+  orderId: string | null
+  orderRef: string | null
+  method: string
+  channel: string | null
+  methodLabel: string
+  provider: string
+  amount: Money
+  fee: Money
+  status: string
+  createdAt: string
+  paidAt: string | null
+}
+
+const PAYMENT_ITEMS: PaymentItem[] = ORDERS_REPORT.rows.map((o, i) => {
+  const at = new Date(Date.now() - (i + 1) * 47 * 60 * 1000).toISOString()
+  const method = o.payment === 'Transfer' ? 'transfer' : o.payment.toLowerCase()
+  return {
+    id: `pay_${o.id}`,
+    ref: `PAY-${o.id}`,
+    orderId: `ord_${o.id}`,
+    orderRef: o.id,
+    method,
+    channel: null,
+    methodLabel: o.payment === 'Transfer' ? 'Bank transfer' : o.payment,
+    provider: method === 'cash' ? 'cash' : 'mock',
+    amount: o.total,
+    fee: ngn(method === 'card' ? Math.round(Number(o.total.amount) * 0.015) : 0),
+    status: 'successful',
+    createdAt: at,
+    paidAt: at,
+  }
+})
+
 // ── Handlers ─────────────────────────────────────────────────────────────────────────────────────
 
 registerMocks([
@@ -425,6 +480,11 @@ registerMocks([
     method: 'GET',
     pattern: '/owner/reports/payments',
     handler: (): PaymentSlice[] => PAYMENTS,
+  },
+  {
+    method: 'GET',
+    pattern: '/owner/reports/payments/items',
+    handler: (): PaymentItem[] => PAYMENT_ITEMS,
   },
   {
     method: 'GET',
