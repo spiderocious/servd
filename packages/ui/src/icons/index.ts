@@ -109,4 +109,4 @@ export {
 } from '@remixicon/react'
 
 /* Icons copied from the storefront Figma (no library equivalent) — see figma-icons.tsx. */
-export { ServiceBell, SunMoon } from './figma-icons'
+export { ServiceBell, SunMoon, Storefront } from './figma-icons'

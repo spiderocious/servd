@@ -7,6 +7,7 @@ import {
   CallWaiterButton,
   Center,
   FloatingCheckout,
+  WelcomeSheet,
   Stack,
   StorefrontHeader,
   Text,
@@ -58,6 +59,9 @@ export function MenuScreen({ demo = false }: { demo?: boolean } = {}) {
   const [search, setSearch] = useState('')
   const [callPanel, setCallPanel] = useState<CallPanel>('none')
   const [themeOpen, setThemeOpen] = useState(false)
+  // The welcome card shows once per visit to a table (a refresh keeps it dismissed; a new scan shows it).
+  const welcomeKey = `servd.menu.welcomed.${tableToken ?? ''}`
+  const [welcomed, setWelcomed] = useState(() => window.sessionStorage.getItem(welcomeKey) === '1')
 
   const menu = useMenu(tableToken, { demo })
   const cart = useCart(tableToken, menu.getItem, menu.hasItem, menu.status === 'ready')
@@ -217,6 +221,17 @@ export function MenuScreen({ demo = false }: { demo?: boolean } = {}) {
       </Box>
       {!isDesktop && <AppearanceControl open={themeOpen} isDesktop={false} onClose={() => setThemeOpen(false)} />}
 
+      {!welcomed && (
+        <WelcomeSheet
+          restaurantName={restaurantName}
+          address={menu.business?.address || menu.business?.location || ''}
+          onContinue={() => {
+            window.sessionStorage.setItem(welcomeKey, '1')
+            setWelcomed(true)
+          }}
+        />
+      )}
+
       {/* Menu body */}
       <Box style={{ maxWidth: 1200, marginInline: 'auto', paddingInline: isMobile ? 12 : 24, paddingTop: isMobile ? 16 : 72, paddingBottom: 160 }}>
         {searching ? (
@@ -266,7 +281,7 @@ export function MenuScreen({ demo = false }: { demo?: boolean } = {}) {
         <MealView
           key={mealId}
           item={menu.getItem(mealId)}
-          isDesktop={isDesktop}
+          categoryName={menu.categories.find((c) => c.items.some((i) => i.id === mealId))?.name}
           onClose={close}
           onAdd={(variationId, sideIds, qty) => {
             cart.add(mealId, variationId, sideIds, qty)

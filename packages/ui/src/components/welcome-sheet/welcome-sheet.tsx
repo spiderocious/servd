@@ -1,73 +1,62 @@
-import { cn } from '@servd/core'
-import { MapPin } from '@icons'
-import { Button } from '../../primitives/button/button'
+import { Storefront } from '../../icons'
+import { WelcomeIllustration } from './welcome-illustration'
 
 export interface WelcomeSheetProps {
   restaurantName: string
   description?: string
-  locationName?: string
-  locationAddress?: string
-  onContinue?: () => void
-  className?: string
+  /** The branch's street address, e.g. "38 Falomo Road, Apapa, Warri". The location row hides when empty. */
+  address?: string
+  onContinue: () => void
 }
 
 /**
- * WelcomeSheet — the guest "Welcome to {restaurant}" bottom-sheet panel: a decorative bowl, a
- * `font-display` uppercase title, intro copy, an optional location block, and a full-width Continue
- * button. Panel content only (host it in a `Drawer`). Ported from the old frontend
- * `ui/components/welcome-sheet.tsx`; same design + behavior, Tailwind v4 shorthand, inline
- * `font-display` style → the `font-display` utility.
+ * WelcomeSheet — the guest "Welcome to {restaurant}" card shown after a QR scan (Figma 1:4533): the
+ * animated bowl illustration, display-face title, intro, "Your current location" with the branch address,
+ * and a brand Continue. A 450px centred card over a blurred scrim on tablet/desktop; a bottom sheet on
+ * phone. Presentational — the app decides when it is shown and remembers that it was.
  */
 export function WelcomeSheet({
   restaurantName,
-  description = 'You can check out the menu, add what you want to eat and checkout all from here',
-  locationName,
-  locationAddress,
+  description = 'You can check out menu, add what you want to eat and checkout all from here',
+  address,
   onContinue,
-  className,
 }: Readonly<WelcomeSheetProps>) {
   return (
-    <div className={cn('flex flex-col rounded-t-drawer bg-panel px-5 pb-8 pt-6', className)}>
-      {/* Illustrated bowl — decorative placeholder */}
-      <div className="mb-5 flex justify-center">
-        <div className="relative flex h-[140px] w-[140px] items-center justify-center">
-          <div className="h-[70px] w-[100px] rounded-full bg-brand opacity-90" />
-          <div className="absolute left-1/2 top-2 flex -translate-x-1/2 gap-1">
-            {[0, 1, 2].map((i) => (
-              <div
-                key={i}
-                className="h-6 w-0.5 rounded-full bg-brand opacity-50"
-                style={{ transform: `rotate(${(i - 1) * 15}deg)` }}
-              />
-            ))}
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-overlay backdrop-blur-[4px] md:items-center md:p-4">
+      <div
+        role="dialog"
+        aria-label={`Welcome to ${restaurantName}`}
+        className="flex max-h-full w-full flex-col overflow-y-auto rounded-t-3xl bg-panel shadow-[0_72px_128px_#0000000f,0_32px_56px_#0000000a,0_16px_30px_#0000000a,0_9px_16px_#00000008,0_4px_8px_#00000005,0_2px_4px_#00000005,0_0_0_1px_#0505050a] md:w-[450px] md:rounded-3xl"
+      >
+        <WelcomeIllustration />
+
+        <div className="flex flex-col px-4 pb-2 pt-4">
+          <h2 className="font-display text-base leading-[21px] text-text">Welcome to {restaurantName}</h2>
+          <p className="text-sm leading-5 text-text-muted">{description}</p>
+        </div>
+
+        {address ? (
+          <div className="flex items-center gap-3 px-4 pb-4 pt-2">
+            <div className="flex items-center gap-3 py-2">
+              <Storefront size={16} className="shrink-0 text-text-muted" />
+              <div className="flex min-w-0 flex-col gap-1 text-sm">
+                <p className="font-display leading-4 text-text">Your current location</p>
+                <p className="leading-5 text-text-muted">{address}</p>
+              </div>
+            </div>
           </div>
+        ) : null}
+
+        <div className="p-4">
+          <button
+            type="button"
+            onClick={onContinue}
+            className="flex h-10 w-full cursor-pointer items-center justify-center rounded-pill bg-brand px-4 text-sm font-medium tracking-[-0.09px] text-text-on-dark transition-colors hover:bg-brand-hover"
+          >
+            Continue
+          </button>
         </div>
       </div>
-
-      {/* Title */}
-      <h2 className="font-display mb-2 text-[22px] font-bold uppercase leading-7 tracking-wide text-text">
-        Welcome to the {restaurantName}
-      </h2>
-      <p className="mb-4 text-sm leading-5 text-text-muted">{description}</p>
-
-      {/* Location */}
-      {locationAddress && (
-        <div className="mb-5 flex items-start gap-2 rounded-lg bg-page p-3">
-          <MapPin size={16} className="mt-0.5 shrink-0 text-text-muted" />
-          <div>
-            {locationName && (
-              <p className="text-[13px] font-semibold uppercase leading-[18px] tracking-wide text-text">
-                Your current location
-              </p>
-            )}
-            <p className="text-[13px] leading-[18px] text-text-muted">{locationAddress}</p>
-          </div>
-        </div>
-      )}
-
-      <Button variant="primary" fullWidth onClick={onContinue}>
-        Continue
-      </Button>
     </div>
   )
 }

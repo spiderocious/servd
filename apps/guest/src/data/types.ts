@@ -10,6 +10,8 @@ export interface GuestBusiness {
   logoUrl?: string | null
   /** Branch area, e.g. "Bodija, Ibadan" — the header's location line. */
   location?: string
+  /** Branch street address — the welcome card's "Your current location". */
+  address?: string
 }
 
 /** The table this guest scanned (the header's "Table 2" chip). */

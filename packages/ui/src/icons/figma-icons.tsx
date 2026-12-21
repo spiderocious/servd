@@ -47,3 +47,17 @@ export function SunMoon({ size = 18, ...rest }: Readonly<FigmaIconProps>) {
     </svg>
   )
 }
+
+/** The storefront "store" glyph (Figma Store-1--Streamline-Sharp) used by the welcome card's location row. */
+export function Storefront({ size = 16, ...rest }: Readonly<FigmaIconProps>) {
+  const s = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.5 } as const
+  return (
+    <svg width={size} height={size} viewBox="-1.75 -0.5 16 16" aria-hidden="true" {...rest}>
+      <path d="M8.08333 5.02778C8.08333 6.0403 8.90412 6.86111 9.91667 6.86111C10.9292 6.86111 11.75 6.0403 11.75 5.02778V3.19444L10.5278 0.75H1.97222L0.75 3.19444V5.02778C0.75 6.0403 1.57081 6.86111 2.58333 6.86111C3.59585 6.86111 4.41667 6.0403 4.41667 5.02778" {...s} />
+      <path d="M8.08366 5.02783C8.08366 6.04035 7.26288 6.86117 6.25033 6.86117C5.23778 6.86117 4.41699 6.04035 4.41699 5.02783" {...s} />
+      <path d="M1.36111 8.08333V14.1944H11.1389V8.08333" {...s} />
+      <path d="M6.86111 14.1944V8.08333" {...s} />
+      <path d="M1.36111 11.75H6.86111" {...s} />
+    </svg>
+  )
+}

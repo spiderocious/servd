@@ -140,7 +140,7 @@ const CATEGORIES: GuestCategory[] = [
 ]
 
 const MENU = {
-  business: { id: 'biz_demo', name: 'The Peppersoup Villa', location: 'Bodija, Ibadan' },
+  business: { id: 'biz_demo', name: 'The Peppersoup Villa', location: 'Bodija, Ibadan', address: '12 Bodija Market Road, Bodija, Ibadan' },
   menuGroup: { id: 'grp_dinner', name: 'Dinner', color: null },
   categories: CATEGORIES,
   currency: 'NGN',

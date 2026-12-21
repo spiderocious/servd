@@ -141,7 +141,13 @@ export function PreviewScreen() {
       </Box>
 
       {mealId && items.has(mealId) && (
-        <MealView key={mealId} readOnly item={items.get(mealId)!} isDesktop={!isMobile} onClose={() => setMealId(null)} />
+        <MealView
+          key={mealId}
+          readOnly
+          item={items.get(mealId)!}
+          categoryName={menu.categories.find((c) => c.items.some((i) => i.id === mealId))?.name}
+          onClose={() => setMealId(null)}
+        />
       )}
     </Box>
   )
