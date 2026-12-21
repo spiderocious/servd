@@ -3,19 +3,22 @@ name: WaiterCallModal
 kind: component
 status: stable
 audience: [guest]
-figma: TBD
+figma: 2036:2063
 since: 0.1.0
 props:
-  - { name: callState, type: "'finding' | 'on_the_way' | 'arrived'", default: undefined }
-  - { name: reason, type: string, default: undefined }
-  - { name: tableLabel, type: string, default: undefined }
-  - { name: etaSeconds, type: number, default: "158" }
-  - { name: etaTotalSeconds, type: number, default: "180" }
-  - { name: steps, type: "WaiterCallStep[]", default: "DEFAULT_STEPS" }
+  - { name: callState, type: "'finding' | 'on_the_way' | 'arrived' | 'late'", default: undefined }
+  - { name: tag, type: string, default: undefined }
+  - { name: headline, type: string, default: undefined }
+  - { name: subtitle, type: string, default: undefined }
+  - { name: seconds, type: number, default: "0" }
+  - { name: totalSeconds, type: number, default: "180" }
+  - { name: steps, type: "WaiterCallStep[]", default: undefined }
+  - { name: notice, type: string, default: undefined }
+  - { name: primary, type: "WaiterCallAction", default: undefined }
   - { name: onCancel, type: "() => void", default: undefined }
   - { name: onClose, type: "() => void", default: undefined }
   - { name: className, type: string, default: undefined }
-states: [finding, on_the_way, arrived]
+states: [finding, on the way, arrived, taking longer]
 depends_on: []
 tokens:
   - --color-panel-bg
@@ -29,35 +32,17 @@ tokens:
   - --color-text-muted
 ---
 
+
 ## What it is
-
-The guest "call a waiter" progress modal: a context chip (table + reason) with a close button, a 140px
-ETA countdown ring (SVG track + progress arc), a state headline (`finding` / `on_the_way` / `arrived`),
-a step timeline (done / active / pending), and a full-width cancel-request button.
-
-## When to use / not use
-
-- **Use** after a guest taps "Call waiter", to show live status until a waiter arrives.
-- For a single timeline row elsewhere use `WaiterStatusStep`; for the trigger button use `CallWaiterButton`.
+The guest's call-waiter status card (Figma 2036:2063 / 2413 / 2763 / 3108 / desktop 2036:6581): a context chip
+("Table 2 · Get the bill") + close, a 140px countdown ring (blue → green check on arrival → amber
+"+00:42 over estimate" when late), the headline + sentence, the step timeline (or, when late, an amber
+notice), a brand primary button ("Done" / "Call again") and an outline "Cancel request". Centred on a scrim
+at every width; max 400px.
 
 ## Props
+`callState`, `tag`, `headline`, `subtitle`, `seconds` (left, or over when late), `totalSeconds`, `steps`
+(`label/subtitle/state done|active|pending`), `notice`, `primary` (`label/onClick/bell`), `onCancel`, `onClose`.
 
-| Prop | Type | Default | Notes |
-|---|---|---|---|
-| `callState` | `'finding'\|'on_the_way'\|'arrived'` | — | Drives the headline. |
-| `reason` | `string` | — | Appended to the chip after `·`. |
-| `tableLabel` | `string` | — | Chip label; chip hides when both this and `reason` are unset. |
-| `etaSeconds` | `number` | `158` | Current countdown value (mm:ss). |
-| `etaTotalSeconds` | `number` | `180` | Denominator for the ring fill. |
-| `steps` | `WaiterCallStep[]` | DEFAULT_STEPS | `{ label, subtitle?, state }`. Subtitles show only for done/active. |
-| `onCancel` | `() => void` | — | Renders the cancel button when set. |
-| `onClose` | `() => void` | — | Renders the close button when set. |
-| `className` | `string` | — | Wrapper overrides. |
-
-## Behavior
-
-The ring fills `etaSeconds / etaTotalSeconds` (full → empty as time counts down); countdown ticking is
-the screen's job. Ported from the old frontend `ui/components/waiter-call-modal.tsx`; same design +
-behavior, Tailwind v4 shorthand. The chip base `#e4e4e1` → `bg-nav-item-active` (it is that token); its
-hover `#d8d6d2` has no token equivalent, so it is kept exact and documented. The ring px geometry and
-the bespoke drop shadow are preserved verbatim.
+## States
+finding · on the way · arrived · taking longer.

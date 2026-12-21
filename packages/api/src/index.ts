@@ -30,6 +30,8 @@ export {
   presignAndUpload,
 } from './services/upload-launcher'
 export type { PresignReq, PresignView } from './services/upload-launcher'
+export { useOpenMenuPreview, menuPreviewUrl } from './menu-preview/use-menu-preview'
+export type { MenuPreviewLink, OpenMenuPreview } from './menu-preview/use-menu-preview'
 export { useImageUpload } from './uploads/use-image-upload'
 export type { ImageUpload, ImageUploadKind } from './uploads/use-image-upload'
 

@@ -210,7 +210,7 @@ export function Menu({
       onKeyDown={onKeyDown}
       style={isFixed ? (fixedStyle ?? { position: 'fixed', visibility: 'hidden' }) : undefined}
       className={cn(
-        'z-50 flex flex-col gap-[2px] overflow-hidden rounded-[12px] border border-border bg-panel p-[6px] shadow-modal',
+        'z-[70] flex flex-col gap-[2px] overflow-hidden rounded-[12px] border border-border bg-panel p-[6px] shadow-modal',
         'animate-[tooltip-in_120ms_ease-out]',
         isFixed
           ? ''

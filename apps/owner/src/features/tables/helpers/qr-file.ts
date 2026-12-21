@@ -1,0 +1,78 @@
+import { buildQrCardSvg } from '@servd/ui'
+import type { QrCardOptions } from '@servd/ui'
+
+export type QrFormat = 'png' | 'svg'
+
+function save(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+function fileSafe(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'table'
+}
+
+/** Rasterise the QR card to a PNG at `scale`× its logical size (vector → crisp at any print size). */
+function toPng(svg: string, width: number, height: number, scale: number): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }))
+    img.onload = () => {
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.round(width * scale)
+      canvas.height = Math.round(height * scale)
+      const ctx = canvas.getContext('2d')
+      if (!ctx) {
+        URL.revokeObjectURL(url)
+        reject(new Error('Canvas is not available'))
+        return
+      }
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+      URL.revokeObjectURL(url)
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not create the PNG'))), 'image/png')
+    }
+    img.onerror = () => {
+      URL.revokeObjectURL(url)
+      reject(new Error('Could not render the QR code'))
+    }
+    img.src = url
+  })
+}
+
+/** Download a table's QR card as PNG (4× resolution) or SVG. */
+export async function downloadQr(options: QrCardOptions, format: QrFormat): Promise<void> {
+  const { svg, width, height } = buildQrCardSvg(options)
+  const base = `qr-${fileSafe(options.caption)}`
+  if (format === 'svg') {
+    save(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), `${base}.svg`)
+    return
+  }
+  save(await toPng(svg, width, height, 4), `${base}.png`)
+}
+
+/** Print a table's QR card: opens a minimal print window containing just the vector artwork. Returns
+ * false if the browser blocked the window (the caller should say so). */
+export function printQr(options: QrCardOptions): boolean {
+  const { svg } = buildQrCardSvg(options)
+  const win = window.open('', '_blank', 'width=640,height=840')
+  if (!win) return false
+  win.document.open()
+  win.document.write(
+    `<!doctype html><html><head><title>${options.caption.replace(/</g, '&lt;')}</title>` +
+      '<style>@page{margin:12mm}html,body{margin:0;background:#fff}body{display:flex;justify-content:center;padding:8mm}svg{width:100%;max-width:120mm;height:auto}</style>' +
+      `</head><body>${svg}</body></html>`,
+  )
+  win.document.close()
+  win.focus()
+  // A document.write'd page has no reliable `load` to wait on; give the SVG a beat to lay out, then print.
+  window.setTimeout(() => win.print(), 300)
+  return true
+}

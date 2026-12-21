@@ -36,8 +36,10 @@ function systemTheme(): Theme {
 function readInitialPreference(): ThemePreference {
   const stored = localStorage.getItem(STORAGE_KEY)
   if (stored === 'light' || stored === 'dark' || stored === 'system') return stored
-  // No stored choice: default to following the system (the Figma default).
-  return 'system'
+  // No stored choice: Light — every Figma storefront frame (and the appearance sheet's selected row) is
+  // light, and the old storefront defaulted to light too. A guest can still pick Dark/System; the choice
+  // is remembered on this device.
+  return 'light'
 }
 
 function resolve(pref: ThemePreference): Theme {

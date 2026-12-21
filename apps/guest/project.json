@@ -25,6 +25,12 @@
     },
     "lint": {
       "command": "eslint apps/guest/src"
+    },
+    "test": {
+      "command": "vitest run",
+      "options": {
+        "cwd": "apps/guest"
+      }
     }
   }
 }

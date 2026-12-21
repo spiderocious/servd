@@ -1,6 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiClient, EP } from '@servd/api'
-import type { OwnerArea, OwnerBranch, OwnerTable, TableInput } from '../types/tables'
+import type { OwnerArea, OwnerBranch, OwnerTable, SlugCheck, TableInput, TableQrInfo, TableUpdate } from '../types/tables'
 
 /* ── Query keys ──────────────────────────────────────────────────────────────────────────────── */
 
@@ -18,6 +18,12 @@ export const tablesKeys = {
   // Prefix for invalidating EVERY filter variant at once (after a mutation) — any filtered list
   // refetches, not just the unfiltered one.
   tablesPrefix: () => ['owner', 'tables'] as const,
+  /** One table (with `menuGroupIds`) — the details modal. */
+  detail: (id: string) => ['owner', 'tables', 'detail', id] as const,
+  /** A table's QR link. */
+  qr: (id: string) => ['owner', 'tables', id, 'qr'] as const,
+  slugCheck: (slug: string, excludeId: string | null) => ['owner', 'tables', 'slug-check', slug, excludeId ?? ''] as const,
+  menuGroups: () => ['owner', 'menu-groups'] as const,
   areas: (branchId: string) => ['owner', 'business', 'branches', branchId, 'areas'] as const,
   branches: () => ['owner', 'business', 'branches'] as const,
 }
@@ -110,4 +116,117 @@ export function useDeleteTable() {
     },
     onSettled: () => void qc.invalidateQueries({ queryKey: tablesKeys.tablesPrefix() }),
   })
+}
+
+/* ── Single table, QR, slug, menu groups (note-2 #42) ────────────────────────────────────────── */
+
+/** One table with its pinned `menuGroupIds` (only the single-table GET returns them). */
+export function useTable(id: string | null) {
+  return useQuery({
+    queryKey: tablesKeys.detail(id ?? ''),
+    queryFn: () => apiClient.get<OwnerTable>(EP.OWNER_TABLE(id ?? '')),
+    enabled: id !== null && id !== '',
+    // Always refetch on open: the details editor seeds its autosaving draft from this once, so it must
+    // never start from a cached copy that predates the owner's last edit.
+    staleTime: 0,
+  })
+}
+
+/** The table's QR short link (`url` uses the custom slug when it has one). */
+export function useTableQr(id: string | null) {
+  return useQuery({
+    queryKey: tablesKeys.qr(id ?? ''),
+    queryFn: () => apiClient.get<TableQrInfo>(EP.OWNER_TABLE_QR(id ?? '')),
+    enabled: id !== null && id !== '',
+    staleTime: 30 * 1000,
+  })
+}
+
+/** Is this table link free? Runs only for a non-empty slug; `excludeId` lets a table keep its own. The
+ * server is the authority (shape, reserved words, other tables, real QR codes). */
+export function useSlugCheck(slug: string, excludeId: string | null) {
+  return useQuery({
+    queryKey: tablesKeys.slugCheck(slug, excludeId),
+    queryFn: () => {
+      const qs = new URLSearchParams({ slug })
+      if (excludeId) qs.set('exclude', excludeId)
+      return apiClient.get<SlugCheck>(`${EP.OWNER_TABLE_SLUG_CHECK}?${qs.toString()}`)
+    },
+    enabled: slug !== '',
+    retry: false,
+    staleTime: 30 * 1000,
+  })
+}
+
+/** Non-hook form of the availability check, for picking a free default link while creating a table. */
+export function checkSlug(slug: string): Promise<SlugCheck> {
+  return apiClient.get<SlugCheck>(`${EP.OWNER_TABLE_SLUG_CHECK}?${new URLSearchParams({ slug }).toString()}`)
+}
+
+/** The business's menu groups, as the table form needs them: which exist, when they show, are they live.
+ * Same endpoint + cache key as the menu feature, so the two share one cache entry (coordination through
+ * the query cache, not an import). */
+export interface TableMenuGroup {
+  id: string
+  name: string
+  live: boolean
+  /** JSON-encoded schedule array; `"[]"` = always shown. */
+  schedule: string
+}
+
+export function useTableMenuGroups() {
+  return useQuery({
+    queryKey: tablesKeys.menuGroups(),
+    queryFn: () => apiClient.get<TableMenuGroup[]>(EP.OWNER_MENU_GROUPS),
+    staleTime: 2 * 60 * 1000,
+  })
+}
+
+/** The key shared by the details modal's save mutations, so a reopened modal can wait for them to land. */
+export const TABLE_SAVE_KEY = ['owner', 'tables', 'save'] as const
+
+/** Edit a table. The server replaces only what is sent (`undefined` = unchanged; `slug: ''` clears it). */
+export function useUpdateTable() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationKey: TABLE_SAVE_KEY,
+    mutationFn: ({ id, patch }: { id: string; patch: TableUpdate }) =>
+      apiClient.patch<OwnerTable>(EP.OWNER_TABLE(id), patch),
+    onSuccess: (_t, { id }) => {
+      void qc.invalidateQueries({ queryKey: tablesKeys.tablesPrefix() })
+      void qc.invalidateQueries({ queryKey: tablesKeys.qr(id) })
+    },
+  })
+}
+
+/** Replace the menu groups a table shows. */
+export function useSetTableMenuGroups() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationKey: TABLE_SAVE_KEY,
+    mutationFn: ({ id, menuGroupIds }: { id: string; menuGroupIds: string[] }) =>
+      apiClient.patch<unknown>(EP.OWNER_TABLE_MENU_GROUPS(id), { menuGroupIds }),
+    onSuccess: (_r, { id }) => {
+      void qc.invalidateQueries({ queryKey: tablesKeys.detail(id) })
+      void qc.invalidateQueries({ queryKey: tablesKeys.tablesPrefix() })
+    },
+  })
+}
+
+/** Pause/resume one table by id (the details modal's "Accept orders" switch / Pause button). */
+export function useSetTablePaused() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, paused }: { id: string; paused: boolean }) =>
+      apiClient.post<OwnerTable>(paused ? EP.OWNER_TABLE_PAUSE(id) : EP.OWNER_TABLE_RESUME(id), {}),
+    onSuccess: (_t, { id }) => {
+      void qc.invalidateQueries({ queryKey: tablesKeys.detail(id) })
+      void qc.invalidateQueries({ queryKey: tablesKeys.tablesPrefix() })
+    },
+  })
+}
+
+/** How many table saves (edits / menu-group changes) are in flight right now. */
+export function usePendingTableSaves(): number {
+  return useIsMutating({ mutationKey: TABLE_SAVE_KEY })
 }

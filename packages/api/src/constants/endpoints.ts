@@ -75,6 +75,10 @@ export const EP = {
 
   /* Menu — guest menu, authoring, kitchen board */
   GUEST_MENU: (tableToken: string) => `/menu/${tableToken}`,
+  /** Public read of an owner menu-preview (the signed token is the credential; read-only). */
+  GUEST_MENU_PREVIEW: (token: string) => `/menu-preview/${token}`,
+  /** Owner mints a long-lived signed preview link ({groupId?} — omit for every menu). */
+  OWNER_MENU_PREVIEW_LINKS: '/owner/menu-preview-links',
   OWNER_MENU_GROUPS: '/owner/menu-groups',
   OWNER_MENU_GROUP: (id: string) => `/owner/menu-groups/${id}`,
   OWNER_MENU_GROUP_CATEGORIES: (id: string) => `/owner/menu-groups/${id}/categories`,
@@ -92,6 +96,8 @@ export const EP = {
   /** FLAG-23: real guest-initiated charge — creates a pending PaymentRow so the provider webhook
    * (real or mock) has something to find and actually flip the order to paid. */
   GUEST_ORDER_PAY: (tableToken: string) => `/orders/${tableToken}/pay`,
+  /** Read-only price preview of a basket: subtotal, taxes, total (nothing is placed). */
+  GUEST_ORDER_QUOTE: (tableToken: string) => `/orders/${tableToken}/quote`,
   ORDER_TRACK: (ref: string) => `/orders/ref/${ref}/track`,
   /** FLAG-17: owner's cross-branch, date-filterable, cursor-paginated sales archive. */
   OWNER_ORDERS: '/owner/orders',
@@ -190,6 +196,8 @@ export const EP = {
   OWNER_TABLE_MENU_GROUPS: (id: string) => `/owner/tables/${id}/menu-groups`,
   OWNER_TABLE_QR: (id: string) => `/owner/tables/${id}/qr`,
   OWNER_TABLE_SCANS: (id: string) => `/owner/tables/${id}/scans`,
+  /** Live availability of a candidate table link: `?slug=&exclude=<tableId>` (note-2 #42). */
+  OWNER_TABLE_SLUG_CHECK: '/owner/table-slug-check',
   TABLE_SCAN: (token: string) => `/t/${token}/scan`,
   // GAP 3: staff-reachable table list (take-orders) for real labels on Kitchen/Waiter boards.
   STAFF_BRANCH_TABLES: (branchId: string) => `/staff/branches/${branchId}/tables`,

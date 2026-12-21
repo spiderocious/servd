@@ -1,28 +1,30 @@
 import { cn } from '@servd/core'
-import { Bell } from '@icons'
+import { ServiceBell } from '../../icons'
 
 export interface CallWaiterButtonProps {
   onClick?: () => void
+  /** Override the label (e.g. "Finding a waiter…" while a call is live). */
+  label?: string
   className?: string
 }
 
 /**
- * CallWaiterButton — the guest's "Call waiter" pill (bell icon + brand fill + card shadow). Ported
- * from the old frontend `ui/components/call-waiter-button.tsx`; same design + behavior, Tailwind in v4
- * shorthand (`shadow-[var(--shadow-1)]` → `shadow-card`).
+ * CallWaiterButton — the floating "Call waiter" pill (Figma 2036:1047): brand fill, the concierge bell,
+ * "Call waiter" in semibold and a soft brand-tinted drop shadow. Used as the phone FAB; the desktop header
+ * has its own outline variant.
  */
-export function CallWaiterButton({ onClick, className }: Readonly<CallWaiterButtonProps>) {
+export function CallWaiterButton({ onClick, label = 'Call waiter', className }: Readonly<CallWaiterButtonProps>) {
   return (
     <button
       type="button"
       onClick={onClick}
       className={cn(
-        'inline-flex h-11 items-center gap-2 rounded-pill bg-brand px-5 text-[15px] font-semibold leading-5 text-white shadow-card transition-colors hover:bg-brand-hover',
+        'inline-flex h-11 cursor-pointer items-center gap-2 whitespace-nowrap rounded-pill bg-brand px-5 text-sm font-semibold leading-5 text-text-on-dark shadow-[0_8px_24px_-4px_#1e3a8a66] transition-colors hover:bg-brand-hover',
         className,
       )}
     >
-      <Bell size={16} />
-      Call waiter
+      <ServiceBell size={18} />
+      {label}
     </button>
   )
 }

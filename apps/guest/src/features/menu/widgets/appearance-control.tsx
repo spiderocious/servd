@@ -1,27 +1,32 @@
-import { useEffect, useRef, useState } from 'react'
-import { AppearancePicker, Button, Drawer } from '@servd/ui'
-import { Sun, Moon } from '@icons'
+import { useEffect, useRef } from 'react'
+import { AppearancePicker, Drawer } from '@servd/ui'
 import { useTheme } from '../../../app/theme/theme-provider'
 
 /**
- * The guest storefront's appearance control (Figma 2036:1374): a sun/moon trigger in the header that
- * opens the Light / Dark / System chooser — a **bottom sheet on mobile**, a **popover anchored under
- * the button on desktop** (per the Figma component note). Replaces the old binary toggle button; the
- * chooser writes the guest's preference through `useTheme().setPreference`.
+ * The storefront's appearance chooser (Figma 2036:1374 sheet · 2036:5534 popover): Light / Dark / System.
+ * A **bottom sheet on phone**, a **popover under the header's theme button on desktop**. The trigger lives
+ * in the header, so this is controlled — render it with `open` and it draws the right surface; picking an
+ * option writes the guest's preference through `useTheme()` and closes it.
  */
-export function AppearanceControl({ isDesktop }: { isDesktop: boolean }) {
-  const { theme, preference, setPreference } = useTheme()
-  const [open, setOpen] = useState(false)
-  const anchorRef = useRef<HTMLDivElement>(null)
+export function AppearanceControl({
+  open,
+  isDesktop,
+  onClose,
+}: Readonly<{ open: boolean; isDesktop: boolean; onClose: () => void }>) {
+  const { preference, setPreference } = useTheme()
+  const panelRef = useRef<HTMLDivElement>(null)
 
-  // Desktop popover: close on outside click / Escape.
+  // Desktop popover: close on outside click / Escape. (The theme button itself toggles, so clicks on it
+  // are treated as inside via its own handler — it sits outside this panel but calls onClose itself.)
   useEffect(() => {
     if (!open || !isDesktop) return
     const onDown = (e: MouseEvent) => {
-      if (anchorRef.current && !anchorRef.current.contains(e.target as Node)) setOpen(false)
+      const el = panelRef.current
+      const target = e.target as Node
+      if (el && !el.contains(target) && !(target as Element).closest?.('[aria-label="Appearance"]')) onClose()
     }
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
+      if (e.key === 'Escape') onClose()
     }
     document.addEventListener('mousedown', onDown)
     document.addEventListener('keydown', onKey)
@@ -29,71 +34,48 @@ export function AppearanceControl({ isDesktop }: { isDesktop: boolean }) {
       document.removeEventListener('mousedown', onDown)
       document.removeEventListener('keydown', onKey)
     }
-  }, [open, isDesktop])
+  }, [open, isDesktop, onClose])
 
-  const trigger = (
-    <Button
-      variant="ghost"
-      size="sm"
-      iconOnly
-      onClick={() => setOpen((v) => !v)}
-      aria-haspopup="dialog"
-      aria-expanded={open}
-      aria-label="Appearance"
-    >
-      {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-    </Button>
+  const picker = (header: 'popover' | 'sheet') => (
+    <AppearancePicker
+      value={preference}
+      onChange={(choice) => {
+        setPreference(choice)
+        onClose()
+      }}
+      header={header}
+      onClose={onClose}
+    />
   )
 
   if (isDesktop) {
+    if (!open) return null
     return (
-      <div ref={anchorRef} style={{ position: 'relative' }}>
-        {trigger}
-        {open ? (
-          <div
-            role="dialog"
-            aria-label="Appearance"
-            style={{
-              position: 'absolute',
-              top: 'calc(100% + 8px)',
-              right: 0,
-              width: 300,
-              zIndex: 60,
-              padding: 12,
-              borderRadius: 16,
-              backgroundColor: 'var(--color-panel-bg)',
-              border: '1px solid var(--color-border-subtle)',
-              boxShadow: '0 12px 32px rgba(0,0,0,0.16)',
-            }}
-          >
-            <AppearancePicker
-              value={preference}
-              onChange={(c) => {
-                setPreference(c)
-                setOpen(false)
-              }}
-              header="none"
-            />
-          </div>
-        ) : null}
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-label="Appearance options"
+        style={{
+          backgroundColor: 'var(--color-panel-bg)',
+          position: 'absolute',
+          top: 'calc(100% + 8px)',
+          right: 0,
+          width: 364,
+          zIndex: 60,
+          padding: 16,
+          borderRadius: 24,
+          boxShadow: '0 12px 32px rgba(0,0,0,0.16)',
+          border: '1px solid var(--color-border-subtle)',
+        }}
+      >
+        {picker('popover')}
       </div>
     )
   }
 
   return (
-    <>
-      {trigger}
-      <Drawer open={open} direction="bottom" onClose={() => setOpen(false)}>
-        <AppearancePicker
-          value={preference}
-          onChange={(c) => {
-            setPreference(c)
-            setOpen(false)
-          }}
-          header="sheet"
-          onClose={() => setOpen(false)}
-        />
-      </Drawer>
-    </>
+    <Drawer open={open} direction="bottom" onClose={onClose}>
+      {picker('sheet')}
+    </Drawer>
   )
 }

@@ -48,6 +48,10 @@ export {
   /* Restaurant / domain */
   RiRestaurant2Line as UtensilsCrossed,
   RiRestaurantLine as Utensils,
+  RiShoppingCartLine as ShoppingCart,
+  RiMedalLine as Medal,
+  RiGobletLine as Goblet,
+  RiCake3Line as Cake,
   RiQrCodeLine as QrCode,
   RiReceiptLine as Receipt,
   RiTeamLine as Users,
@@ -93,4 +97,16 @@ export {
   /* Food / bowl (menu empty state) */
   RiBowlLine as BowlLine,
   RiFileAddLine as FileAddLine,
+  /* Table QR flow (note-2 #42) */
+  RiShuffleLine as Shuffle,
+  RiPrinterLine as Printer,
+  RiLinkM as Link2,
+  RiPauseCircleLine as PauseCircle,
+  RiPlayCircleLine as PlayCircle,
+  RiImageLine as ImageIcon,
+  RiCornerDownLeftLine as CornerDownLeft,
+  RiFileCodeLine as FileCode,
 } from '@remixicon/react'
+
+/* Icons copied from the storefront Figma (no library equivalent) — see figma-icons.tsx. */
+export { ServiceBell, SunMoon } from './figma-icons'

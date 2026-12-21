@@ -2,53 +2,37 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
 import {
-  Avatar,
   Box,
   Button,
   CallWaiterButton,
-  CartBar,
-  CategoryPill,
   Center,
-  Grid,
-  ItemCardGrid,
-  ItemCardPopular,
-  Row,
+  FloatingCheckout,
   Stack,
+  StorefrontHeader,
   Text,
-  WaiterCallModal,
   useIsMobile,
 } from '@servd/ui'
-import type { WaiterCallStep } from '@servd/ui'
 import { apiClient, EP } from '@servd/api'
 import { QrCode, RefreshCw, Pencil, AlertCircle } from '@icons'
 import type { CallReasonView } from '../../data/types'
-import { displayPrice, formatNaira, useCart, useMenu } from '../../data/use-cart'
+import { useCart, useMenu } from '../../data/use-cart'
 import { useWaiterCall } from '../../data/use-waiter-call'
+import { useGuestOrders } from '../../data/use-guest-orders'
+import { useGuestName } from '../../data/use-guest-name'
 import { QrScanner } from '../entry'
 import { MealView } from './widgets/meal-view'
-import { CartPanel } from './widgets/cart-panel'
-import { CallForm } from './widgets/call-form'
+import { Basket } from './widgets/basket'
+import { Checkout } from './widgets/checkout'
+import { CallFlow, type CallPanel } from './widgets/call-flow'
 import { MenuSkeleton } from './widgets/menu-skeleton'
+import { MenuSections } from './widgets/menu-sections'
+import { CategoryNav } from './widgets/category-nav'
+import { filterMenu } from './helpers/filter-menu'
+import { tableDisplayName } from './helpers/table-name'
 import { AppearanceControl } from './widgets/appearance-control'
+import { NameGate } from './widgets/name-gate'
 
-type Overlay = 'none' | 'callForm' | 'status' | 'cart' | 'meal'
-
-/** Map the guest call phase → the frozen WaiterCallModal's callState + steps. */
-function callStateFor(phase: string): 'finding' | 'on_the_way' | 'arrived' {
-  if (phase === 'arrived') return 'arrived'
-  if (phase === 'onTheWay' || phase === 'late') return 'on_the_way'
-  return 'finding'
-}
-function stepsFor(phase: string): WaiterCallStep[] {
-  const findingDone = phase !== 'finding'
-  const onWayState = phase === 'arrived' ? 'done' : phase === 'onTheWay' || phase === 'late' ? 'active' : 'pending'
-  const arrivedState = phase === 'arrived' ? 'active' : 'pending'
-  return [
-    { label: 'Finding a waiter', state: findingDone ? 'done' : 'active' },
-    { label: phase === 'late' ? 'Still on the way' : 'On the way', state: onWayState },
-    { label: 'At your table', state: arrivedState },
-  ]
-}
+type Overlay = 'none' | 'cart' | 'summary' | 'meal'
 
 /**
  * @figma-screen Guest · Menu / Browse (storefront)
@@ -71,9 +55,14 @@ export function MenuScreen({ demo = false }: { demo?: boolean } = {}) {
   const isMobile = useIsMobile()
   const isDesktop = !isMobile
   const [overlay, setOverlay] = useState<Overlay>('none')
+  const [search, setSearch] = useState('')
+  const [callPanel, setCallPanel] = useState<CallPanel>('none')
+  const [themeOpen, setThemeOpen] = useState(false)
 
   const menu = useMenu(tableToken, { demo })
-  const cart = useCart(tableToken, menu.getItem, menu.hasItem)
+  const cart = useCart(tableToken, menu.getItem, menu.hasItem, menu.status === 'ready')
+  const guestOrders = useGuestOrders(demo ? undefined : tableToken)
+  const guestName = useGuestName()
   const { call, request, callAgain, cancel, reset } = useWaiterCall(demo ? undefined : tableToken)
 
   const [callReasons, setCallReasons] = useState<CallReasonView[]>([])
@@ -93,17 +82,29 @@ export function MenuScreen({ demo = false }: { demo?: boolean } = {}) {
 
   const [activeCategory, setActiveCategory] = useState('popular')
   const categories = useMemo(
-    () => [{ id: 'popular', label: 'Popular' }, ...menu.categories.map((c) => ({ id: c.id, label: c.name }))],
-    [menu.categories],
+    () => [
+      ...(menu.popular.length > 0 ? [{ id: 'popular', label: 'Popular' }] : []),
+      ...menu.categories.map((c) => ({ id: c.id, label: c.name })),
+    ],
+    [menu.categories, menu.popular.length],
   )
 
   const callActive = call.phase !== 'idle'
-  const reason = useMemo(() => callReasons.find((r) => r.id === call.reasonId), [callReasons, call.reasonId])
-  const openCallWaiter = useCallback(() => setOverlay(callActive ? 'status' : 'callForm'), [callActive])
+  const fabLabel =
+    call.phase === 'finding'
+      ? 'Finding a waiter…'
+      : call.phase === 'onTheWay'
+        ? `${call.waiterName || 'A waiter'} is on the way`
+        : call.phase === 'late'
+          ? 'Still on the way'
+          : call.phase === 'arrived'
+            ? 'Request complete'
+            : 'Call waiter'
+  const openCallWaiter = useCallback(() => setCallPanel(callActive ? 'status' : 'form'), [callActive])
 
   // A failed call reverts to idle with `error` set — keep the form open so the guest sees why.
   useEffect(() => {
-    if (call.error) setOverlay('callForm')
+    if (call.error) setCallPanel('form')
   }, [call.error])
 
   const selectCategory = useCallback((id: string) => {
@@ -184,96 +185,81 @@ export function MenuScreen({ demo = false }: { demo?: boolean } = {}) {
   }
 
   const restaurantName = menu.business?.name ?? 'Menu'
+  const searching = search.trim().length > 0
+  const results = searching ? filterMenu(menu.categories, search) : menu.categories
+  const resultCount = results.reduce((n, c) => n + c.items.length, 0)
 
   return (
     <Box bg="panel" style={{ minHeight: '100dvh' }}>
-      {/* Header */}
-      <Box bg="panel" px={4} py={3} border="border" style={{ position: 'sticky', top: 0, zIndex: 30, borderWidth: 0, borderBottomWidth: 1 }}>
-        <Row gap={3} align="center" justify="between">
-          <Row gap={2} align="center" style={{ minWidth: 0 }}>
-            {/* Storefront logo (Figma 6:14886) — the restaurant's brand mark beside its name. */}
-            <Avatar name={restaurantName} src={menu.business?.logoUrl ?? undefined} size="sm" tone="brand" />
-            <Text size="xl" weight="semibold" truncate>
-              {restaurantName}
-            </Text>
-          </Row>
-          <Row gap={2} align="center">
-            {/* One appearance control → Light/Dark/System chooser (bottom sheet on phone, popover on
-                desktop). Figma 2036:1374. Replaces the earlier binary toggle button. */}
-            <AppearanceControl isDesktop={isDesktop} />
-          </Row>
-        </Row>
-        <Box style={{ overflowX: 'auto', marginTop: 12 }}>
-          <Row gap={2}>
-            {categories.map((c) => (
-              <CategoryPill key={c.id} label={c.label} active={c.id === activeCategory} onClick={() => selectCategory(c.id)} />
-            ))}
-          </Row>
-        </Box>
+      {/* Sticky top: header + category chips */}
+      <Box bg="panel" style={{ position: 'sticky', top: 0, zIndex: 30 }}>
+        <StorefrontHeader
+          name={restaurantName}
+          logoUrl={menu.business?.logoUrl ?? null}
+          location={menu.business?.location ?? ''}
+          tableLabel={tableDisplayName(menu.table?.label)}
+          search={search}
+          onSearchChange={setSearch}
+          cartCount={cart.count}
+          cartLabel={cart.count === 0 && guestOrders.active.length > 0 ? 'Order in progress' : undefined}
+          onCart={() => setOverlay('cart')}
+          onCallWaiter={openCallWaiter}
+          callLabel={callActive ? fabLabel : undefined}
+          onThemeToggle={() => setThemeOpen((v) => !v)}
+          themeOpen={themeOpen}
+          themePanel={<AppearanceControl open={themeOpen && isDesktop} isDesktop onClose={() => setThemeOpen(false)} />}
+        />
+        {!searching && (
+          <Box border="border" style={{ borderWidth: 0, borderBottomWidth: 0.5 }}>
+            <CategoryNav categories={categories} activeId={activeCategory} onSelect={selectCategory} isPhone={isMobile} />
+          </Box>
+        )}
       </Box>
+      {!isDesktop && <AppearanceControl open={themeOpen} isDesktop={false} onClose={() => setThemeOpen(false)} />}
 
       {/* Menu body */}
-      <Box px={4} py={4} style={{ maxWidth: 1200, marginInline: 'auto', paddingBottom: 140 }}>
-        <Stack gap={8}>
-          {menu.popular.length > 0 && (
-            <Box id="menu-popular" style={{ scrollMarginTop: 120 }}>
-              <Stack gap={3}>
+      <Box style={{ maxWidth: 1200, marginInline: 'auto', paddingInline: isMobile ? 12 : 24, paddingTop: isMobile ? 16 : 72, paddingBottom: 160 }}>
+        {searching ? (
+          resultCount > 0 ? (
+            <Stack gap={4}>
+              <Text as="h2" size="xl" font="display">
+                {resultCount} {resultCount === 1 ? 'result' : 'results'} for “{search.trim()}”
+              </Text>
+              <MenuSections popular={[]} categories={results} isPhone={isMobile} onOpen={openMeal} />
+            </Stack>
+          ) : (
+            <Center style={{ minHeight: 280 }}>
+              <Stack gap={1} align="center">
                 <Text as="h2" size="xl" font="display">
-                  Popular
+                  Nothing found
                 </Text>
-                <Grid cols={{ base: 2, md: 3 }} gap={4}>
-                  {menu.popular.map((it) => (
-                    <ItemCardPopular
-                      key={it.id}
-                      name={it.name}
-                      price={formatNaira(displayPrice(it))}
-                      prepTime={it.prepMinutes ? `${it.prepMinutes} min` : ''}
-                      imageUrl={it.photoUrl ?? undefined}
-                      onClick={() => openMeal(it.id)}
-                    />
-                  ))}
-                </Grid>
-              </Stack>
-            </Box>
-          )}
-
-          {menu.categories.map((category) => (
-            <Box key={category.id} id={`menu-${category.id}`} style={{ scrollMarginTop: 120 }}>
-              <Stack gap={3}>
-                <Text as="h2" size="xl" font="display">
-                  {category.name}
+                <Text tone="text-muted" align="center">
+                  No dishes match “{search.trim()}”. Try a different word.
                 </Text>
-                <Grid cols={{ base: 2, md: 3, lg: 4 }} gap={4}>
-                  {category.items.map((it) => (
-                    <ItemCardGrid
-                      key={it.id}
-                      name={it.name}
-                      price={formatNaira(displayPrice(it))}
-                      variationCount={(it.variations ?? []).filter((v) => v.price).length}
-                      imageUrl={it.photoUrl ?? undefined}
-                      onClick={() => openMeal(it.id)}
-                    />
-                  ))}
-                </Grid>
               </Stack>
-            </Box>
-          ))}
-        </Stack>
+            </Center>
+          )
+        ) : (
+          <MenuSections popular={menu.popular} categories={menu.categories} isPhone={isMobile} onOpen={openMeal} />
+        )}
       </Box>
 
-      {/* Bottom-fixed FAB + cart bar */}
-      <Box style={{ position: 'fixed', insetInline: 0, bottom: 0, zIndex: 40, padding: 16, pointerEvents: 'none' }}>
-        <Stack gap={3} align="center">
+      {/* Floating: Call waiter FAB (phone only — desktop has it in the header) + the checkout pill */}
+      {isMobile && !callActive && (
+        <Box style={{ position: 'fixed', insetInline: 0, bottom: cart.count > 0 ? 76 : 16, zIndex: 40, display: 'flex', justifyContent: 'center', pointerEvents: 'none' }}>
           <Box style={{ pointerEvents: 'auto' }}>
-            <CallWaiterButton onClick={openCallWaiter} />
+            <CallWaiterButton onClick={openCallWaiter} label={callActive ? fabLabel : 'Call waiter'} />
           </Box>
-          {cart.count > 0 && (
-            <Box style={{ pointerEvents: 'auto', width: '100%', maxWidth: 420 }}>
-              <CartBar orderCount={cart.count} onView={() => setOverlay('cart')} onEdit={() => setOverlay('cart')} onCheckout={() => setOverlay('cart')} />
-            </Box>
-          )}
-        </Stack>
-      </Box>
+        </Box>
+      )}
+      {cart.count > 0 && (
+        <FloatingCheckout
+          count={cart.count}
+          onView={() => setOverlay('cart')}
+          onEdit={() => setOverlay('cart')}
+          onCheckout={() => setOverlay('summary')}
+        />
+      )}
 
       {/* Overlays */}
       {overlay === 'meal' && mealId && (
@@ -289,44 +275,48 @@ export function MenuScreen({ demo = false }: { demo?: boolean } = {}) {
         />
       )}
 
-      {overlay === 'cart' && tableToken && (
-        <CartPanel tableToken={tableToken} cart={cart} getItem={menu.getItem} isDesktop={isDesktop} onClose={close} />
-      )}
-
-      {overlay === 'callForm' && (
-        <CallForm
-          reasons={callReasons}
-          error={call.error}
-          isDesktop={isDesktop}
+      {overlay === 'cart' && (
+        <Basket
+          tableToken={tableToken}
+          demo={demo}
+          cart={cart}
+          getItem={menu.getItem}
+          orders={guestOrders.orders}
           onClose={close}
-          onSubmit={(reasonId, note) => {
-            request(reasonId, note)
-            setOverlay('status')
+          onCheckout={() => setOverlay('summary')}
+        />
+      )}
+
+      {overlay === 'summary' && (
+        <Checkout
+          tableToken={tableToken}
+          demo={demo}
+          cart={cart}
+          getItem={menu.getItem}
+          onBack={() => setOverlay('cart')}
+          onPlaced={(ref) => {
+            guestOrders.add(ref)
+            setOverlay('cart')
           }}
         />
       )}
 
-      {overlay === 'status' && callActive && (
-        <WaiterCallModal
-          callState={callStateFor(call.phase)}
-          reason={reason?.label ?? 'A waiter'}
-          tableLabel="Your table"
-          etaSeconds={Math.max(0, call.estimateSeconds - call.elapsedSeconds)}
-          etaTotalSeconds={call.estimateSeconds}
-          steps={stepsFor(call.phase)}
-          onCancel={() => {
-            if (call.phase === 'late') callAgain()
-            else {
-              cancel()
-              close()
-            }
-          }}
-          onClose={() => {
-            reset()
-            close()
-          }}
-        />
+      {/* The owner turned on "Ask for the guest's name before ordering": gate the menu until one is saved. */}
+      {!demo && menu.requireGuestName && !guestName.name && (
+        <NameGate restaurantName={menu.business?.name ?? ''} onSave={guestName.save} />
       )}
+
+      <CallFlow
+        panel={callPanel}
+        onPanel={setCallPanel}
+        call={call}
+        tableName={tableDisplayName(menu.table?.label)}
+        reasons={callReasons}
+        onRequest={request}
+        onCallAgain={callAgain}
+        onCancel={cancel}
+        onReset={reset}
+      />
     </Box>
   )
 }

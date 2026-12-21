@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ApiError, ROUTES, resolveError } from '@servd/core'
 import { Box, Center, ErrorState, Spinner, Stack, Text, useToast } from '@servd/ui'
+import { useOpenMenuPreview } from '@servd/api'
 import { useMenuCategories, useMenuGroups, useMenuItems } from './api/use-menu-group'
 import { useDeleteItem, useDuplicateItem, useUpdateItem } from './api/use-menu-group'
 import { GroupHeader } from './parts/group-header'
@@ -31,6 +32,7 @@ export function MenuGroupScreen() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const { toast } = useToast()
+  const preview = useOpenMenuPreview()
 
   // Tab follows the URL segment so /categories and /add-ons deep-link straight to that tab.
   const tabFromPath: Tab = pathname.endsWith('/categories')
@@ -125,7 +127,7 @@ export function MenuGroupScreen() {
       <GroupHeader
         group={group}
         onBreadcrumb={() => navigate(ROUTES.OWNER.MENU.absPath)}
-        onPreview={() => toast('Guest preview opens the guest app — coming soon', 'info')}
+        onPreview={() => preview.open(groupId, { onError: (e) => errToast(e, 'Could not open the guest preview.') })}
         onSettings={() => toast('Menu settings are coming soon', 'info')}
         onTypeIn={() => addManual()}
         onSnap={() => navigate(ROUTES.OWNER.MENU_AI_SNAP_PHOTOS.absPath, { state: { groupId } })}

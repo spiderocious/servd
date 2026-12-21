@@ -7,7 +7,14 @@ export interface GuestBusiness {
   id: string
   name: string
   /** Optional brand logo; the storefront header shows it, else the name initials. */
-  logoUrl?: string
+  logoUrl?: string | null
+  /** Branch area, e.g. "Bodija, Ibadan" — the header's location line. */
+  location?: string
+}
+
+/** The table this guest scanned (the header's "Table 2" chip). */
+export interface GuestTable {
+  label: string
 }
 
 export interface GuestGroup {
@@ -58,6 +65,32 @@ export interface GuestMenuView {
   menuGroup: GuestGroup
   categories: GuestCategory[]
   currency: string
+  /** Absent on previews and demo data. */
+  table?: GuestTable
+  /** The table asks the guest for their name before ordering (owner setting). Absent = no. */
+  requireGuestName?: boolean
+}
+
+/* ── Owner preview (read-only) ── */
+
+/** Schedule-aware state of one previewed menu (applied in the restaurant's local time). */
+export type PreviewMenuStatus = 'live' | 'off_schedule' | 'draft'
+
+export interface PreviewMenuView {
+  menuGroup: GuestGroup
+  status: PreviewMenuStatus
+  /** Raw schedule JSON (label it with `scheduleLabel` from @servd/core). */
+  schedule: string
+  categories: GuestCategory[]
+}
+
+export interface MenuPreviewView {
+  preview: true
+  business: GuestBusiness
+  currency: string
+  /** One-menu link ⇒ no switcher; all-menus link ⇒ switch between `menus`. */
+  single: boolean
+  menus: PreviewMenuView[]
 }
 
 /* ── Place order / track ── */
@@ -98,6 +131,13 @@ export interface OrderView {
   voidedAt: string | null
 }
 
+/** `POST /orders/:token/quote` — what placing the basket right now would charge (nothing is placed). */
+export interface QuoteView {
+  subtotal: Money
+  taxTotal: Money
+  total: Money
+}
+
 export interface OrderTrackView {
   ref: string
   status: string
@@ -108,6 +148,10 @@ export interface OrderTrackView {
   lines: OrderLineView[]
   placedAt: string
   readyAt: string | null
+  /** unpaid | paid — drives "Pay now" vs "Paid" on a tracked order. */
+  paymentState?: string
+  /** When the kitchen started it (null while still incoming) — the "time spent" timer's origin. */
+  startedAt?: string | null
 }
 
 /* ── Waiter call ── */
@@ -118,6 +162,12 @@ export interface CallGuestView {
   estimateSeconds: number
   takingLonger: boolean
   createdAt: string
+  /** Display data for the status card (all optional: older servers / mock may omit them). */
+  reasonLabel?: string | null
+  tableLabel?: string
+  waiterName?: string
+  acceptedAt?: string | null
+  doneAt?: string | null
 }
 
 export interface CallReasonView {

@@ -138,6 +138,10 @@ export const ROUTES = {
     // redirects "/m/<code>" to the guest host (buy.getservd.io/<code>), so the guest app itself never
     // sees a "/t/" or "/m/" segment — only "/<code>". (Go-live decision 2026-12-21: no "/t/" anywhere.)
     MENU: { absPath: "/:code", relativePath: ":code" },
+    // Owner → guest preview (read-only): `/preview/<signed token>`. The token is minted by the owner app
+    // (POST /owner/menu-preview-links) and covers one menu or all of a business's menus. Two segments, so
+    // it never collides with the bare "/<code>" storefront route.
+    PREVIEW: { absPath: "/preview/:token", relativePath: "preview/:token" },
     // A UI-only demo table backed by mock data, so the storefront can be shown without a real table.
     DEMO: { absPath: "/demo", relativePath: "demo" },
   },

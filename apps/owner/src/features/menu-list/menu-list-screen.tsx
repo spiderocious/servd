@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ApiError, ROUTES, resolveError } from '@servd/core'
+import { useOpenMenuPreview } from '@servd/api'
 import { Box, Button, DataTable, Input, QueryState, Row, Spacer, Stack, Switch, Text, useBreakpoint, useToast } from '@servd/ui'
 import type { DataTableColumn, MenuItem } from '@servd/ui'
-import { Plus, Search, Download, SlidersHorizontal, GripVertical } from '@icons'
+import { Plus, Search, Download, SlidersHorizontal, GripVertical, Eye } from '@icons'
 import type { MenuGroup } from '../menu-group/types/menu'
 import {
   useDeleteGroup,
@@ -82,6 +83,7 @@ function scheduleText(schedule: string): string {
 export function MenuListScreen() {
   const navigate = useNavigate()
   const { toast } = useToast()
+  const preview = useOpenMenuPreview()
   const [search, setSearch] = useState('')
   // Phone stacks the toolbar: search on its own full-width row, then the two secondary actions split a
   // row below (they'd otherwise crush the search field to an icon at 375).
@@ -205,9 +207,23 @@ export function MenuListScreen() {
       <Text as="h1" size={isPhone ? '2xl' : 'display'} weight="medium">
         Menus
       </Text>
-      <Button variant="primary" leftIcon={<Plus size={16} />} onClick={addMenu}>
-        Add menu
-      </Button>
+      <Row gap={2} align="center">
+        <Button
+          variant="secondary"
+          leftIcon={<Eye size={16} />}
+          loading={preview.isPending}
+          onClick={() =>
+            preview.open(undefined, {
+              onError: (e) => toast(e instanceof ApiError ? resolveError(e).message : 'Could not open the guest preview.', 'error'),
+            })
+          }
+        >
+          {isPhone ? 'Preview' : 'Preview all menus'}
+        </Button>
+        <Button variant="primary" leftIcon={<Plus size={16} />} onClick={addMenu}>
+          Add menu
+        </Button>
+      </Row>
     </Row>
   )
 

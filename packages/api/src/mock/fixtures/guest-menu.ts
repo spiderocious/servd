@@ -140,10 +140,11 @@ const CATEGORIES: GuestCategory[] = [
 ]
 
 const MENU = {
-  business: { id: 'biz_demo', name: 'The Peppersoup Villa' },
+  business: { id: 'biz_demo', name: 'The Peppersoup Villa', location: 'Bodija, Ibadan' },
   menuGroup: { id: 'grp_dinner', name: 'Dinner', color: null },
   categories: CATEGORIES,
   currency: 'NGN',
+  table: { label: '2' },
 }
 
 /**
@@ -213,23 +214,51 @@ interface GuestCall {
   id: string
   createdAt: number
   cancelled: boolean
+  reasonLabel?: string | null
 }
 const CALLS = new Map<string, GuestCall>()
 let callSeq = 100
 
+const MOCK_ESTIMATE_S = 20
+
 function callStatus(c: GuestCall): { status: string; takingLonger: boolean } {
   if (c.cancelled) return { status: 'cancelled', takingLonger: false }
   const ageSec = (Date.now() - c.createdAt) / 1000
-  if (ageSec > 60) return { status: 'done', takingLonger: false }
-  if (ageSec > 12) return { status: 'accepted', takingLonger: false }
-  return { status: 'open', takingLonger: ageSec > 8 }
+  if (ageSec > 66) return { status: 'done', takingLonger: false }
+  if (ageSec > 40) return { status: 'accepted', takingLonger: false }
+  // 0–20s: finding (the 20s estimate) · 20–40s: taking longer (still unaccepted) · 40–66s: on the way · then arrived
+  return { status: 'open', takingLonger: ageSec > MOCK_ESTIMATE_S }
 }
 
 // ── Handlers ───────────────────────────────────────────────────────────────────────────────────
 registerMocks([
   { method: 'GET', pattern: '/ref/call-reasons', handler: () => CALL_REASONS.map((r) => ({ ...r })) },
 
-  { method: 'GET', pattern: '/menu/:tableToken', handler: () => JSON.parse(JSON.stringify(MENU)) },
+  {
+    // The table code `name-required` simulates a table whose owner turned on "Ask for the guest's name
+    // before ordering" (note-2 #42): the menu then reports `requireGuestName: true`.
+    method: 'GET',
+    pattern: '/menu/:tableToken',
+    handler: ({ params }: MockContext) => ({
+      ...JSON.parse(JSON.stringify(MENU)),
+      ...(params.tableToken === 'name-required' ? { requireGuestName: true } : {}),
+    }),
+  },
+
+  {
+    // Read-only price preview (mirrors POST /orders/:token/quote): same unit pricing + tax as placing.
+    method: 'POST',
+    pattern: '/orders/:tableToken/quote',
+    handler: ({ body }: MockContext) => {
+      const reqLines = ((body ?? {}) as { lines?: { itemId: string; variationId?: string; sideIds?: string[]; qty: number }[] }).lines ?? []
+      if (reqLines.length === 0) {
+        throw mockError({ status: 400, code: 'SV-ORDER-EMPTY', message: 'Your basket is empty.', severity: 'business-rule' })
+      }
+      const subtotal = reqLines.reduce((sum, l) => sum + unitMinor(l.itemId, l.variationId, l.sideIds ?? []) * l.qty, 0)
+      const tax = Math.round(subtotal * 0.075)
+      return { subtotal: ngn(subtotal), taxTotal: ngn(tax), total: ngn(subtotal + tax) }
+    },
+  },
 
   {
     method: 'POST',
@@ -287,6 +316,8 @@ registerMocks([
         prepTargetMinutes: 20, lines: o.lines,
         placedAt: new Date(o.placedAt).toISOString(),
         readyAt: status === 'ready' || status === 'served' ? new Date().toISOString() : null,
+        paymentState: o.paid ? 'paid' : 'unpaid',
+        startedAt: status === 'incoming' ? null : new Date(o.placedAt + 30000).toISOString(),
       }
     },
   },
@@ -309,11 +340,13 @@ registerMocks([
   {
     method: 'POST',
     pattern: '/calls/:tableToken',
-    handler: () => {
+    handler: ({ body }: MockContext) => {
       callSeq += 1
       const id = `gcall_${callSeq}`
-      CALLS.set(id, { id, createdAt: Date.now(), cancelled: false })
-      return { id, status: 'open', estimateSeconds: 120, takingLonger: false, createdAt: new Date().toISOString() }
+      const reasonId = (body as { reasonId?: string } | null)?.reasonId
+      const reasonLabel = CALL_REASONS.find((r) => r.id === reasonId)?.label ?? null
+      CALLS.set(id, { id, createdAt: Date.now(), cancelled: false, reasonLabel })
+      return { id, status: 'open', estimateSeconds: MOCK_ESTIMATE_S, takingLonger: false, createdAt: new Date().toISOString(), reasonLabel, tableLabel: '2', waiterName: '', acceptedAt: null, doneAt: null }
     },
   },
   {
@@ -323,7 +356,13 @@ registerMocks([
       const c = CALLS.get(params.id ?? '')
       if (!c) throw mockError({ status: 404, code: 'SV-CALL-404', message: 'Call not found.' })
       const { status, takingLonger } = callStatus(c)
-      return { id: c.id, status, estimateSeconds: 120, takingLonger, createdAt: new Date(c.createdAt).toISOString() }
+      const accepted = status === 'accepted' || status === 'done'
+      return {
+        id: c.id, status, estimateSeconds: MOCK_ESTIMATE_S, takingLonger, createdAt: new Date(c.createdAt).toISOString(),
+        reasonLabel: c.reasonLabel ?? null, tableLabel: '2', waiterName: accepted ? 'Tunde' : '',
+        acceptedAt: accepted ? new Date(c.createdAt + 40000).toISOString() : null,
+        doneAt: status === 'done' ? new Date(c.createdAt + 66000).toISOString() : null,
+      }
     },
   },
   {

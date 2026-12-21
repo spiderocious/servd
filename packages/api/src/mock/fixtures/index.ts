@@ -22,5 +22,6 @@ import './finance-and-payouts'
 import './owner-settings'
 import './owner-account'
 import './owner-exports'
+import './guest-preview'
 
 export {}

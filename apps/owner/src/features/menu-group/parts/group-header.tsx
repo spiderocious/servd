@@ -1,52 +1,9 @@
 import { Badge, Box, Button, DropdownButton, Flex, Row, Spacer, Stack, Text, useBreakpoint } from '@servd/ui'
 import type { MenuItem } from '@servd/ui'
 import { Clock, Eye, Settings, Plus } from '@icons'
+import { scheduleLabel } from '@servd/core'
 import type { MenuGroup } from '../types/menu'
 import { MetaPill } from '../widgets/meta-pill'
-
-interface ScheduleWindow {
-  days?: number[]
-  start?: string
-  end?: string
-}
-
-const DAY_ABBR = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-
-function clockLabel(hhmm: string): string {
-  const [h = '0', m = '00'] = hhmm.split(':')
-  const hour = Number(h)
-  const suffix = hour >= 12 ? 'pm' : 'am'
-  const h12 = hour % 12 === 0 ? 12 : hour % 12
-  return m === '00' ? `${h12}${suffix}` : `${h12}:${m}${suffix}`
-}
-
-function daysLabel(days: number[]): string {
-  const sorted = [...new Set(days)].sort((a, b) => a - b)
-  if (sorted.length === 7) return 'Every day'
-  const isRun = sorted.every((d, i) => i === 0 || d === (sorted[i - 1] ?? d) + 1)
-  if (isRun && sorted.length > 2) {
-    return `${DAY_ABBR[sorted[0] ?? 0]} to ${DAY_ABBR[sorted[sorted.length - 1] ?? 0]}`
-  }
-  if (sorted.length === 2) return `${DAY_ABBR[sorted[0] ?? 0]} and ${DAY_ABBR[sorted[1] ?? 0]}`
-  return sorted.map((d) => DAY_ABBR[d] ?? '').join(', ')
-}
-
-/** Human schedule for the meta pill. Empty schedule → "Always shown". */
-function scheduleLabel(schedule: string): string {
-  let parsed: ScheduleWindow[] = []
-  try {
-    const raw = JSON.parse(schedule || '[]')
-    if (Array.isArray(raw)) parsed = raw as ScheduleWindow[]
-  } catch {
-    return 'Always shown'
-  }
-  if (parsed.length === 0) return 'Always shown'
-  const w = parsed[0]
-  if (!w) return 'Always shown'
-  const days = Array.isArray(w.days) && w.days.length > 0 ? daysLabel(w.days) : 'Every day'
-  const window = w.start && w.end ? ` · ${clockLabel(w.start)} to ${clockLabel(w.end)}` : ''
-  return `${days}${window}`
-}
 
 /**
  * The menu-group page header: breadcrumb → title + live badge → schedule meta pill, with trailing

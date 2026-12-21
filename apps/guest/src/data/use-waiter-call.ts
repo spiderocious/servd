@@ -22,6 +22,12 @@ export interface WaiterCall {
   estimateSeconds: number
   elapsedSeconds: number
   error: string | null
+  /** From the server: shown on the status card ("Tunde is on the way", "Table 2 · Get the bill"). */
+  waiterName: string
+  reasonLabel: string
+  tableLabel: string
+  acceptedAt: Date | null
+  doneAt: Date | null
 }
 
 const IDLE: WaiterCall = {
@@ -33,6 +39,22 @@ const IDLE: WaiterCall = {
   estimateSeconds: 0,
   elapsedSeconds: 0,
   error: null,
+  waiterName: '',
+  reasonLabel: '',
+  tableLabel: '',
+  acceptedAt: null,
+  doneAt: null,
+}
+
+/** The server-supplied display fields of a call, as call-state patches. */
+function detailsOf(view: CallGuestView): Partial<WaiterCall> {
+  return {
+    waiterName: view.waiterName ?? '',
+    reasonLabel: view.reasonLabel ?? '',
+    tableLabel: view.tableLabel ?? '',
+    acceptedAt: view.acceptedAt ? new Date(view.acceptedAt) : null,
+    doneAt: view.doneAt ? new Date(view.doneAt) : null,
+  }
 }
 
 function phaseFor(view: CallGuestView): WaiterPhase {
@@ -63,7 +85,7 @@ export function useWaiterCall(tableToken: string | undefined) {
       apiClient
         .get<CallGuestView>(EP.CALL_TRACK(callId), { skipAuth: true })
         .then((view) => {
-          setCall((prev) => ({ ...prev, phase: phaseFor(view), estimateSeconds: view.estimateSeconds }))
+          setCall((prev) => ({ ...prev, ...detailsOf(view), phase: phaseFor(view), estimateSeconds: view.estimateSeconds }))
           if (view.status === 'done' || view.status === 'cancelled') stop()
         })
         .catch(() => {
@@ -86,7 +108,7 @@ export function useWaiterCall(tableToken: string | undefined) {
           { skipAuth: true },
         )
         .then((view) => {
-          setCall((prev) => ({ ...prev, id: view.id, phase: phaseFor(view), estimateSeconds: view.estimateSeconds }))
+          setCall((prev) => ({ ...prev, ...detailsOf(view), id: view.id, phase: phaseFor(view), estimateSeconds: view.estimateSeconds }))
           poller.current = window.setInterval(() => poll(view.id), POLL_MS)
           tickTimer.current = window.setInterval(() => {
             setCall((prev) => ({ ...prev, elapsedSeconds: prev.elapsedSeconds + 1 }))

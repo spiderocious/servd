@@ -10,11 +10,11 @@ export interface AppearancePickerProps {
   /** Called when the guest picks a choice. */
   onChange: (choice: AppearanceChoice) => void
   /**
-   * Header treatment. `'sheet'` shows the full "Appearance" title + subtitle (the mobile bottom sheet,
-   * Figma 2036:1374). `'none'` shows just the option rows (the desktop popover, which has its own small
-   * frame). Default `'sheet'`.
+   * Layout. `'sheet'` = the phone bottom sheet (Figma 2036:1374): full title + subtitle + close, 60px
+   * rows with the phone-worded hints. `'popover'` = the desktop popover (Figma 2036:5534): compact title
+   * "Saved on this device", 58px rows with the short hints. `'none'` = just the option rows. Default `'sheet'`.
    */
-  header?: 'sheet' | 'none'
+  header?: 'sheet' | 'popover' | 'none'
   /** Optional close affordance in the sheet header (the ✕). Omitted on the popover. */
   onClose?: () => void
   className?: string
@@ -33,6 +33,13 @@ const OPTIONS: Option[] = [
   { key: 'system', label: 'System', hint: "Follows your phone's setting", icon: <Monitor size={20} /> },
 ]
 
+/** The desktop popover's shorter hints (Figma 2036:5534). */
+const POPOVER_HINTS: Record<AppearanceChoice, string> = {
+  light: 'Bright and clear',
+  dark: 'Easier in a dim room',
+  system: 'Match my device',
+}
+
 /**
  * AppearancePicker — the guest Light / Dark / System theme chooser (Figma 2036:1374). The SAME option
  * rows render in a mobile bottom sheet (`header="sheet"`, full title + subtitle + close) and in a
@@ -42,7 +49,7 @@ const OPTIONS: Option[] = [
  */
 export function AppearancePicker({ value, onChange, header = 'sheet', onClose, className }: Readonly<AppearancePickerProps>) {
   return (
-    <div className={cn('flex w-full flex-col gap-5', className)}>
+    <div className={cn('flex w-full flex-col', header === 'popover' ? 'gap-3' : 'gap-5', className)}>
       {header === 'sheet' ? (
         <div className="flex w-full items-start gap-3">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -64,7 +71,14 @@ export function AppearancePicker({ value, onChange, header = 'sheet', onClose, c
         </div>
       ) : null}
 
-      <div className="flex w-full flex-col gap-2.5" role="radiogroup" aria-label="Appearance">
+      {header === 'popover' ? (
+        <div className="flex w-full flex-col gap-0.5">
+          <p className="font-display text-lg leading-6 text-text">Appearance</p>
+          <p className="text-[13px] leading-[18px] text-text-muted">Saved on this device</p>
+        </div>
+      ) : null}
+
+      <div className={cn('flex w-full flex-col', header === 'popover' ? 'gap-2' : 'gap-2.5')} role="radiogroup" aria-label="Appearance">
         {OPTIONS.map((opt) => {
           const selected = opt.key === value
           return (
@@ -75,7 +89,8 @@ export function AppearancePicker({ value, onChange, header = 'sheet', onClose, c
               aria-checked={selected}
               onClick={() => onChange(opt.key)}
               className={cn(
-                'flex h-[60px] w-full items-center gap-3 rounded-[14px] px-4 text-left transition-colors',
+                'flex w-full cursor-pointer items-center gap-3 px-4 text-left transition-colors',
+                header === 'popover' ? 'h-[58px] rounded-xl' : 'h-[60px] rounded-[14px]',
                 selected
                   ? 'border-[1.5px] border-brand bg-brand-muted'
                   : 'border border-border bg-panel hover:bg-page',
@@ -86,7 +101,7 @@ export function AppearancePicker({ value, onChange, header = 'sheet', onClose, c
               </span>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="text-[15px] font-medium leading-5 text-text">{opt.label}</span>
-                <span className="text-[12px] leading-4 text-text-muted">{opt.hint}</span>
+                <span className="text-[12px] leading-4 text-text-muted">{header === 'popover' ? POPOVER_HINTS[opt.key] : opt.hint}</span>
               </span>
               <span
                 className={cn(

@@ -23,11 +23,15 @@ export function MealView({
   isDesktop,
   onClose,
   onAdd,
+  readOnly = false,
 }: Readonly<{
   item: MenuItem
   isDesktop: boolean
   onClose: () => void
-  onAdd: (variationId: string, sideIds: string[], qty: number) => void
+  onAdd?: (variationId: string, sideIds: string[], qty: number) => void
+  /** Owner preview: show the dish, its variations and sides with prices, but no picking/qty/Add —
+   * a preview must never look (or act) like something you can order from. */
+  readOnly?: boolean
 }>) {
   const variations = variationsFor(item)
   const sides = sidesFor(item)
@@ -92,7 +96,8 @@ export function MealView({
                     price={formatNaira(variationPrice(v) ?? 0)}
                     selected={selected}
                     soldOut={v.soldOut}
-                    onSelect={() => !v.soldOut && setVariationId(v.id)}
+                    onSelect={() => !readOnly && !v.soldOut && setVariationId(v.id)}
+                    readOnly={readOnly}
                   />
                 )
               })}
@@ -113,13 +118,19 @@ export function MealView({
                   price={`+${formatNaira(sidePrice(s))}`}
                   selected={sideIds.includes(s.id)}
                   soldOut={s.soldOut}
-                  onSelect={() => toggleSide(s.id)}
+                  onSelect={() => !readOnly && toggleSide(s.id)}
+                  readOnly={readOnly}
                 />
               ))}
             </Stack>
           </Stack>
         )}
 
+        {readOnly ? (
+          <Text size="body-sm" tone="text-muted">
+            Preview only — ordering is turned off.
+          </Text>
+        ) : (
         <Row gap={3} align="center">
           <Row gap={3} align="center">
             <Button variant="secondary" size="sm" disabled={qty <= 1} onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Decrease quantity">
@@ -137,11 +148,12 @@ export function MealView({
             size="md"
             fullWidth
             disabled={!canAdd}
-            onClick={() => canAdd && onAdd(variationId ?? '', sideIds, qty)}
+            onClick={() => canAdd && onAdd?.(variationId ?? '', sideIds, qty)}
           >
             {item.soldOut || !anyVariationAvailable ? 'Out of stock' : 'Add to cart'}
           </Button>
         </Row>
+        )}
       </Stack>
     </Drawer>
   )
@@ -154,7 +166,8 @@ function OptionRow({
   selected,
   soldOut,
   onSelect,
-}: Readonly<{ label: string; price: string; selected: boolean; soldOut?: boolean; onSelect: () => void }>) {
+  readOnly = false,
+}: Readonly<{ label: string; price: string; selected: boolean; soldOut?: boolean; onSelect: () => void; readOnly?: boolean }>) {
   return (
     <Box
       as="button"
@@ -165,7 +178,7 @@ function OptionRow({
       bg={selected && !soldOut ? 'badge-bg' : undefined}
       px={3}
       py={3}
-      style={{ textAlign: 'left', opacity: soldOut ? 0.5 : 1, cursor: soldOut ? 'not-allowed' : 'pointer' }}
+      style={{ textAlign: 'left', opacity: soldOut ? 0.5 : 1, cursor: readOnly ? 'default' : soldOut ? 'not-allowed' : 'pointer' }}
     >
       <Row gap={2} align="center" justify="between">
         <Text size="sm" tone={selected && !soldOut ? 'text-link' : 'text'}>

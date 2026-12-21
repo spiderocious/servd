@@ -17,9 +17,9 @@ export function MiniQr() {
 /** The brand-tinted square tile showing a table's short label, in the first table-row cell. Ported
  * from the row's label tile (`owner-tables-screen.tsx:206`). The tint is a design token, so a
  * token-only `Center`. */
-export function TableLabelTile({ label }: { label: string }) {
+export function TableLabelTile({ label, size = 36 }: { label: string; size?: number }) {
   return (
-    <Center style={{ width: 36, height: 36, borderRadius: 8, backgroundColor: 'var(--color-badge-bg)', flexShrink: 0 }}>
+    <Center style={{ width: size, height: size, borderRadius: 8, backgroundColor: 'var(--color-badge-bg)', flexShrink: 0 }}>
       <Text as="span" size="sm" weight="semibold" style={{ color: 'var(--color-brand)' }}>
         {label}
       </Text>

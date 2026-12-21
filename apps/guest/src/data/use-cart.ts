@@ -164,7 +164,9 @@ export function useMenu(tableToken: string | undefined, options: UseMenuOptions 
     errorMessage: state.status === 'error' ? state.message : null,
     errorKind: state.status === 'error' ? state.kind : null,
     business: state.status === 'ready' ? state.menu.business : null,
+    table: state.status === 'ready' ? (state.menu.table ?? null) : null,
     currency: state.status === 'ready' ? state.menu.currency : 'NGN',
+    requireGuestName: state.status === 'ready' && state.menu.requireGuestName === true,
     categories,
     popular,
     getItem,
@@ -195,12 +197,12 @@ function storageKey(tableToken: string) {
   return `${STORAGE_KEY_PREFIX}${tableToken}`
 }
 
-function load(tableToken: string, hasItem: (id: string) => boolean): CartState {
+function load(tableToken: string): CartState {
   try {
     const raw = window.localStorage.getItem(storageKey(tableToken))
     if (!raw) return EMPTY
     const parsed = JSON.parse(raw) as CartState
-    return { note: parsed.note ?? '', lines: (parsed.lines ?? []).filter((l) => hasItem(l.itemId)) }
+    return { note: parsed.note ?? '', lines: parsed.lines ?? [] }
   } catch {
     return EMPTY
   }
@@ -220,12 +222,28 @@ export function describeLine(line: CartLine, getItem: (id: string) => MenuItem) 
   }
 }
 
+/**
+ * The guest basket, persisted per table token. It is loaded AS SAVED: the menu usually hasn't arrived
+ * yet on a refresh, so filtering by `hasItem` at load time threw away every saved line. Instead, once
+ * `ready` (the menu has loaded) lines whose dish no longer exists are pruned, and totals are only
+ * computed from dishes that exist — so a refresh keeps the basket.
+ */
 export function useCart(
   tableToken: string | undefined,
   getItem: (id: string) => MenuItem,
   hasItem: (id: string) => boolean,
+  ready = true,
 ) {
-  const [state, setState] = useState<CartState>(() => (tableToken ? load(tableToken, hasItem) : EMPTY))
+  const [state, setState] = useState<CartState>(() => (tableToken ? load(tableToken) : EMPTY))
+
+  // Menu loaded: drop saved lines for dishes that were removed/renamed since.
+  useEffect(() => {
+    if (!ready) return
+    setState((s) => {
+      const lines = s.lines.filter((l) => hasItem(l.itemId))
+      return lines.length === s.lines.length ? s : { ...s, lines }
+    })
+  }, [ready])
 
   useEffect(() => {
     if (!tableToken) return
@@ -254,9 +272,10 @@ export function useCart(
   const clear = useCallback(() => setState(EMPTY), [])
 
   const totals = useMemo(() => {
-    const subtotal = state.lines.reduce((sum, l) => sum + describeLine(l, getItem).total, 0)
+    const known = ready ? state.lines.filter((l) => hasItem(l.itemId)) : []
+    const subtotal = known.reduce((sum, l) => sum + describeLine(l, getItem).total, 0)
     return { count: state.lines.reduce((n, l) => n + l.qty, 0), subtotal }
-  }, [state.lines, getItem])
+  }, [state.lines, getItem, ready])
 
   return { lines: state.lines, note: state.note, ...totals, add, setQty, setNote, clear }
 }

@@ -1,7 +1,7 @@
 import { cn } from '@servd/core'
-import { X, Bell, Check } from '@icons'
+import { AlertTriangle, Check, ServiceBell, X } from '../../icons'
 
-export type WaiterCallState = 'finding' | 'on_the_way' | 'arrived'
+export type WaiterCallState = 'finding' | 'on_the_way' | 'arrived' | 'late'
 
 export interface WaiterCallStep {
   label: string
@@ -9,194 +9,195 @@ export interface WaiterCallStep {
   state: 'done' | 'active' | 'pending'
 }
 
+export interface WaiterCallAction {
+  label: string
+  onClick: () => void
+  /** Shows the concierge bell before the label ("Call again"). */
+  bell?: boolean
+}
+
 export interface WaiterCallModalProps {
   callState: WaiterCallState
-  reason?: string
-  tableLabel?: string
-  etaSeconds?: number
-  etaTotalSeconds?: number
+  /** The context chip, e.g. "Table 2 · Get the bill". */
+  tag?: string
+  headline: string
+  subtitle: string
+  /** Seconds left (finding / on the way) or seconds OVER the estimate (late). */
+  seconds?: number
+  /** The estimate the ring counts against. */
+  totalSeconds?: number
   steps?: WaiterCallStep[]
+  /** Amber notice under the headline (late: "We've flagged Table 2 to the manager…"). */
+  notice?: string
+  /** Filled brand button ("Done" on arrival, "Call again" when late). */
+  primary?: WaiterCallAction
+  /** Outline "Cancel request" button (finding / on the way / late). */
   onCancel?: () => void
   onClose?: () => void
   className?: string
 }
 
-function formatEta(secs: number): string {
-  const m = Math.floor(secs / 60)
-  const s = secs % 60
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+const clock = (secs: number) => `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(Math.floor(secs % 60)).padStart(2, '0')}`
+
+const RING_COLOR: Record<WaiterCallState, string> = {
+  finding: 'var(--color-brand-primary)',
+  on_the_way: 'var(--color-brand-primary)',
+  arrived: 'var(--color-positive-solid)',
+  late: 'var(--color-passed-fg)',
 }
 
-const DEFAULT_STEPS: WaiterCallStep[] = [
-  { label: 'Request sent', subtitle: '12:31 pm', state: 'done' },
-  { label: 'Waiting for a waiter', subtitle: 'Usually under 30 seconds', state: 'active' },
-  { label: 'On the way', state: 'pending' },
-  { label: 'At your table', state: 'pending' },
-]
-
-const STATE_TITLES: Record<WaiterCallState, string> = {
-  finding: 'Finding you a waiter',
-  on_the_way: 'Waiter is on the way',
-  arrived: 'Waiter has arrived',
-}
-
-// ETA ring — 140×140px SVG (Track + Progress arcs). Raw px geometry preserved (no shorthand equivalent).
-function EtaRing({ seconds, totalSeconds }: { seconds: number; totalSeconds: number }) {
-  const r = 60
-  const cx = 70
-  const cy = 70
-  const circumference = 2 * Math.PI * r
-  // Progress goes from full → empty as seconds decrease.
-  const progress = totalSeconds > 0 ? seconds / totalSeconds : 0.8
-  const dashOffset = circumference * (1 - progress)
-
+/** The 140px countdown ring: grey track, a coloured arc for time elapsed (full when late), a centre readout. */
+function Ring({ state, seconds, totalSeconds }: { state: WaiterCallState; seconds: number; totalSeconds: number }) {
+  const r = 63
+  const c = 2 * Math.PI * r
+  const elapsed = state === 'late' || state === 'arrived' ? 1 : totalSeconds > 0 ? Math.min(1, Math.max(0, (totalSeconds - seconds) / totalSeconds)) : 0
   return (
     <div className="relative size-[140px] shrink-0">
-      <svg
-        width="140"
-        height="140"
-        viewBox="0 0 140 140"
-        className="absolute inset-0 -rotate-90"
-        aria-hidden="true"
-      >
-        {/* Track */}
-        <circle cx={cx} cy={cy} r={r} fill="none" stroke="var(--color-border-subtle)" strokeWidth="6" />
-        {/* Progress arc */}
+      <svg width="140" height="140" viewBox="0 0 140 140" className="absolute inset-0 -rotate-90" aria-hidden="true">
+        <circle cx="70" cy="70" r={r} fill="none" stroke="var(--color-border-subtle)" strokeWidth="7" />
         <circle
-          cx={cx}
-          cy={cy}
+          cx="70"
+          cy="70"
           r={r}
           fill="none"
-          stroke="var(--color-brand-primary)"
-          strokeWidth="6"
+          stroke={RING_COLOR[state]}
+          strokeWidth="7"
           strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={dashOffset}
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - elapsed)}
         />
       </svg>
-      {/* Inner time text */}
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-[34px] font-semibold leading-[40px] tabular-nums text-text">
-          {formatEta(seconds)}
-        </span>
-        <span className="text-[12px] leading-4 text-text-muted">est. arrival</span>
+        {state === 'arrived' ? (
+          <span className="flex size-[60px] items-center justify-center rounded-full bg-positive-solid text-text-on-dark">
+            <Check size={28} aria-hidden="true" />
+          </span>
+        ) : (
+          <>
+            <span className={cn('text-[34px] font-semibold leading-10 tabular-nums', state === 'late' ? 'text-passed-fg' : 'text-text')}>
+              {state === 'late' ? '+' : ''}
+              {clock(seconds)}
+            </span>
+            <span className={cn('text-xs leading-4', state === 'late' ? 'text-passed-fg' : 'text-text-muted')}>
+              {state === 'late' ? 'over estimate' : 'est. arrival'}
+            </span>
+          </>
+        )}
       </div>
     </div>
   )
 }
 
+function Step({ step }: { step: WaiterCallStep }) {
+  return (
+    <li className="flex min-h-10 items-start gap-3">
+      {step.state === 'done' ? (
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-positive-solid text-text-on-dark">
+          <Check size={14} aria-hidden="true" />
+        </span>
+      ) : step.state === 'active' ? (
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-full border-[1.5px] border-brand bg-panel" aria-hidden="true">
+          <span className="size-2 rounded-full bg-brand" />
+        </span>
+      ) : (
+        <span className="size-6 shrink-0 rounded-full border-[1.5px] border-border" aria-hidden="true" />
+      )}
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <p className={cn('text-sm font-medium leading-5', step.state === 'pending' ? 'text-text-muted' : 'text-text')}>{step.label}</p>
+        {step.subtitle ? <p className="text-xs leading-4 text-text-muted">{step.subtitle}</p> : null}
+      </div>
+    </li>
+  )
+}
+
 /**
- * WaiterCallModal — the guest "call a waiter" progress modal: a context chip + close button, a 140px
- * ETA countdown ring, a state headline, a step timeline, and a cancel-request button. Ported from the
- * old frontend `ui/components/waiter-call-modal.tsx`; same design + behavior, Tailwind v4 shorthand.
- * The chip base `#e4e4e1` → `bg-nav-item-active` (it is that token); its hover `#d8d6d2` has no token,
- * so it is kept exact and documented. The shadow + ring px geometry are preserved verbatim.
+ * WaiterCallModal — the guest "call a waiter" status card (Figma 2036:2063 finding · 2036:2413 on the way
+ * · 2036:2763 arrived · 2036:3108 taking longer · 2036:6581 desktop). A context chip + close, the 140px
+ * countdown ring (blue → green on arrival → amber "+00:42 over estimate" when late), the headline and
+ * sentence, then either the step timeline or, when late, an amber notice; a brand primary button and an
+ * outline "Cancel request". Presentational — the app derives every string from the live call.
  */
 export function WaiterCallModal({
   callState,
-  reason,
-  tableLabel,
-  etaSeconds = 158,
-  etaTotalSeconds = 180,
-  steps = DEFAULT_STEPS,
+  tag,
+  headline,
+  subtitle,
+  seconds = 0,
+  totalSeconds = 180,
+  steps,
+  notice,
+  primary,
   onCancel,
   onClose,
   className,
 }: Readonly<WaiterCallModalProps>) {
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      className={cn(
-        'flex w-full max-w-sm flex-col items-center gap-[20px] rounded-[24px] bg-panel p-[20px] shadow-[0px_24px_48px_-12px_rgba(0,0,0,0.25)]',
-        className,
-      )}
-    >
-      {/* Top bar */}
-      <div className="flex w-full items-center justify-between">
-        {tableLabel || reason ? (
-          <div className="flex items-center gap-[6px] rounded-pill bg-nav-item-active px-[10px] py-[6px]">
-            <Bell size={14} className="shrink-0 text-text-muted" aria-hidden="true" />
-            <span className="whitespace-nowrap text-[12px] font-medium leading-4 text-text-muted">
-              {tableLabel}
-              {reason ? ` · ${reason}` : ''}
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4">
+      <div
+        role="dialog"
+        aria-label="Waiter call status"
+        className={cn('flex w-full max-w-[400px] flex-col items-center gap-5 overflow-hidden rounded-3xl bg-panel p-5 shadow-[0_24px_48px_-12px_#00000040]', className)}
+      >
+        <div className="flex w-full items-center justify-between">
+          {tag ? (
+            <span className="inline-flex items-center gap-1.5 rounded-pill bg-nav-item-active px-2.5 py-1.5 text-xs font-medium leading-4 text-text-muted">
+              <ServiceBell size={14} />
+              {tag}
             </span>
-          </div>
-        ) : (
-          <div />
-        )}
-        {onClose && (
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-[16px] bg-nav-item-active text-text-muted transition-colors hover:bg-[#d8d6d2]"
-          >
-            <X size={16} />
-          </button>
-        )}
-      </div>
-
-      {/* ETA countdown ring */}
-      <EtaRing seconds={etaSeconds} totalSeconds={etaTotalSeconds} />
-
-      {/* Headline */}
-      <div className="flex w-full flex-col items-center gap-[6px] text-center">
-        <h2 className="font-display text-[26px] leading-[30px] text-text">{STATE_TITLES[callState]}</h2>
-        <p className="text-[13px] leading-[18px] text-text-muted">
-          Your request is with the floor team. Keep browsing, we&apos;ll update you here.
-        </p>
-      </div>
-
-      {/* Steps */}
-      <div className="flex w-full flex-col gap-[14px] rounded-[16px] bg-page p-[16px]">
-        {steps.map((step) => (
-          <div key={step.label} className="flex h-[40px] items-start gap-[12px]">
-            {/* Indicator */}
-            <div
-              className={cn(
-                'flex h-[24px] w-[24px] shrink-0 items-center justify-center rounded-[12px]',
-                step.state === 'done'
-                  ? 'bg-positive'
-                  : step.state === 'active'
-                    ? 'border-[2px] border-brand bg-brand-muted'
-                    : 'border-[1.5px] border-border',
-              )}
-            >
-              {step.state === 'done' && <Check size={12} className="text-white" />}
-              {step.state === 'active' && <div className="h-[8px] w-[8px] rounded-full bg-brand" />}
-            </div>
-
-            {/* Text */}
-            <div className="flex min-w-0 flex-col gap-[2px]">
-              <p
-                className={cn(
-                  'text-sm font-medium leading-5',
-                  step.state === 'pending' ? 'text-text-muted' : 'text-text',
-                )}
-              >
-                {step.label}
-              </p>
-              {step.subtitle && step.state !== 'pending' && (
-                <p className="text-[12px] leading-4 text-text-muted">{step.subtitle}</p>
-              )}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Cancel */}
-      {onCancel && (
-        <div className="w-full">
-          <button
-            type="button"
-            onClick={onCancel}
-            className="flex w-full items-center justify-center rounded-pill border border-border px-[20px] py-[15px] text-[15px] font-semibold leading-5 text-text transition-colors hover:bg-page"
-          >
-            Cancel request
-          </button>
+          ) : (
+            <span />
+          )}
+          {onClose ? (
+            <button type="button" onClick={onClose} aria-label="Close" className="flex size-8 cursor-pointer items-center justify-center rounded-full bg-nav-item-active text-text">
+              <X size={16} />
+            </button>
+          ) : null}
         </div>
-      )}
+
+        <Ring state={callState} seconds={seconds} totalSeconds={totalSeconds} />
+
+        <div className="flex w-full flex-col items-center gap-1.5 text-center">
+          <h2 className="font-display text-[26px] leading-[30px] text-text">{headline}</h2>
+          <p className="text-[13px] leading-[18px] text-text-muted">{subtitle}</p>
+        </div>
+
+        {notice ? (
+          <div role="status" className="flex w-full items-start gap-3 rounded-xl border border-warning-border bg-warning-bg p-3 text-[13px] leading-[18px] text-passed-fg">
+            <AlertTriangle size={18} aria-hidden="true" className="mt-px shrink-0" />
+            <p>{notice}</p>
+          </div>
+        ) : null}
+
+        {steps && steps.length > 0 ? (
+          <ol className="flex w-full flex-col gap-3.5 rounded-2xl bg-page p-4">
+            {steps.map((s) => (
+              <Step key={s.label} step={s} />
+            ))}
+          </ol>
+        ) : null}
+
+        <div className="flex w-full flex-col gap-2">
+          {primary ? (
+            <button
+              type="button"
+              onClick={primary.onClick}
+              className="flex h-[50px] w-full cursor-pointer items-center justify-center gap-2 rounded-pill bg-brand px-5 text-[15px] font-semibold leading-5 text-text-on-dark hover:bg-brand-hover"
+            >
+              {primary.bell ? <ServiceBell size={16} /> : null}
+              {primary.label}
+            </button>
+          ) : null}
+          {onCancel ? (
+            <button
+              type="button"
+              onClick={onCancel}
+              className="flex h-[50px] w-full cursor-pointer items-center justify-center rounded-pill border border-border px-5 text-[15px] font-semibold leading-5 text-text hover:bg-page"
+            >
+              Cancel request
+            </button>
+          ) : null}
+        </div>
+      </div>
     </div>
   )
 }

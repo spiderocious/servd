@@ -13,6 +13,7 @@
  *   PATCH  /owner/tables/:id/menu-groups        (EP.OWNER_TABLE_MENU_GROUPS)  → OwnerTable (menuGroupIds set)
  *   GET    /owner/tables/:id/qr                 (EP.OWNER_TABLE_QR)           → TableQrInfo
  *   GET    /owner/tables/:id/scans              (EP.OWNER_TABLE_SCANS)        → { count: number }
+ *   GET    /owner/table-slug-check              (EP.OWNER_TABLE_SLUG_CHECK)   → { slug, available, reason? }
  *   GET    /owner/business/branches/:branchId/areas (EP.OWNER_BUSINESS_BRANCH_AREAS) → OwnerArea[]
  *   POST   /owner/business/areas                (EP.OWNER_BUSINESS_AREAS)     → OwnerArea (created)
  *
@@ -48,7 +49,22 @@ interface OwnerTable {
   qrUrl?: string
   scansToday?: number
   menuGroupIds?: string[]
+  /** note-2 #42: the table's readable short-link code (null = only its random QR code). */
+  slug: string | null
+  qrStyle: QrStyle
+  requireGuestName: boolean
 }
+
+/** How the table's QR is rendered (note-2 #42). */
+interface QrStyle {
+  colour: string
+  logo: boolean
+  frame: 'none' | 'card' | 'tent' | 'sticker'
+  label: string
+  cta: string
+}
+
+const DEFAULT_QR_STYLE: QrStyle = { colour: '#1E3A8A', logo: true, frame: 'card', label: '', cta: 'Scan to order & pay' }
 
 interface OwnerArea {
   id: string
@@ -62,6 +78,7 @@ interface TableQrInfo {
   tableId: string
   label: string
   token: string
+  slug: string | null
   url: string
 }
 
@@ -78,6 +95,9 @@ interface OwnerTableInput {
   tag?: string | null
   note?: string | null
   seats?: number
+  slug?: string | null
+  qrStyle?: QrStyle
+  requireGuestName?: boolean
 }
 
 /** POST /owner/business/areas body (owner-tables-screen.tsx: { branchId, name }). */
@@ -94,14 +114,16 @@ const AREA_TERRACE = 'area_terrace_02'
 const AREA_PRIVATE = 'area_private_room_03'
 const GUEST_BASE = 'https://order.servd.app'
 
-/** Guest QR deep-link for a table token (GUEST_BASE_URL/t/<token>). */
+/** Guest QR short-link for a table code (GUEST_BASE_URL/m/<code>, the landing redirect). */
 function qr(token: string): string {
-  return `${GUEST_BASE}/t/${token}`
+  return `${GUEST_BASE}/m/${token}`
 }
 
 // ── Tables ────────────────────────────────────────────────────────────────────────────────────────
 
-const TABLES: OwnerTable[] = [
+type SeedTable = Omit<OwnerTable, 'slug' | 'qrStyle' | 'requireGuestName'>
+
+const SEED_TABLES: SeedTable[] = [
   {
     id: 'tbl_01',
     branchId: BRANCH_ID,
@@ -182,6 +204,14 @@ const TABLES: OwnerTable[] = [
   },
 ]
 
+/** Seed rows get the #42 defaults; the list is MUTABLE so created/edited tables persist for the session. */
+const TABLES: OwnerTable[] = SEED_TABLES.map((t) => ({
+  ...t,
+  slug: null,
+  qrStyle: { ...DEFAULT_QR_STYLE },
+  requireGuestName: false,
+}))
+
 // ── Areas (sortOrder-ordered; tableCount derived from seeded tables) ─────────────────────────────
 
 const AREAS_BASE: Array<Omit<OwnerArea, 'tableCount'>> = [
@@ -197,13 +227,9 @@ const AREAS: OwnerArea[] = AREAS_BASE.map((a) => ({
 
 // ── Lookup + builders ────────────────────────────────────────────────────────────────────────────
 
-/** Flat index of every seeded table id → the table, so the per-id handlers resolve. */
-const TABLE_INDEX: Record<string, OwnerTable> = {}
-for (const t of TABLES) TABLE_INDEX[t.id] = t
-
-/** 404 when a table id isn't one we seeded (SV-TABLE-ERR-0001, table not found). */
+/** 404 when a table id isn't known (SV-TABLE-ERR-0001, table not found). Looks at the LIVE list. */
 function tableOr404(id: string): OwnerTable {
-  const table = TABLE_INDEX[id]
+  const table = TABLES.find((t) => t.id === id)
   if (!table) {
     mockError({
       status: 404,
@@ -225,9 +251,53 @@ const MENU_GROUPS_BY_TABLE: Record<string, string[]> = {
   tbl_06: ['mg_lunch_0001'],
 }
 
+// ── Table link (slug) rules — mirror backend table.slug.go ────────────────────────────────────
+
+const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/
+const RESERVED = new Set(['menu', 'm', 't', 'api', 'admin', 'owner', 'kitchen', 'waiter', 'login', 'signup', 'cart', 'checkout', 'order', 'orders', 'pay', 'scan', 'entry', 'servd', 'help', 'app'])
+
+function slugReason(slug: string, excludeId: string | null): '' | 'invalid' | 'reserved' | 'taken' {
+  if (!SLUG_RE.test(slug) || slug.includes('--')) return 'invalid'
+  if (RESERVED.has(slug)) return 'reserved'
+  if (TABLES.some((t) => t.id !== excludeId && t.slug?.toLowerCase() === slug)) return 'taken'
+  return ''
+}
+
+/** Mirrors the backend: a bad/taken slug is a 422/409 with the matching code. */
+function checkedSlug(raw: string, excludeId: string | null): string | null {
+  const slug = raw.trim().toLowerCase()
+  if (!slug) return null
+  const reason = slugReason(slug, excludeId)
+  if (reason === 'taken') {
+    mockError({ status: 409, code: 'SV-TBL-ERR-0022', message: 'That table link is already taken. Try another.' })
+  }
+  if (reason) {
+    mockError({ status: 422, code: 'SV-TBL-ERR-0001', message: 'Some fields need attention.' })
+  }
+  return slug
+}
+
+/** The printed link: the slug when set, else the random code. */
+function linkFor(t: OwnerTable): string {
+  return `${GUEST_BASE}/m/${t.slug ?? `tok_${t.id}`}`
+}
+
 // ── Handlers ─────────────────────────────────────────────────────────────────────────────────────
 
 registerMocks([
+  // GET live availability of a candidate table link (?slug=&exclude=<tableId>).
+  {
+    method: 'GET',
+    pattern: '/owner/table-slug-check',
+    handler: ({ path }: MockContext): { slug: string; available: boolean; reason?: string } => {
+      const q = new URLSearchParams(path.split('?')[1] ?? '')
+      const slug = (q.get('slug') ?? '').trim().toLowerCase()
+      if (!slug) mockError({ status: 422, code: 'SV-TBL-ERR-0001', message: 'Some fields need attention.' })
+      const reason = slugReason(slug, q.get('exclude'))
+      return reason ? { slug, available: false, reason } : { slug, available: true }
+    },
+  },
+
   // GET the tables grid (list view omits menuGroupIds). Honors the optional ?status= and ?area=
   // backend filters (note-2 #30) so the owner's Filter-view popover is exercised in mock.
   {
@@ -237,9 +307,7 @@ registerMocks([
       const q = new URLSearchParams(path.split('?')[1] ?? '')
       const status = q.get('status')
       const area = q.get('area')
-      return TABLES.filter(
-        (t) => (!status || t.status === status) && (!area || t.areaId === area),
-      )
+      return TABLES.filter((t) => (!status || t.status === status) && (!area || t.areaId === area)).map((t) => ({ ...t }))
     },
   },
 
@@ -254,13 +322,13 @@ registerMocks([
     },
   },
 
-  // POST a new table — echo a created OwnerTable from the posted body with a fresh id.
+  // POST a new table — stores it (so it shows in the list and can be opened/edited), with the #42 fields.
   {
     method: 'POST',
     pattern: '/owner/tables',
     handler: ({ body }: MockContext): OwnerTable => {
       const input = (body ?? {}) as OwnerTableInput
-      return {
+      const created: OwnerTable = {
         id: `tbl_new_${Math.random().toString(36).slice(2, 10)}`,
         branchId: input.branchId ?? BRANCH_ID,
         areaId: input.areaId ?? null,
@@ -270,26 +338,35 @@ registerMocks([
         seats: input.seats ?? 4,
         status: 'active',
         createdAt: new Date().toISOString(),
+        slug: checkedSlug(input.slug ?? '', null),
+        qrStyle: { ...DEFAULT_QR_STYLE, ...(input.qrStyle ?? {}) },
+        requireGuestName: input.requireGuestName ?? false,
+        scansToday: 0,
       }
+      created.qrUrl = linkFor(created)
+      TABLES.push(created)
+      return { ...created }
     },
   },
 
-  // PATCH a table — backend replaces the whole object; echo the merged table. Unknown id → 404.
+  // PATCH a table — merges the body (nil/undefined = unchanged, slug "" = clear) and persists it.
   {
     method: 'PATCH',
     pattern: '/owner/tables/:id',
     handler: ({ params, body }: MockContext): OwnerTable => {
       const existing = tableOr404(params.id ?? '')
       const input = (body ?? {}) as OwnerTableInput
-      return {
-        ...existing,
-        branchId: input.branchId ?? existing.branchId,
-        areaId: input.areaId === undefined ? existing.areaId : input.areaId,
-        label: input.label ?? existing.label,
-        tag: input.tag === undefined ? existing.tag : input.tag,
-        note: input.note === undefined ? existing.note : input.note,
-        seats: input.seats ?? existing.seats,
-      }
+      existing.branchId = input.branchId ?? existing.branchId
+      existing.areaId = input.areaId === undefined ? existing.areaId : input.areaId
+      existing.label = input.label ?? existing.label
+      existing.tag = input.tag === undefined ? existing.tag : input.tag
+      existing.note = input.note === undefined ? existing.note : input.note
+      existing.seats = input.seats ?? existing.seats
+      if (input.slug !== undefined) existing.slug = checkedSlug(input.slug ?? '', existing.id)
+      if (input.qrStyle) existing.qrStyle = { ...existing.qrStyle, ...input.qrStyle }
+      if (input.requireGuestName !== undefined) existing.requireGuestName = input.requireGuestName
+      existing.qrUrl = linkFor(existing)
+      return { ...existing, menuGroupIds: MENU_GROUPS_BY_TABLE[existing.id] ?? [] }
     },
   },
 
@@ -297,27 +374,33 @@ registerMocks([
   {
     method: 'DELETE',
     pattern: '/owner/tables/:id',
-    handler: (): null => null,
+    handler: ({ params }: MockContext): null => {
+      const i = TABLES.findIndex((t) => t.id === params.id)
+      if (i >= 0) TABLES.splice(i, 1)
+      return null
+    },
   },
 
   // POST pause — echo the table with status 'paused'. Unknown id → 404.
   {
     method: 'POST',
     pattern: '/owner/tables/:id/pause',
-    handler: ({ params }: MockContext): OwnerTable => ({
-      ...tableOr404(params.id ?? ''),
-      status: 'paused',
-    }),
+    handler: ({ params }: MockContext): OwnerTable => {
+      const t = tableOr404(params.id ?? '')
+      t.status = 'paused'
+      return { ...t }
+    },
   },
 
   // POST resume — echo the table with status 'active'. Unknown id → 404.
   {
     method: 'POST',
     pattern: '/owner/tables/:id/resume',
-    handler: ({ params }: MockContext): OwnerTable => ({
-      ...tableOr404(params.id ?? ''),
-      status: 'active',
-    }),
+    handler: ({ params }: MockContext): OwnerTable => {
+      const t = tableOr404(params.id ?? '')
+      t.status = 'active'
+      return { ...t }
+    },
   },
 
   // PATCH the table's pinned menu groups (body { menuGroupIds }) — echo the table with them set.
@@ -328,7 +411,8 @@ registerMocks([
     handler: ({ params, body }: MockContext): OwnerTable => {
       const table = tableOr404(params.id ?? '')
       const input = (body ?? {}) as TableMenuGroupsInput
-      return { ...table, menuGroupIds: input.menuGroupIds ?? [] }
+      MENU_GROUPS_BY_TABLE[table.id] = input.menuGroupIds ?? []
+      return { ...table, menuGroupIds: MENU_GROUPS_BY_TABLE[table.id] ?? [] }
     },
   },
 
@@ -339,12 +423,12 @@ registerMocks([
     handler: ({ params }: MockContext): TableQrInfo => {
       const id = params.id ?? ''
       const table = tableOr404(id)
-      const token = `tok_${id}`
       return {
         tableId: id,
         label: table.label,
-        token,
-        url: `https://guest.servd.app/t/${token}`,
+        token: `tok_${id}`,
+        slug: table.slug,
+        url: linkFor(table),
       }
     },
   },

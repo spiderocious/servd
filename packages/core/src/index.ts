@@ -7,6 +7,7 @@
 // `@servd/api`; `useToast` lives in `@servd/ui`.
 
 export { cn } from './cn'
+export { scheduleLabel } from './schedule'
 
 // ── Money (ported from frontend/src/shared/utils/money.ts)
 export { parseMoneyAmount, formatMoney, formatMoneyWhole } from './money'

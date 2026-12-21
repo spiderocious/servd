@@ -9,8 +9,10 @@ import type { TableFilters } from './widgets/table-filter-menu'
 import { useMenuGroups } from '../menu-group/api/use-menu-group'
 import type { OwnerArea, OwnerTable } from './types/tables'
 import { MiniQr, TableLabelTile, TableStatusBadge } from './widgets/table-badges'
-import { ViewQrDrawer } from './parts/view-qr-drawer'
-import { NewTableDrawer } from './parts/new-table-drawer'
+import { NewTableSheet } from './parts/new-table-sheet'
+import { TableQrSheet } from './parts/table-qr-sheet'
+import { TableDetailsModal } from './parts/table-details/table-details-modal'
+import type { NewTableResult } from './api/use-create-table-flow'
 
 /**
  * Owner · Tables & QR.
@@ -22,7 +24,8 @@ import { NewTableDrawer } from './parts/new-table-drawer'
  * @route /owner/tables
  *
  * Composition root: the tables list (DataTable owns the row↔card switch), a search filter, the per-row
- * ⋮ actions (view QR, copy link, pause/resume, delete), the View-QR drawer and the New-table drawer.
+ * ⋮ actions (view QR, copy link, pause/resume, delete), and the three overlays of note-2 #42: the 3-step
+ * New-table sheet, the QR sheet (after creating / "View QR") and the wide table-details modal (row click).
  */
 export function TablesScreen() {
   const { toast } = useToast()
@@ -30,6 +33,9 @@ export function TablesScreen() {
   // Backend-supported status + area filter (note-2 #30), driven by the Filter-view popover.
   const [filters, setFilters] = useState<TableFilters>({ status: null, areaId: null })
   const [viewQrId, setViewQrId] = useState<string | null>(null)
+  const [detailsId, setDetailsId] = useState<string | null>(null)
+  // A table that was JUST created: the QR sheet opens on it with the "Table created" title.
+  const [created, setCreated] = useState<{ result: NewTableResult; areaName: string | null } | null>(null)
   const [newOpen, setNewOpen] = useState(false)
   // Phone stacks the toolbar (search full-width, then the two actions split a row) — same as Menus.
   const isPhone = useBreakpoint() === 'base'
@@ -69,9 +75,19 @@ export function TablesScreen() {
   }, [tables, search, areaName])
 
   const viewQrTable = tables.find((t) => t.id === viewQrId) ?? null
+  const defaultBranchName = (branchesQ.data ?? []).find((b) => b.id === defaultBranchId)?.name ?? ''
+  const areaNameOf = (t: OwnerTable) => (t.areaId ? areaName.get(t.areaId) ?? null : null)
 
   function errToast(err: unknown, fallback: string) {
     toast(err instanceof ApiError ? resolveError(err).message : fallback, 'error')
+  }
+
+  function confirmDelete(t: OwnerTable) {
+    if (!window.confirm(`Delete “${t.label}”? This can’t be undone.`)) return
+    deleteTable.mutate(t, {
+      onSuccess: () => toast(`${t.label} deleted`, 'info'),
+      onError: (e) => errToast(e, 'Could not delete the table.'),
+    })
   }
 
   function copyLink(t: OwnerTable) {
@@ -151,7 +167,7 @@ export function TablesScreen() {
     return [
       { label: 'View QR code', icon: <QrCode size={16} />, onSelect: () => setViewQrId(t.id) },
       { label: 'Copy table link', icon: <Copy size={16} />, onSelect: () => copyLink(t) },
-      { label: 'Change menu groups', icon: <ExternalLink size={16} />, onSelect: () => setViewQrId(t.id) },
+      { label: 'Change menu groups', icon: <ExternalLink size={16} />, onSelect: () => setDetailsId(t.id) },
       {
         label: paused ? 'Resume ordering' : 'Pause ordering',
         icon: paused ? <Eye size={16} /> : <EyeOff size={16} />,
@@ -162,13 +178,7 @@ export function TablesScreen() {
         label: 'Delete table',
         icon: <Trash2 size={16} />,
         destructive: true,
-        onSelect: () => {
-          if (!window.confirm(`Delete “${t.label}”? This can’t be undone.`)) return
-          deleteTable.mutate(t, {
-            onSuccess: () => toast(`${t.label} deleted`, 'info'),
-            onError: (e) => errToast(e, 'Could not delete the table.'),
-          })
-        },
+        onSelect: () => confirmDelete(t),
       },
     ]
   }
@@ -289,7 +299,7 @@ export function TablesScreen() {
               rows={filtered}
               rowKey={(t) => t.id}
               rowActions={rowActions}
-              onRowClick={(t) => setViewQrId(t.id)}
+              onRowClick={(t) => setDetailsId(t.id)}
               emptyState={
                 <Text tone="text-muted" align="center">
                   No tables match your search or filters.
@@ -305,9 +315,59 @@ export function TablesScreen() {
         </Text>
       </Stack>
 
-      {viewQrTable ? <ViewQrDrawer table={viewQrTable} onClose={() => setViewQrId(null)} /> : null}
       {newOpen ? (
-        <NewTableDrawer areas={areas} branchId={defaultBranchId} onClose={() => setNewOpen(false)} />
+        <NewTableSheet
+          areas={areas}
+          branchId={defaultBranchId}
+          branchName={defaultBranchName}
+          onClose={() => setNewOpen(false)}
+          onCreated={(result, areaName) => {
+            setNewOpen(false)
+            setCreated({ result, areaName })
+          }}
+        />
+      ) : null}
+      {created ? (
+        <TableQrSheet
+          table={created.result.table}
+          areaName={created.areaName}
+          title="Table created"
+          onClose={() => setCreated(null)}
+          onAddAnother={() => {
+            setCreated(null)
+            setNewOpen(true)
+          }}
+          onEdit={() => {
+            setDetailsId(created.result.table.id)
+            setCreated(null)
+          }}
+        />
+      ) : null}
+      {viewQrTable ? (
+        <TableQrSheet
+          table={viewQrTable}
+          areaName={areaNameOf(viewQrTable)}
+          title={viewQrTable.label}
+          onClose={() => setViewQrId(null)}
+          onAddAnother={() => {
+            setViewQrId(null)
+            setNewOpen(true)
+          }}
+          onEdit={() => {
+            setDetailsId(viewQrTable.id)
+            setViewQrId(null)
+          }}
+        />
+      ) : null}
+      {detailsId ? (
+        <TableDetailsModal
+          tableId={detailsId}
+          tables={tables}
+          areas={areas}
+          onSwitch={setDetailsId}
+          onClose={() => setDetailsId(null)}
+          onDelete={confirmDelete}
+        />
       ) : null}
     </Box>
   )
