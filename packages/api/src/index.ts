@@ -30,6 +30,8 @@ export {
   presignAndUpload,
 } from './services/upload-launcher'
 export type { PresignReq, PresignView } from './services/upload-launcher'
+export { useImageUpload } from './uploads/use-image-upload'
+export type { ImageUpload, ImageUploadKind } from './uploads/use-image-upload'
 
 // ── Auth context + JWT audience decode
 export { AuthProvider, useAuth } from './context/auth-context'

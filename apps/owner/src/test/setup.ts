@@ -26,3 +26,13 @@ beforeEach(() => {
     })
   }
 })
+
+// jsdom doesn't implement ResizeObserver; @servd/ui's Chart and Input measure with it. A no-op is enough —
+// layout isn't computed in jsdom anyway, so there is never a size change to report.
+if (typeof globalThis.ResizeObserver === 'undefined') {
+  globalThis.ResizeObserver = class ResizeObserver {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  }
+}

@@ -111,7 +111,7 @@ export function usePublishDishes() {
           name: dish.name.trim(),
           tag: null,
           description: dish.description.trim() || null,
-          photoUrl: null,
+          photoUrl: dish.photoUrl,
           prepMinutes: prepMinutesFromLabel(dish.prepTime),
           popular: false,
           status: dish.available ? 'available' : 'sold_out',

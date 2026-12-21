@@ -176,6 +176,9 @@ export const EP = {
   OWNER_PAYOUT_REJECT: (id: string) => `/owner/payouts/${id}/reject`,
   OWNER_PAYOUT_BALANCE: '/owner/payout-balance',
   OWNER_PAYOUT_ACCOUNTS: '/owner/payout-accounts',
+  /** Step 2 of adding a payout account: confirm the emailed code → the account is saved. */
+  OWNER_PAYOUT_ACCOUNTS_CONFIRM: '/owner/payout-accounts/confirm',
+  OWNER_PAYOUT_ACCOUNTS_RESEND: '/owner/payout-accounts/resend',
   OWNER_PAYOUT_ACCOUNT_DEFAULT: (id: string) => `/owner/payout-accounts/${id}/default`,
   OWNER_RESOLVE_ACCOUNT: '/owner/resolve-account',
 

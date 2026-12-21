@@ -9,6 +9,7 @@ import { MenuGroupTools } from './parts/menu-group-tools'
 import { AllItemsTable } from './parts/all-items-table'
 import { CategoriesTable, deriveCategoryRows } from './parts/categories-table'
 import { AddOnsEmpty } from './parts/add-ons-empty'
+import { ItemEditDrawer } from './parts/item-edit-drawer'
 import type { MenuItemView } from './types/menu'
 
 type Tab = 'all' | 'categories' | 'addons'
@@ -40,6 +41,7 @@ export function MenuGroupScreen() {
   const [tab, setTab] = useState<Tab>(tabFromPath)
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null)
   const [needsAttention, setNeedsAttention] = useState(false)
+  const [editing, setEditing] = useState<MenuItemView | null>(null)
 
   const groupsQ = useMenuGroups()
   const itemsQ = useMenuItems(groupId)
@@ -147,7 +149,7 @@ export function MenuGroupScreen() {
         <AllItemsTable
           items={visibleItems}
           categories={categories}
-          onEdit={(i) => navigate(ROUTES.OWNER.MENU_ADD_MANUAL.absPath, { state: { groupId, dishId: i.id } })}
+          onEdit={(i) => setEditing(i)}
           onToggleStatus={(i, status) => update.mutate({ item: i, patch: { status } })}
           onDuplicate={(i: MenuItemView) =>
             duplicate.mutate(i, {
@@ -171,6 +173,29 @@ export function MenuGroupScreen() {
       )}
 
       {tab === 'addons' && <AddOnsEmpty onCreate={() => addManual()} />}
+
+      {editing ? (
+        <ItemEditDrawer
+          // Remount per dish so the form always starts from that dish's current values.
+          key={editing.id}
+          item={editing}
+          categories={categories}
+          saving={update.isPending}
+          onClose={() => setEditing(null)}
+          onSave={(patch) =>
+            update.mutate(
+              { item: editing, patch },
+              {
+                onSuccess: () => {
+                  toast(`${patch.name ?? editing.name} saved`, 'success')
+                  setEditing(null)
+                },
+                onError: (e) => errToast(e, 'Could not save the dish.'),
+              },
+            )
+          }
+        />
+      ) : null}
       </Stack>
     </Box>
   )

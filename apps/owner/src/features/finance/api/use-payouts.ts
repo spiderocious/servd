@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiClient, EP } from '@servd/api'
-import type { Bank, NameEnquiry, Payout, PayoutAccount, PayoutBalance } from '../types/payout'
+import type { AddAccountChallenge, Bank, NameEnquiry, Payout, PayoutAccount, PayoutBalance } from '../types/payout'
 
 export const payoutKeys = {
   balance: () => ['owner', 'payout-balance'] as const,
@@ -41,10 +41,17 @@ export function useBanks() {
   })
 }
 
-/** Resolve a bank account to its name (name-enquiry). Not cached as a query — called imperatively
- * from the add-account form as the owner types. */
-export function resolveAccount(bankCode: string, accountNumber: string): Promise<NameEnquiry> {
-  return apiClient.post<NameEnquiry>(EP.OWNER_RESOLVE_ACCOUNT, { bankCode, accountNumber })
+/** Live name-enquiry for the add-account form. Only runs once the bank is picked and the number is a full
+ * 10-digit NUBAN; keyed on both so each combination is cached (re-typing the same number is free). */
+export function useResolveAccount(bankCode: string, accountNumber: string) {
+  const ready = bankCode !== '' && /^\d{10}$/.test(accountNumber)
+  return useQuery({
+    queryKey: ['owner', 'resolve-account', bankCode, accountNumber] as const,
+    queryFn: () => apiClient.post<NameEnquiry>(EP.OWNER_RESOLVE_ACCOUNT, { bankCode, accountNumber }),
+    enabled: ready,
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  })
 }
 
 export function useRequestPayout() {
@@ -75,12 +82,29 @@ export function useRejectPayout() {
   })
 }
 
-export function useAddPayoutAccount() {
-  const qc = useQueryClient()
+/** Step 1: the server re-validates bank + number with the active provider, rejects duplicates and emails
+ * the owner a code. Nothing is saved until `useConfirmAddPayoutAccount` succeeds. */
+export function useStartAddPayoutAccount() {
   return useMutation({
     mutationFn: (vars: { bankCode: string; accountNumber: string; makeDefault: boolean }) =>
-      apiClient.post<PayoutAccount>(EP.OWNER_PAYOUT_ACCOUNTS, vars),
+      apiClient.post<AddAccountChallenge>(EP.OWNER_PAYOUT_ACCOUNTS, vars),
+  })
+}
+
+/** Step 2: the emailed code saves the account. A wrong code rejects and saves nothing. */
+export function useConfirmAddPayoutAccount() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (vars: { challengeId: string; code: string }) =>
+      apiClient.post<PayoutAccount>(EP.OWNER_PAYOUT_ACCOUNTS_CONFIRM, vars),
     onSuccess: () => qc.invalidateQueries({ queryKey: payoutKeys.accounts() }),
+  })
+}
+
+export function useResendAddAccountCode() {
+  return useMutation({
+    mutationFn: (vars: { challengeId: string }) =>
+      apiClient.post<AddAccountChallenge>(EP.OWNER_PAYOUT_ACCOUNTS_RESEND, vars),
   })
 }
 

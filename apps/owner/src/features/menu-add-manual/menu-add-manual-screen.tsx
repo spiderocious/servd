@@ -92,6 +92,10 @@ export function MenuAddManualScreen() {
       toast('Give the menu a name first.', 'error')
       return
     }
+    if (dishes.some((d) => d.photoUploading)) {
+      toast('A photo is still uploading — one moment.', 'info')
+      return
+    }
     const incomplete = dishes.filter((d) => !d.name.trim() || !d.category.trim() || !priceToMinor(d.price))
     if (incomplete.length > 0) {
       toast('Every dish needs a name, category and price.', 'error')

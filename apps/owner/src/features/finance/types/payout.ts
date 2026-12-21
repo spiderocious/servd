@@ -44,3 +44,14 @@ export interface NameEnquiry {
   accountName: string
   resolved: boolean
 }
+
+/** Step 1 of adding a payout account: nothing is saved yet; a code was emailed to the owner. */
+export interface AddAccountChallenge {
+  challengeId: string
+  /** Masked owner email the code went to, e.g. `o***@gmail.com`. */
+  email: string
+  /** The provider-resolved account holder name. */
+  accountName: string
+  /** Seconds until the pending account (and its code) expires. */
+  expiresIn: number
+}

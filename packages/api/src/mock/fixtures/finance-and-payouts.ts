@@ -12,7 +12,9 @@
  *   POST  /owner/payouts/:id/approve     → Payout
  *   POST  /owner/payouts/:id/reject      → Payout
  *   GET   /owner/payout-accounts         → PayoutAccount[]
- *   POST  /owner/payout-accounts         → PayoutAccount       ({ bankCode, accountNumber, makeDefault })
+ *   POST  /owner/payout-accounts         → AddAccountChallenge ({ bankCode, accountNumber, makeDefault }) — step 1, saves NOTHING
+ *   POST  /owner/payout-accounts/confirm → PayoutAccount       ({ challengeId, code }) — step 2; mock code is 123456
+ *   POST  /owner/payout-accounts/resend  → AddAccountChallenge ({ challengeId })
  *   PATCH /owner/payout-accounts/:id/default → PayoutAccount
  *   GET   /ref/banks                     → Bank[]
  *   POST  /owner/resolve-account         → NameEnquiry         ({ bankCode, accountNumber })
@@ -198,6 +200,17 @@ const BANKS = [
 ]
 
 let accountSeq = 2
+let challengeSeq = 0
+/** The fixed confirmation code the mock accepts for step 2 of adding a payout account. */
+const MOCK_ACCOUNT_OTP = '123456'
+interface AddAccountChallenge {
+  challengeId: string
+  email: string
+  accountName: string
+  expiresIn: number
+}
+/** Step-1 accounts parked until their code is confirmed (nothing is "saved" before then). */
+const PENDING = new Map<string, { bankCode: string; number: string; makeDefault: boolean }>()
 const ACCOUNTS: PayoutAccount[] = [
   { id: 'pa_01', bankCode: '058', accountNumber: '••••4417', accountName: 'Your Restaurant Ltd', verified: true, isDefault: true, createdAt: daysAgo(90) },
   { id: 'pa_02', bankCode: '044', accountNumber: '••••0921', accountName: 'Your Restaurant Ltd', verified: true, isDefault: false, createdAt: daysAgo(40) },
@@ -306,20 +319,63 @@ registerMocks([
     handler: (): PayoutAccount[] => ACCOUNTS.map((a) => ({ ...a })),
   },
   {
+    // Step 1 — mirrors the backend: validate, reject duplicates, re-resolve, park the account + "email" a code.
     method: 'POST',
     pattern: '/owner/payout-accounts',
-    handler: ({ body }: MockContext): PayoutAccount => {
+    handler: ({ body }: MockContext): AddAccountChallenge => {
       const b = body as { bankCode?: string; accountNumber?: string; makeDefault?: boolean } | null
+      const bankCode = b?.bankCode ?? ''
+      const number = b?.accountNumber ?? ''
+      if (!bankCode || !/^\d{10}$/.test(number)) {
+        throw mockError({ status: 422, code: 'SV-PO-ERR-0001', message: 'Some fields need attention.' })
+      }
+      const last4 = number.slice(-4)
+      if (ACCOUNTS.some((a) => a.bankCode === bankCode && a.accountNumber.endsWith(last4))) {
+        throw mockError({ status: 409, code: 'SV-PO-ERR-0024', message: 'That payout account has already been added.' })
+      }
+      if (number.endsWith('0')) {
+        throw mockError({ status: 409, code: 'SV-PO-ERR-0023', message: "We couldn't verify that account. Check the bank and number." })
+      }
+      challengeSeq += 1
+      const challengeId = `ch_${challengeSeq}`
+      PENDING.set(challengeId, { bankCode, number, makeDefault: !!b?.makeDefault })
+      return { challengeId, email: 'o***@servd.test', accountName: 'Your Restaurant Ltd', expiresIn: 600 }
+    },
+  },
+  {
+    // Step 2 — the right code (123456) saves; a wrong one rejects and saves nothing.
+    method: 'POST',
+    pattern: '/owner/payout-accounts/confirm',
+    handler: ({ body }: MockContext): PayoutAccount => {
+      const b = body as { challengeId?: string; code?: string } | null
+      const pending = PENDING.get(b?.challengeId ?? '')
+      if (!pending) {
+        throw mockError({ status: 409, code: 'SV-PO-ERR-0025', message: 'This confirmation has expired. Start adding the account again.' })
+      }
+      if (b?.code !== MOCK_ACCOUNT_OTP) {
+        throw mockError({ status: 422, code: 'SV-PO-ERR-0026', message: "That code isn't right. Check it and try again." })
+      }
+      PENDING.delete(b.challengeId ?? '')
       accountSeq += 1
-      const last4 = (b?.accountNumber ?? '0000').slice(-4)
       const account: PayoutAccount = {
-        id: `pa_0${accountSeq}`, bankCode: b?.bankCode ?? '', accountNumber: `••••${last4}`,
-        accountName: 'Your Restaurant Ltd', verified: true, isDefault: !!b?.makeDefault,
+        id: `pa_0${accountSeq}`, bankCode: pending.bankCode, accountNumber: `••••${pending.number.slice(-4)}`,
+        accountName: 'Your Restaurant Ltd', verified: true, isDefault: pending.makeDefault,
         createdAt: new Date().toISOString(),
       }
       if (account.isDefault) ACCOUNTS.forEach((a) => (a.isDefault = false))
       ACCOUNTS.push(account)
       return { ...account }
+    },
+  },
+  {
+    method: 'POST',
+    pattern: '/owner/payout-accounts/resend',
+    handler: ({ body }: MockContext): AddAccountChallenge => {
+      const id = (body as { challengeId?: string } | null)?.challengeId ?? ''
+      if (!PENDING.has(id)) {
+        throw mockError({ status: 409, code: 'SV-PO-ERR-0025', message: 'This confirmation has expired. Start adding the account again.' })
+      }
+      return { challengeId: id, email: 'o***@servd.test', accountName: 'Your Restaurant Ltd', expiresIn: 600 }
     },
   },
   {

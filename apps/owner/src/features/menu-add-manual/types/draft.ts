@@ -21,6 +21,10 @@ export interface DishDraft {
   description: string
   price: string
   available: boolean
+  /** Uploaded photo URL (R2 public URL from `POST /owner/uploads` kind `menu-photo`); saved as `photoUrl`. */
+  photoUrl: string | null
+  /** UI-only: a photo upload is in flight — publishing waits for it so the URL isn't lost. */
+  photoUploading: boolean
   /** UI-only (not persisted yet, FLAG-15). */
   variations: DishOption[]
   /** UI-only (not persisted yet, FLAG-15). */
@@ -50,6 +54,8 @@ export function emptyDish(): DishDraft {
     description: '',
     price: '',
     available: true,
+    photoUrl: null,
+    photoUploading: false,
     variations: [],
     addOns: [],
   }

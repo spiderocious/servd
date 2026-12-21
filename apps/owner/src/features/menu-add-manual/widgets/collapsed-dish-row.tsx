@@ -1,4 +1,4 @@
-import { Box, Row, Stack, Text } from '@servd/ui'
+import { Box, Row, Stack, Text, Thumbnail } from '@servd/ui'
 import { ChevronDown, GripVertical, Camera } from '@icons'
 import type { DishDraft } from '../types/draft'
 import { dishSummary } from '../types/draft'
@@ -22,21 +22,7 @@ export function CollapsedDishRow({ dish, onEdit }: { dish: DishDraft; onEdit: ()
         <Box color="text-disabled" style={{ display: 'flex', flexShrink: 0 }}>
           <GripVertical size={18} />
         </Box>
-        <Box
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: 48,
-            height: 48,
-            flexShrink: 0,
-            borderRadius: 10,
-            background: 'var(--color-page)',
-            color: 'var(--color-text-muted)',
-          }}
-        >
-          <Camera size={18} />
-        </Box>
+        <Thumbnail src={dish.photoUrl} alt={dish.name} size="lg" placeholder={<Camera size={18} />} />
         <Stack gap={1} style={{ minWidth: 0, flex: 1 }}>
           <Text size="body-lg" weight="medium" truncate>
             {dish.name || 'Untitled item'}

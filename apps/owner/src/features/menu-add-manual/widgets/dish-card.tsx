@@ -1,16 +1,17 @@
-import { Box, Button, FormField, Grid, Input, Row, Select, Stack, Switch, Text, Textarea, useBreakpoint } from '@servd/ui'
-import { Camera, Plus, X } from '@icons'
+import { useImageUpload } from '@servd/api'
+import { Box, Button, FormField, Grid, Input, PhotoTile, Row, Select, Stack, Switch, Text, Textarea, useBreakpoint } from '@servd/ui'
+import { Plus, X } from '@icons'
 import type { DishDraft, DishOption } from '../types/draft'
 import { PREP_TIMES, emptyOption } from '../types/draft'
 
 /**
- * The expanded editor for one dish (Figma 2216:18628 "Item 1" card): photo placeholder, name,
+ * The expanded editor for one dish (Figma 2216:18628 "Item 1" card): photo (crop + upload), name,
  * category + prep time, price, a description, the available-to-order toggle, and the Variations /
  * Add-ons tables. Filled variation/add-on rows persist on publish (each becomes a variation set / side
  * set attached to the item — see api/use-publish-dishes.ts); blank rows are ignored.
  *
- * App-local widget: it composes @servd/ui controls; the only inline styles are the photo placeholder
- * and the brand ring, which have no shared home.
+ * App-local widget: it composes @servd/ui controls; the only inline style left is the brand ring, which
+ * has no shared home.
  */
 export function DishCard({
   index,
@@ -28,6 +29,14 @@ export function DishCard({
   removable: boolean
 }) {
   const isPhone = useBreakpoint() === 'base'
+  const photo = useImageUpload('menu-photo')
+
+  // Crop → upload → keep the public URL on the draft. The flag blocks Publish until the URL exists.
+  async function onPhoto(file: File) {
+    onChange({ photoUploading: true })
+    const url = await photo.upload(file)
+    onChange(url ? { photoUrl: url, photoUploading: false } : { photoUploading: false })
+  }
   return (
     <Box
       border="border"
@@ -53,28 +62,15 @@ export function DishCard({
         {/* Photo beside the fields on tablet/desktop; stacked above them on phone so the fields get
            the full card width (a 132px photo + a 2-up grid leaves the fields too narrow at 375). */}
         <Row gap={5} align="start" style={{ flexDirection: isPhone ? 'column' : 'row' }}>
-          {/* Photo placeholder (uploads aren't wired to the backend yet). */}
-          <Box
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 6,
-              width: 132,
-              height: 132,
-              flexShrink: 0,
-              borderRadius: 12,
-              background: 'var(--color-page)',
-              color: 'var(--color-text-muted)',
-              border: '1px dashed var(--color-border)',
-            }}
-          >
-            <Camera size={24} />
-            <Text size="body-sm" tone="text-muted">
-              Add photo
-            </Text>
-          </Box>
+          <PhotoTile
+            value={dish.photoUrl}
+            uploading={dish.photoUploading}
+            error={photo.errorMessage}
+            alt={dish.name || `item ${index + 1}`}
+            cropperTitle="Adjust the dish photo"
+            onFile={onPhoto}
+            onRemove={() => onChange({ photoUrl: null })}
+          />
 
           <Box style={{ flex: 1, minWidth: 0, width: '100%' }}>
             <Stack gap={4}>
