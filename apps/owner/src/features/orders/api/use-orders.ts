@@ -23,8 +23,19 @@ export function useActiveBranchId(): string | null {
 /* ── Query keys ──────────────────────────────────────────────────────────────────────────────────── */
 
 export const orderKeys = {
-  orders: (branchId: string) => ['staff', 'branches', branchId, 'orders'] as const,
+  // `day` (ISO YYYY-MM-DD) or '' for the live board — part of the key so switching dates refetches
+  // and caches per-day (note-2 #30).
+  orders: (branchId: string, day = '') => ['staff', 'branches', branchId, 'orders', day] as const,
   tickets: (branchId: string) => ['staff', 'branches', branchId, 'tickets'] as const,
+}
+
+/** The UTC [from,to] ISO instants bounding a local calendar day — the window the orders board sends
+ * as ?from=&to= to show just that day's orders. */
+function dayWindow(day: string): { from: string; to: string } {
+  const [y, m, d] = day.split('-').map(Number)
+  const from = new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1, 0, 0, 0, 0)
+  const to = new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1, 23, 59, 59, 999)
+  return { from: from.toISOString(), to: to.toISOString() }
 }
 
 /** The board polls so a new order or a kitchen bump appears without a manual refresh. (The real
@@ -32,13 +43,27 @@ export const orderKeys = {
  * only driver, which is fine.) */
 const POLL_MS = 15 * 1000
 
-export function useOrders(branchId: string | null) {
+/**
+ * The order board, optionally pinned to a single day (note-2 #30). `day` is a local ISO date
+ * (YYYY-MM-DD) or null for the LIVE board (today's active orders, polled). A past day sends the full
+ * UTC day window as ?from=&to= — its orders are historical, so the board stops polling (nothing new
+ * lands on a past day) and the stages fill from that day's records.
+ */
+export function useOrders(branchId: string | null, day: string | null = null) {
+  const live = !day
   return useQuery({
-    queryKey: orderKeys.orders(branchId ?? ''),
-    queryFn: () => apiClient.get<OrderView[]>(EP.STAFF_BRANCH_ORDERS(branchId as string)),
+    queryKey: orderKeys.orders(branchId ?? '', day ?? ''),
+    queryFn: () => {
+      if (!day) return apiClient.get<OrderView[]>(EP.STAFF_BRANCH_ORDERS(branchId as string))
+      const { from, to } = dayWindow(day)
+      return apiClient.get<OrderView[]>(
+        `${EP.STAFF_BRANCH_ORDERS(branchId as string)}?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+      )
+    },
     enabled: !!branchId,
-    refetchInterval: POLL_MS,
-    staleTime: 0,
+    // Only the live board polls; a past day is static.
+    refetchInterval: live ? POLL_MS : false,
+    staleTime: live ? 0 : 60 * 1000,
   })
 }
 

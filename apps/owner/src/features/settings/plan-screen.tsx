@@ -125,9 +125,9 @@ export function PlanScreen() {
           </Box>
         </Stack>
 
-        {/* Three plan cards side by side on tablet/desktop; stacked full-width on phone so the ₦
-           prices and feature lists don't clip at ~105px each. */}
-        <Grid cols={{ base: 1, md: 3, lg: 3 }} gap={4}>
+        {/* Three plan cards side by side on desktop; stacked full-width below 1024 (tablet + phone) so
+           the ₦ prices and feature lists don't clip — 3-up at ~240px on a tablet is too tight (note-2 #9). */}
+        <Grid cols={{ base: 1, lg: 3 }} gap={4}>
           {plans.map((p) => {
             const isCurrent = p.code === billing.plan.code
             return (

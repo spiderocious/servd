@@ -14,7 +14,6 @@
  *   GET    /owner/tables/:id/qr                 (EP.OWNER_TABLE_QR)           → TableQrInfo
  *   GET    /owner/tables/:id/scans              (EP.OWNER_TABLE_SCANS)        → { count: number }
  *   GET    /owner/business/branches/:branchId/areas (EP.OWNER_BUSINESS_BRANCH_AREAS) → OwnerArea[]
- *   GET    /owner/business/areas                (EP.OWNER_BUSINESS_AREAS)     → OwnerArea[]
  *   POST   /owner/business/areas                (EP.OWNER_BUSINESS_AREAS)     → OwnerArea (created)
  *
  * The screen calls `GET EP.OWNER_BUSINESS_BRANCH_AREAS(branchId)` for the area list and
@@ -229,11 +228,19 @@ const MENU_GROUPS_BY_TABLE: Record<string, string[]> = {
 // ── Handlers ─────────────────────────────────────────────────────────────────────────────────────
 
 registerMocks([
-  // GET the tables grid (list view omits menuGroupIds).
+  // GET the tables grid (list view omits menuGroupIds). Honors the optional ?status= and ?area=
+  // backend filters (note-2 #30) so the owner's Filter-view popover is exercised in mock.
   {
     method: 'GET',
     pattern: '/owner/tables',
-    handler: (): OwnerTable[] => TABLES,
+    handler: ({ path }: MockContext): OwnerTable[] => {
+      const q = new URLSearchParams(path.split('?')[1] ?? '')
+      const status = q.get('status')
+      const area = q.get('area')
+      return TABLES.filter(
+        (t) => (!status || t.status === status) && (!area || t.areaId === area),
+      )
+    },
   },
 
   // GET one table — WITH menuGroupIds populated. Unknown id → 404 (SV-TABLE-ERR-0001).
@@ -356,13 +363,6 @@ registerMocks([
   {
     method: 'GET',
     pattern: '/owner/business/branches/:branchId/areas',
-    handler: (): OwnerArea[] => AREAS,
-  },
-
-  // GET all areas (business-wide).
-  {
-    method: 'GET',
-    pattern: '/owner/business/areas',
     handler: (): OwnerArea[] => AREAS,
   },
 

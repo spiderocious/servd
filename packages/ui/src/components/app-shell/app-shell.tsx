@@ -181,6 +181,8 @@ function SidebarShell({
   // (Figma owner mobile — a bottom bar, not a drawer). Off phone, or when no bottom bar is supplied
   // (admin), the drawer path below is used.
   const useMobileBottomBar = isMobile && mobileBottomNav != null
+  // The rail's default state per breakpoint: collapsed (icon rail) on tablet, full sidebar on desktop.
+  const defaultCollapsed = isTablet
   const [internalOpen, setInternalOpen] = useState(false)
   const open = sidebarOpen ?? internalOpen
   const setOpen = useCallback(
@@ -197,28 +199,39 @@ function SidebarShell({
     if (!isMobile && open) setOpen(false)
   }, [isMobile, open, setOpen])
 
-  // Desktop rail pin: the top bar's sidebar-toggle lets the user collapse the full desktop sidebar to
-  // the icon rail. The toggle lives in the app-supplied `header` slot (outside this component), so it
-  // reaches us over a window event rather than a prop drilled through the slot. Tablet is always a rail
-  // regardless; this only affects desktop.
-  const [railPinned, setRailPinned] = useState(false)
+  // Rail collapse state. The side nav defaults to a collapsed icon rail on **tablet** (`md`) and a full
+  // sidebar on **desktop** (`lg`); the top-bar sidebar-toggle flips it at BOTH widths. The toggle lives
+  // in the app-supplied `header` slot (outside this component), so it reaches us over a window event
+  // rather than a prop drilled through the slot. We track the user's choice as an *override* on top of
+  // the breakpoint default (null = follow the default), so one piece of state works at tablet and
+  // desktop and the toggle is never a no-op. The override resets when the breakpoint changes, so a
+  // tablet→desktop resize returns to that width's sensible default.
+  const [railOverride, setRailOverride] = useState<boolean | null>(null)
   useEffect(() => {
-    const toggle = () => setRailPinned((v) => !v)
+    const toggle = () => setRailOverride((prev) => !(prev ?? defaultCollapsed))
     window.addEventListener('servd:toggle-rail', toggle)
     return () => window.removeEventListener('servd:toggle-rail', toggle)
-  }, [])
+    // `defaultCollapsed` is read inside the handler; re-bind when it changes so the toggle always
+    // flips relative to the current breakpoint's default.
+  }, [defaultCollapsed])
+  // Drop the user override when the breakpoint flips, so each width starts from its own default.
+  useEffect(() => {
+    setRailOverride(null)
+  }, [isTablet, isMobile])
 
   // The side nav lives *on the page canvas* (Figma 208:56623): 240px wide at desktop, the page tone (no
-  // panel fill, no right border), with 12px side / 12px top / 16px bottom padding. On **tablet** it is a
-  // 64px **icon-only rail** (same canvas tone, items centered via the collapsed nav affordance). On
-  // **mobile** it becomes a drawer that floats above a scrim, so it gets the panel fill + shadow there.
-  // The drawer always shows the full (labelled) nav regardless of the tablet rail. On **desktop** the
-  // user may pin the rail collapsed via the top-bar toggle (`railPinned`).
-  const collapsed = (isTablet || railPinned) && !isMobile
+  // panel fill, no right border), with 12px side / 12px top / 16px bottom padding. Collapsed it is a
+  // 64px **icon-only rail** (same canvas tone, items centered via the collapsed nav affordance, each
+  // showing a hover tooltip of its label). On **mobile** it becomes a drawer that floats above a scrim,
+  // so it gets the panel fill + shadow there, and always shows the full (labelled) nav.
+  const collapsed = (railOverride ?? defaultCollapsed) && !isMobile
   const sidebar = (
     <aside
       className={cn(
         'flex shrink-0 flex-col gap-[4px] pt-[12px] pb-[16px]',
+        // Ease the width (and padding) between rail and full sidebar instead of snapping. Not on the
+        // mobile drawer, which animates via its own fixed-position slide.
+        !isMobile && 'transition-[width,padding] duration-200 ease-out motion-reduce:transition-none',
         collapsed ? 'w-[64px] items-stretch px-[10px]' : 'w-[240px] px-[12px]',
         isMobile ? 'fixed inset-y-0 left-0 z-[60] bg-panel shadow-modal' : 'bg-page',
       )}

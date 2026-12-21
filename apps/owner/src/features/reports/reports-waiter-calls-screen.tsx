@@ -41,6 +41,7 @@ export function ReportsWaiterCallsScreen() {
         description="Every time a guest pressed “Call waiter”, who answered and how fast."
         range={range}
         onRange={setRange}
+        exportKind="waiter_calls"
       />
 
       <QueryState

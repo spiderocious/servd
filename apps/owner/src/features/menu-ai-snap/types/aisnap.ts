@@ -37,19 +37,5 @@ export interface AiSnapSelection {
   priceMinor?: number
 }
 
-/** POST /owner/uploads request (FLAG-14). */
-export interface PresignReq {
-  kind: string
-  contentType: string
-  filename: string
-}
-
-/** POST /owner/uploads response. */
-export interface PresignView {
-  uploadUrl: string
-  method: string
-  headers: Record<string, string>
-  objectRef: string
-  publicUrl: string
-  expiresInSeconds: number
-}
+// The presign request/response types (PresignReq/PresignView) now live in @servd/api
+// (services/upload-launcher) and are shared with the settings logo upload.

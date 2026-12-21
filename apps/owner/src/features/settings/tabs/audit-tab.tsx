@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
-import { Badge, Box, Button, type DataTableColumn, DataTable, Input, Row, Select, Stack, Text, useToast } from '@servd/ui'
-import { ChevronLeft, ChevronRight } from '@icons'
+import { Badge, Box, Button, type DataTableColumn, DataTable, Input, PageNav, Row, Select, Stack, Text } from '@servd/ui'
+import { Download } from '@icons'
+import { useAuditExport } from '../api/use-audit-export'
 import {
   AUDIT_ACTIONS,
   AUDIT_EVENTS,
@@ -13,33 +14,46 @@ import { SettingsHeader } from '../widgets/settings-chrome'
 
 const PAGE_SIZE = 8
 
+/** Max "days ago" a date range includes. "Today" is day 0 only; the rest are rolling windows. */
+const RANGE_DAYS: Record<string, number> = { '1': 0, '7': 7, '30': 30, '365': 365 }
+
+/** Turn a "days ago" offset into a short date label, e.g. `4 Dec`. Computed once per render from
+ * today so the seed needs no absolute dates. */
+function dateLabel(daysAgo: number): string {
+  const d = new Date()
+  d.setDate(d.getDate() - daysAgo)
+  return d.toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })
+}
+
 export function AuditTab() {
-  const { toast } = useToast()
+  const { start: startExport, busy: exporting } = useAuditExport()
   const [query, setQuery] = useState('')
   const [person, setPerson] = useState('all')
   const [action, setAction] = useState('all')
-  const [range, setRange] = useState('7')
+  const [range, setRange] = useState('365')
   const [page, setPage] = useState(1)
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase()
+    const maxDays = RANGE_DAYS[range] ?? 365
     return AUDIT_EVENTS.filter(
       (e) =>
         (person === 'all' || e.person === person) &&
         (action === 'all' || e.action === action) &&
-        (range !== '1' || e.day === 4) &&
+        e.day <= maxDays &&
         (!q || [e.person, e.action, e.details, e.where].some((v) => v.toLowerCase().includes(q))),
     )
   }, [query, person, action, range])
 
-  const filtered = query.trim() !== '' || person !== 'all' || action !== 'all' || range === '1'
+  const filtered =
+    query.trim() !== '' || person !== 'all' || action !== 'all' || range !== '365'
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
   const current = Math.min(page, pages)
   const visible = rows.slice((current - 1) * PAGE_SIZE, (current - 1) * PAGE_SIZE + PAGE_SIZE)
   const reset = () => setPage(1)
 
   const columns: DataTableColumn<AuditEvent>[] = [
-    { key: 'time', header: 'Time', cell: (e) => <Text>{`${e.day} Dec · ${e.time}`}</Text> },
+    { key: 'time', header: 'Time', cell: (e) => <Text>{`${dateLabel(e.day)} · ${e.time}`}</Text> },
     {
       key: 'person',
       header: 'Person',
@@ -59,9 +73,12 @@ export function AuditTab() {
         actions={
           <Button
             variant="secondary"
-            onClick={() => toast("Exporting audit log. We'll email the CSV when it's ready", 'info')}
+            leftIcon={<Download size={16} />}
+            loading={exporting}
+            disabled={exporting}
+            onClick={startExport}
           >
-            Export CSV
+            {exporting ? 'Preparing…' : 'Export PDF'}
           </Button>
         }
       />
@@ -137,7 +154,7 @@ export function AuditTab() {
                 setQuery('')
                 setPerson('all')
                 setAction('all')
-                setRange('7')
+                setRange('365')
                 reset()
               }}
             >
@@ -147,33 +164,28 @@ export function AuditTab() {
         }
       />
 
-      <Row gap={4} align="center">
-        <Text size="sm" tone="text-muted" style={{ flex: 1 }}>
-          {filtered
-            ? `Showing ${visible.length} of ${rows.length.toLocaleString('en-NG')} matching events`
-            : `Showing ${visible.length} of ${AUDIT_TOTAL.toLocaleString('en-NG')} events`}
-        </Text>
-        <Row gap={1} align="center">
-          <Button
-            variant="ghost"
-            size="sm"
-            leftIcon={<ChevronLeft />}
-            disabled={current <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            Previous
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            rightIcon={<ChevronRight />}
-            disabled={current >= pages}
-            onClick={() => setPage((p) => Math.min(pages, p + 1))}
-          >
-            Next
-          </Button>
+      {/* The footer sticks to the bottom of the scrolling content so the pager stays reachable while
+       * paging through a long log. The panel background + top border keep table rows from showing
+       * through as they scroll underneath. */}
+      <Box
+        bg="panel"
+        style={{
+          position: 'sticky',
+          bottom: 0,
+          paddingBlock: 12,
+          borderTop: '1px solid var(--color-border-subtle)',
+          zIndex: 1,
+        }}
+      >
+        <Row gap={4} align="center" style={{ flexWrap: 'wrap' }}>
+          <Text size="sm" tone="text-muted" style={{ flex: 1, minWidth: 180 }}>
+            {filtered
+              ? `Showing ${visible.length} of ${rows.length.toLocaleString('en-NG')} matching events`
+              : `Showing ${visible.length} of ${AUDIT_TOTAL.toLocaleString('en-NG')} events`}
+          </Text>
+          <PageNav page={current} pages={pages} onPage={(p) => setPage(p)} />
         </Row>
-      </Row>
+      </Box>
     </Stack>
   )
 }

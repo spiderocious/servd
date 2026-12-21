@@ -21,6 +21,7 @@ import {
 import type { BadgeProps, DataTableColumn, DateRangeOption } from '@servd/ui'
 import { Download, Search, Wallet } from '@icons'
 import { useTables } from '../tables/api/use-tables'
+import { useFinanceExport } from './api/use-finance-export'
 import { FinanceTabs } from './widgets/finance-tabs'
 import { PaymentMixCard } from './widgets/payment-mix-card'
 import { SaleDrawer } from './widgets/sale-drawer'
@@ -78,6 +79,7 @@ export function FinanceSalesScreen() {
   // desktop width — Figma mobile 2061:8514 uses 2-up); the filter row stacks.
   const isPhone = useBreakpoint() === 'base'
 
+  const { start: startExport, busy: exportBusy } = useFinanceExport(range)
   const archiveQ = useSalesArchive()
   const summaryQ = useFinanceSummary()
   const compareQ = useFinanceCompare()
@@ -131,9 +133,6 @@ export function FinanceSalesScreen() {
     <Box
       style={{
         width: '100%',
-        paddingInline: 'clamp(24px, 6vw, 96px)',
-        paddingTop: 48,
-        paddingBottom: 24,
       }}
     >
       <Stack gap={5}>
@@ -148,7 +147,7 @@ export function FinanceSalesScreen() {
             <Row gap={3} align="center">
               <DateRangePicker value={range} onChange={setRange} options={RANGES} />
               <Spacer grow />
-              <Button variant="primary" leftIcon={<Download size={16} />}>
+              <Button variant="primary" leftIcon={<Download size={16} />} loading={exportBusy} disabled={exportBusy} onClick={startExport}>
                 Export report
               </Button>
             </Row>
@@ -160,7 +159,7 @@ export function FinanceSalesScreen() {
             </Text>
             <Spacer grow />
             <DateRangePicker value={range} onChange={setRange} options={RANGES} />
-            <Button variant="primary" leftIcon={<Download size={16} />}>
+            <Button variant="primary" leftIcon={<Download size={16} />} loading={exportBusy} disabled={exportBusy} onClick={startExport}>
               Export report
             </Button>
           </Row>

@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { apiClient, EP } from '@servd/api'
-import type { MenuGroup } from '../../menu-group/types/menu'
 import type {
   ItemSalesView,
+  OnboardingView,
   PrepTimeView,
   ReportRange,
   SalesPoint,
@@ -18,9 +18,7 @@ export const dashboardKeys = {
   sales: (range: ReportRange) => ['owner', 'reports', 'sales', range] as const,
   salesItems: (range: ReportRange) => ['owner', 'reports', 'sales', 'items', range] as const,
   prepTime: (range: ReportRange) => ['owner', 'reports', 'prep-time', range] as const,
-  groups: () => ['owner', 'menu-groups'] as const,
-  tables: () => ['owner', 'tables'] as const,
-  staff: () => ['owner', 'staff'] as const,
+  onboarding: () => ['owner', 'onboarding'] as const,
 }
 
 /* ── Queries ─────────────────────────────────────────────────────────────────────────────────── */
@@ -74,31 +72,15 @@ export function usePrepTime(range: ReportRange) {
   })
 }
 
-/** Setup-checklist existence signals. These lists are also fetched by their own screens; shared keys
- * keep one cache entry each. Only the counts matter here, so a longer stale window is fine. */
-export function useHasMenu() {
-  const q = useQuery({
-    queryKey: dashboardKeys.groups(),
-    queryFn: () => apiClient.get<MenuGroup[]>(EP.OWNER_MENU_GROUPS),
-    staleTime: 2 * 60 * 1000,
+/** The dashboard setup checklist, derived server-side (GET /owner/onboarding): steps with live
+ * `done` (logo → business logo_url set; menu/tables/staff → rows exist), progress, and the dismissed
+ * flag. Replaces the old per-list existence probes — the backend owns which steps count and whether
+ * each is done, so the FE no longer synthesizes progress from row counts (and the logo step is real,
+ * not a hardcoded tick). Short stale window so a just-completed step reflects quickly. */
+export function useOnboarding() {
+  return useQuery({
+    queryKey: dashboardKeys.onboarding(),
+    queryFn: () => apiClient.get<OnboardingView>(EP.OWNER_ONBOARDING),
+    staleTime: 60 * 1000,
   })
-  return { ...q, has: (q.data ?? []).length > 0 }
-}
-
-export function useHasTables() {
-  const q = useQuery({
-    queryKey: dashboardKeys.tables(),
-    queryFn: () => apiClient.get<unknown[]>(EP.OWNER_TABLES),
-    staleTime: 2 * 60 * 1000,
-  })
-  return { ...q, has: (q.data ?? []).length > 0 }
-}
-
-export function useHasStaff() {
-  const q = useQuery({
-    queryKey: dashboardKeys.staff(),
-    queryFn: () => apiClient.get<unknown[]>(EP.OWNER_STAFF),
-    staleTime: 2 * 60 * 1000,
-  })
-  return { ...q, has: (q.data ?? []).length > 0 }
 }

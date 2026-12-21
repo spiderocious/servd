@@ -66,6 +66,9 @@ const PayoutAccountsScreen = lazy(() =>
 const SettingsProfileScreen = lazy(() =>
   import('../features/settings').then((m) => ({ default: m.SettingsProfileScreen })),
 )
+const SettingsProfileDetailScreen = lazy(() =>
+  import('../features/settings').then((m) => ({ default: m.SettingsProfileDetailScreen })),
+)
 const SettingsPreferencesScreen = lazy(() =>
   import('../features/settings').then((m) => ({ default: m.SettingsPreferencesScreen })),
 )
@@ -175,6 +178,7 @@ export function OwnerRouter() {
             <Route path={R.SETTINGS_ROLES.relativePath} element={<SettingsRolesScreen />} />
             <Route path={R.SETTINGS_SECURITY.relativePath} element={<SettingsSecurityScreen />} />
             <Route path={R.SETTINGS_AUDIT.relativePath} element={<SettingsAuditScreen />} />
+            <Route path={R.SETTINGS_PROFILE.relativePath} element={<SettingsProfileDetailScreen />} />
             <Route path={R.SETTINGS.relativePath} element={<SettingsProfileScreen />} />
           </Route>
           <Route path="*" element={<Navigate to={R.DASHBOARD.absPath} replace />} />

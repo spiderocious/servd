@@ -130,6 +130,7 @@ export function ReportsPaymentsScreen() {
         description="How guests paid, what each method cost you in fees, and what reached your bank."
         range={range}
         onRange={setRange}
+        exportKind="payments"
       />
 
       <QueryState

@@ -8,6 +8,7 @@ import {
   ConfirmDialog,
   type DataTableColumn,
   DataTable,
+  EmptyState,
   type MenuItem,
   Row,
   SegmentedControl,
@@ -17,7 +18,7 @@ import {
   Text,
   useToast,
 } from '@servd/ui'
-import { Plus } from '@icons'
+import { Plus, Users } from '@icons'
 import { useRemoveStaff, useTeam, useUpdateStaff } from '../api/use-team'
 import { roleName } from '../parts/permission-catalogue'
 import type { StaffView } from '../types/team'
@@ -204,23 +205,43 @@ export function StaffTab() {
         }
       />
 
-      <Row gap={3} align="center">
-        <SegmentedControl<StaffFilter>
-          label="Staff status"
-          options={filterOptions}
-          value={filter}
-          onChange={setFilter}
-          size="sm"
-        />
-        <Spacer grow />
-      </Row>
-
       {isLoading ? (
         <Box py={8}>
           <Spinner size="lg" />
         </Box>
+      ) : staff.length === 0 ? (
+        // note-2 #28: genuinely-no-staff gets the full elevated empty state (icon + CTA), same pattern
+        // as Orders/Tables — not a bare grey line. The filter tabs + "Showing 0 of 0" footer would be
+        // noise here, so they're hidden too; the in-table emptyState below is the different
+        // filter-matched-nothing case (staff EXIST, this status filter is empty).
+        <EmptyState
+          icon={<Users size={24} />}
+          title="No staff yet"
+          message="Invite your team and choose what each person can do — waiters, kitchen staff or managers."
+          action={
+            <Button
+              variant="primary"
+              leftIcon={<Plus size={16} />}
+              onClick={() => navigate(ROUTES.OWNER.SETTINGS_STAFF_INVITE.absPath)}
+            >
+              Invite staff
+            </Button>
+          }
+          minHeight={320}
+        />
       ) : (
         <>
+          <Row gap={3} align="center">
+            <SegmentedControl<StaffFilter>
+              label="Staff status"
+              options={filterOptions}
+              value={filter}
+              onChange={setFilter}
+              size="sm"
+            />
+            <Spacer grow />
+          </Row>
+
           <DataTable
             label="Staff"
             columns={columns}

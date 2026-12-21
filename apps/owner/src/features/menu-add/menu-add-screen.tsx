@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
-import { Box, FormField, Input, Row, ServdMark, Spacer, Stack, Text, useBreakpoint } from '@servd/ui'
+import { Box, Button, FormField, Input, Row, ServdMark, Spacer, Stack, Text, useBreakpoint } from '@servd/ui'
 import { Camera, Pencil, X } from '@icons'
 import { MethodOption } from './widgets/method-option'
 import { MenuPreviewPanel } from './widgets/menu-preview-panel'
@@ -23,10 +23,24 @@ import { MenuPreviewPanel } from './widgets/menu-preview-panel'
 export function MenuAddScreen() {
   const navigate = useNavigate()
   const breakpoint = useBreakpoint()
-  const [menuName, setMenuName] = useState('Lunch menu')
+  const isPhone = breakpoint === 'base'
+  // No prefill (note-2 #25): the field starts empty; "Lunch menu" is only the placeholder.
+  const [menuName, setMenuName] = useState('')
   const name = menuName.trim()
 
-  const go = (path: string) => navigate(path, { state: { menuName: name || 'Lunch menu' } })
+  // The chosen "how to add dishes" method. Picking a card SELECTS it (no auto-navigate); the Proceed
+  // button does the navigation once a name AND a method are set (note-2 #25).
+  const [method, setMethod] = useState<'manual' | 'aisnap' | null>(null)
+  const canProceed = name.length > 0 && method !== null
+
+  const proceed = () => {
+    if (!canProceed) return
+    const path =
+      method === 'aisnap'
+        ? ROUTES.OWNER.MENU_AI_SNAP_PHOTOS.absPath
+        : ROUTES.OWNER.MENU_ADD_MANUAL.absPath
+    navigate(path, { state: { menuName: name } })
+  }
 
   return (
     <Box
@@ -35,8 +49,10 @@ export function MenuAddScreen() {
         height: '100dvh',
         minHeight: 720,
         background: 'var(--color-panel-bg)',
-        paddingBlock: 24,
-        paddingRight: 24,
+        // Phone drops the wrapper inset so the form owns the single mobile gutter (note-2 #15, same as
+        // the dashboard #4). Desktop keeps the 24px frame around the floating preview.
+        paddingBlock: isPhone ? 0 : 24,
+        paddingRight: isPhone ? 0 : 24,
       }}
     >
       {/* Left · the form */}
@@ -45,8 +61,9 @@ export function MenuAddScreen() {
           minWidth: 0,
           flex: 1,
           overflowY: 'auto',
-          paddingInline: 'clamp(24px, 6vw, 80px)',
-          paddingTop: 40,
+          // A single 16px side gutter on phone; the roomier clamp inset at md+.
+          paddingInline: isPhone ? 16 : 'clamp(24px, 6vw, 80px)',
+          paddingTop: isPhone ? 24 : 40,
         }}
       >
         <Box style={{ marginInline: 'auto', width: '100%', maxWidth: 576 }}>
@@ -77,7 +94,9 @@ export function MenuAddScreen() {
             </Box>
           </Row>
 
-          <Box style={{ height: 120 }} />
+          {/* Desktop breathing space above the heading; removed on phone so content flows to the
+              top under the Servd lockup (note-2 #25). */}
+          <Box style={{ height: isPhone ? 24 : 120 }} />
 
           <Stack gap={3}>
             <Text as="h1" size="heading" weight="medium">
@@ -112,22 +131,31 @@ export function MenuAddScreen() {
 
           <Box style={{ height: 12 }} />
 
-          <Stack gap={4}>
+          <Stack gap={4} role="radiogroup" aria-label="How do you want to add dishes?">
             <MethodOption
               icon={<Pencil size={28} />}
               title="Enter manually"
               description="Type in each dish yourself, with photos, prices, variations and add-ons."
-              onClick={() => go(ROUTES.OWNER.MENU_ADD_MANUAL.absPath)}
+              selected={method === 'manual'}
+              onClick={() => setMethod('manual')}
             />
             <MethodOption
               icon={<Camera size={28} />}
               title="AI Snap menu"
               badge="Free this month"
               description="Snap or upload photos of your paper menu. We’ll pull out every dish, price, category and add-on for you to check."
-              highlighted
-              onClick={() => go(ROUTES.OWNER.MENU_AI_SNAP_PHOTOS.absPath)}
+              selected={method === 'aisnap'}
+              onClick={() => setMethod('aisnap')}
             />
           </Stack>
+
+          <Box style={{ height: 24 }} />
+
+          {/* Proceed — disabled until both a menu name and a method are set; it carries the name
+              forward to the chosen flow (note-2 #25). */}
+          <Button fullWidth disabled={!canProceed} onClick={proceed}>
+            Proceed
+          </Button>
 
           <Box style={{ height: 40 }} />
         </Box>

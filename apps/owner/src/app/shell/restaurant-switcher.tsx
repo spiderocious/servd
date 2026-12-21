@@ -26,6 +26,7 @@ export function RestaurantSwitcher({ collapsed = false }: { collapsed?: boolean 
   const { data: branch } = useBranch(user?.homeBranchId)
 
   const displayName = business?.name ?? 'Your restaurant'
+  const logoUrl = business?.logoUrl ?? null
   const branchLine = branch ? [branch.name, branch.state].filter(Boolean).join(' · ') : 'Main branch'
 
   const items: MenuItem[] = [
@@ -72,16 +73,27 @@ export function RestaurantSwitcher({ collapsed = false }: { collapsed?: boolean 
             : 'flex w-full items-center gap-[10px] rounded-[10px] p-[6px] text-left transition-colors hover:bg-nav-item-active'
         }
       >
-        {/* Brand logo square — 28px, brand fill, white initial (Figma I208:56623;168:6845). */}
-        <Box
-          bg="brand"
-          color="text-on-dark"
-          className="flex size-[28px] shrink-0 items-center justify-center rounded-[8px]"
-        >
-          <Text as="span" size="sm" weight="semibold" tone="text-on-dark">
-            {initialOf(displayName)}
-          </Text>
-        </Box>
+        {/* Brand logo square — 28px (Figma I208:56623;168:6845). Shows the uploaded logo when set,
+            otherwise brand fill + white initial. Reads the shared business cache, so a logo saved in
+            settings updates here (sidebar + mobile top bar) immediately — no refresh. */}
+        {logoUrl ? (
+          <img
+            src={logoUrl}
+            alt=""
+            aria-hidden="true"
+            className="size-[28px] shrink-0 rounded-[8px] object-cover"
+          />
+        ) : (
+          <Box
+            bg="brand"
+            color="text-on-dark"
+            className="flex size-[28px] shrink-0 items-center justify-center rounded-[8px]"
+          >
+            <Text as="span" size="sm" weight="semibold" tone="text-on-dark">
+              {initialOf(displayName)}
+            </Text>
+          </Box>
+        )}
         {/* Collapsed (tablet rail): just the brand square — hide the name + chevron. */}
         {!collapsed && (
           <>

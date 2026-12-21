@@ -5,6 +5,8 @@ Operational guide for any agent or session working in this monorepo. The **norma
 is how to *do* the work: setup, hygiene, what lives where, and the engineering rules carried over from
 Feranmi's frontend constitution.
 
+SKILL to stick to: /Users/feranmi/codebases/2026/dockito/personas/frontend-master.md
+
 ---
 
 ## What this is

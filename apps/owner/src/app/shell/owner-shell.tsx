@@ -4,6 +4,7 @@ import { AppShell } from '@servd/ui'
 import { ShellNav } from './shell-nav'
 import { ShellTopBarHeader, ShellTopBarActions } from './shell-top-bar'
 import { MobileBottomNav } from './mobile-bottom-nav'
+import { OwnerExportTray } from '../exports/owner-export-tray'
 
 /** Map a pathname to the top-bar title. Longest-prefix match so nested routes inherit their section. */
 const TITLES: ReadonlyArray<readonly [string, string]> = [
@@ -32,6 +33,21 @@ function titleFor(pathname: string): string {
 export function OwnerShell() {
   const { pathname } = useLocation()
 
+  // The primary full-width content screens run on a SINGLE mobile gutter (go-live note-2 #4 for the
+  // dashboard, #15 for Orders / Menus / Tables): each screen drops its own phone inset, so the shell is
+  // the only gutter layer — a flat 16px side / 32px top+bottom on phone (no double-padding). The screen
+  // keeps its own desktop inset, so the shell holds the phone gutter back at tablet/desktop for these
+  // routes. Every other route keeps the shell's standard gutter at all widths.
+  // Exact paths only: the Menus list is `/owner/menu`, but `/owner/menu/<group>` is a different screen
+  // (MenuGroupScreen) with its own inset that must keep the standard gutter.
+  const FULL_WIDTH_CONTENT: ReadonlyArray<string> = [
+    ROUTES.OWNER.DASHBOARD.absPath,
+    ROUTES.OWNER.ORDERS.absPath,
+    ROUTES.OWNER.MENU.absPath,
+    ROUTES.OWNER.TABLES.absPath,
+  ]
+  const isFullWidthContent = FULL_WIDTH_CONTENT.includes(pathname)
+
   return (
     <AppShell
       nav={{ kind: 'sidebar' }}
@@ -40,8 +56,15 @@ export function OwnerShell() {
       header={<ShellTopBarHeader title={titleFor(pathname)} />}
       headerExtra={<ShellTopBarActions />}
       content={
-        <div className="flex w-full flex-col px-[16px] pt-[20px] pb-[32px] md:px-[32px] md:pt-[24px] lg:px-[40px] lg:pt-[32px] lg:pb-[24px]">
+        <div
+          className={
+            isFullWidthContent
+              ? 'flex w-full flex-col px-[16px] py-[32px] md:px-[32px] md:pt-[24px] md:pb-[32px] lg:px-[40px] lg:pt-[32px] lg:pb-[24px]'
+              : 'flex w-full flex-col px-[16px] pt-[20px] pb-[32px] md:px-[32px] md:pt-[24px] lg:px-[40px] lg:pt-[32px] lg:pb-[24px]'
+          }
+        >
           <Outlet />
+          <OwnerExportTray />
         </div>
       }
     />

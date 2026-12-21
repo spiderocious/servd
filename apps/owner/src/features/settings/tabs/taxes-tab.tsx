@@ -7,6 +7,7 @@ import {
   type DataTableColumn,
   DataTable,
   Divider,
+  EmptyState,
   type MenuItem,
   Row,
   Spinner,
@@ -15,7 +16,7 @@ import {
   Text,
   useToast,
 } from '@servd/ui'
-import { Plus } from '@icons'
+import { Plus, Receipt } from '@icons'
 import { useDeleteTax, useSaveTax, useTaxPreview, useTaxes } from '../api/use-taxes'
 import { useBranches, usePreferences } from '../api/use-business'
 import type { TaxRuleView } from '../types/settings'
@@ -170,6 +171,20 @@ export function TaxesTab() {
         <Box py={8}>
           <Spinner size="lg" />
         </Box>
+      ) : taxes.length === 0 ? (
+        // note-2 #32: no taxes/charges yet → the full elevated empty state (icon + CTA), same pattern
+        // as Orders/Tables/Staff, instead of a bare grey line inside the table chrome.
+        <EmptyState
+          icon={<Receipt size={24} />}
+          title="No taxes or charges yet"
+          message="Add a tax or service charge — like VAT or a service fee — to apply it on new orders and show it on receipts."
+          action={
+            <Button variant="primary" leftIcon={<Plus size={16} />} onClick={() => setEditing('new')}>
+              New tax
+            </Button>
+          }
+          minHeight={320}
+        />
       ) : (
         <DataTable
           label="Taxes and charges"
@@ -177,13 +192,6 @@ export function TaxesTab() {
           rows={taxes}
           rowKey={(t) => t.id}
           rowActions={rowActions}
-          emptyState={
-            <Box py={8}>
-              <Text tone="text-muted" align="center">
-                No taxes yet. Add one to start charging it on new orders.
-              </Text>
-            </Box>
-          }
         />
       )}
 

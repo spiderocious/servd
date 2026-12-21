@@ -1,3 +1,4 @@
+import { ErrorBoundary } from '@servd/ui'
 import { AppProviders } from './app/providers'
 import { OwnerRouter } from './app/router'
 
@@ -8,8 +9,10 @@ import { OwnerRouter } from './app/router'
  */
 export function App() {
   return (
-    <AppProviders>
-      <OwnerRouter />
-    </AppProviders>
+    <ErrorBoundary>
+      <AppProviders>
+        <OwnerRouter />
+      </AppProviders>
+    </ErrorBoundary>
   )
 }

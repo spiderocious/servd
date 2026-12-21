@@ -165,3 +165,38 @@
   from { opacity: 0; transform: translateY(8px) scale(0.97); }
   to   { opacity: 1; transform: translateY(0) scale(1); }
 }
+
+/* ── Slider thumb ──
+ * The <input type="range"> thumb can only be styled via vendor pseudo-elements, which Tailwind
+ * utilities can't target — so the `Slider` primitive (packages/ui/src/primitives/slider) carries the
+ * `servd-slider` class and the thumb is styled here against the theme tokens. The track fill is an
+ * inline value-driven gradient on the element itself; this just makes the draggable thumb a round,
+ * brand-bordered white knob in both engines. Added for the logo cropper's zoom control (note-2 #22). */
+.servd-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 18px;
+  width: 18px;
+  border-radius: 9999px;
+  background: var(--color-panel-bg);
+  border: 2px solid var(--color-brand);
+  box-shadow: var(--shadow-1);
+  cursor: pointer;
+  margin-top: 0;
+}
+.servd-slider::-moz-range-thumb {
+  height: 18px;
+  width: 18px;
+  border-radius: 9999px;
+  background: var(--color-panel-bg);
+  border: 2px solid var(--color-brand);
+  box-shadow: var(--shadow-1);
+  cursor: pointer;
+}
+.servd-slider::-moz-range-track {
+  background: transparent;
+}
+.servd-slider:disabled::-webkit-slider-thumb,
+.servd-slider:disabled::-moz-range-thumb {
+  cursor: not-allowed;
+}

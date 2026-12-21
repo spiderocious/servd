@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Avatar, Box, Button, FormField, Input, Row, Select, Spinner, Stack, Text, Textarea, useToast } from '@servd/ui'
+import { presignAndUpload } from '@servd/api'
+import { Avatar, Box, Button, FormField, ImageCropper, Input, Row, Select, Spinner, Stack, Text, Textarea, useToast } from '@servd/ui'
 import { useBranches, useBusinessProfile, useSaveProfile } from '../api/use-business'
 import type { ProfileInput } from '../types/settings'
 import { FormActions, SettingsSection } from '../widgets/settings-chrome'
@@ -44,8 +45,16 @@ export function ProfileTab() {
   const branchesQ = useBranches()
   const save = useSaveProfile()
 
-  const [form, setForm] = useState<ProfileInput>({ name: '', type: null, timezone: 'Africa/Lagos' })
+  const [form, setForm] = useState<ProfileInput>({
+    name: '',
+    type: null,
+    timezone: 'Africa/Lagos',
+    logoUrl: null,
+  })
   const [saved, setSaved] = useState<ProfileInput>(form)
+  // The logo upload runs on its own (crop → presign → PUT → PATCH profile), separate from the form's Save.
+  const [logoBusy, setLogoBusy] = useState(false)
+  const [cropOpen, setCropOpen] = useState(false)
   // Local-only Figma fields (not persisted — see ProfileExtras note). Seeded with sample content.
   const [extras, setExtras] = useState<ProfileExtras>({
     legalName: '',
@@ -61,7 +70,12 @@ export function ProfileTab() {
   const business = profileQ.data
   useEffect(() => {
     if (!business) return
-    const next = { name: business.name, type: business.type, timezone: business.timezone }
+    const next: ProfileInput = {
+      name: business.name,
+      type: business.type,
+      timezone: business.timezone,
+      logoUrl: business.logoUrl,
+    }
     setForm(next)
     setSaved(next)
     setExtras((e) => ({
@@ -87,11 +101,56 @@ export function ProfileTab() {
   function onSave() {
     save.mutate(form, {
       onSuccess: (b) => {
-        setSaved({ name: b.name, type: b.type, timezone: b.timezone })
+        setSaved({ name: b.name, type: b.type, timezone: b.timezone, logoUrl: b.logoUrl })
         toast('Profile saved', 'success')
       },
       onError: () => toast('Could not save the profile.', 'error'),
     })
+  }
+
+  // Persist a logo change: PATCH the WHOLE current form with the new logoUrl (absent = clear on the
+  // backend, so we always send every field), then sync local state so the preview + Save baseline
+  // reflect it. useSaveProfile writes the fresh business into the shared ['owner','business','profile']
+  // cache, so the sidebar/mobile brand mark (restaurant-switcher reads the same key) and the dashboard
+  // setup checklist both update immediately — no refresh. Used by both upload and remove.
+  async function persistLogo(logoUrl: string | null) {
+    const next: ProfileInput = { ...form, logoUrl }
+    const updated = await save.mutateAsync(next)
+    const synced: ProfileInput = {
+      name: updated.name,
+      type: updated.type,
+      timezone: updated.timezone,
+      logoUrl: updated.logoUrl,
+    }
+    setForm(synced)
+    setSaved(synced)
+  }
+
+  // The ImageCropper hands back an already-cropped square PNG File; presign + upload it, then persist.
+  async function onCroppedLogo(file: File) {
+    setLogoBusy(true)
+    try {
+      const publicUrl = await presignAndUpload(file, 'logo')
+      await persistLogo(publicUrl)
+      setCropOpen(false)
+      toast('Logo saved successfully', 'success')
+    } catch {
+      toast('Could not upload that logo. Please try again.', 'error')
+    } finally {
+      setLogoBusy(false)
+    }
+  }
+
+  async function onRemoveLogo() {
+    setLogoBusy(true)
+    try {
+      await persistLogo(null)
+      toast('Logo removed', 'success')
+    } catch {
+      toast('Could not remove the logo. Please try again.', 'error')
+    } finally {
+      setLogoBusy(false)
+    }
   }
 
   if (profileQ.isLoading || !business) {
@@ -117,21 +176,46 @@ export function ProfileTab() {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
+              overflow: 'hidden',
               background: 'var(--color-brand)',
             }}
           >
-            <Text size="2xl" weight="medium" tone="text-on-dark">
-              {initial}
-            </Text>
+            {form.logoUrl ? (
+              <img
+                src={form.logoUrl}
+                alt="Restaurant logo"
+                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+              />
+            ) : (
+              <Text size="2xl" weight="medium" tone="text-on-dark">
+                {initial}
+              </Text>
+            )}
           </Box>
-          {/* Upload/Remove are visual — logo upload isn't on the backend yet (flagged). */}
-          <Button variant="secondary" onClick={() => toast('Logo upload isn’t available yet.', 'info')}>
-            Upload new
+          {/* Opens the cropper modal: pick → zoom/pan → square crop. On save the cropper hands back a
+              square PNG File which we presign (POST /owner/uploads kind "logo"), PUT, and store as the
+              business logoUrl. */}
+          <Button
+            variant="secondary"
+            loading={logoBusy}
+            onClick={() => setCropOpen(true)}
+          >
+            {form.logoUrl ? 'Replace' : 'Upload new'}
           </Button>
-          <Button variant="ghost" onClick={() => toast('Logo upload isn’t available yet.', 'info')}>
-            Remove
-          </Button>
+          {form.logoUrl ? (
+            <Button variant="ghost" disabled={logoBusy} onClick={onRemoveLogo}>
+              Remove
+            </Button>
+          ) : null}
         </Row>
+
+        <ImageCropper
+          open={cropOpen}
+          onClose={() => setCropOpen(false)}
+          onCropped={onCroppedLogo}
+          busy={logoBusy}
+          title="Update your logo"
+        />
       </SettingsSection>
 
       <SettingsSection

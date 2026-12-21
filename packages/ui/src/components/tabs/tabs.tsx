@@ -40,7 +40,13 @@ export function Tabs({ tabs, value, onChange, label, stepper = false, className 
     <div
       role="tablist"
       aria-label={label}
-      className={cn('flex min-w-0 items-center gap-[8px] border-b border-border', className)}
+      className={cn(
+        // The strip scrolls horizontally on its own when the tabs overflow (narrow/mobile), instead of
+        // forcing the whole page to scroll on the x-axis (note-2 #19). `scrollbar-none` hides the bar;
+        // the tabs stay keyboard- and swipe-reachable.
+        'flex min-w-0 items-center gap-[8px] overflow-x-auto scrollbar-none border-b border-border',
+        className,
+      )}
     >
       {tabs.map((t, i) => {
         const active = t.id === value

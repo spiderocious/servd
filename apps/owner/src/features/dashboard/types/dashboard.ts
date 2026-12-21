@@ -73,3 +73,21 @@ export interface PrepTimeView {
   from: string
   to: string
 }
+
+/** One setup-checklist item (GET /owner/onboarding). `done` is derived server-side (logo → the
+ * business `logo_url` is set; menu/tables/staff → the rows exist), never a stored guess, so the card
+ * always reflects reality. `id` is one of "logo" | "menu" | "tables" | "staff". */
+export interface OnboardingStep {
+  id: string
+  done: boolean
+}
+
+/** The dashboard setup card's whole state (GET /owner/onboarding): the steps + derived progress +
+ * whether the owner has dismissed the card. The backend owns which steps count and their done-ness,
+ * so the FE renders labels/icons/CTAs by `id` and never synthesizes progress from row counts. */
+export interface OnboardingView {
+  steps: OnboardingStep[]
+  completedCount: number
+  total: number
+  dismissed: boolean
+}

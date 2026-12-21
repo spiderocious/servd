@@ -18,7 +18,9 @@ export function RolePageHeader({
   actions?: ReactNode
 }) {
   const navigate = useNavigate()
-  const isPhone = useBreakpoint() === 'base'
+  // Stack the actions below the title on tablet + phone (note-2 #9: settings reflows below 1024, not
+  // just on phone); only desktop (`lg`) keeps them on one row.
+  const stackActions = useBreakpoint() !== 'lg'
   const heading = (
     <Stack gap={1} style={{ flex: 1, minWidth: 0 }}>
       <Row gap={2} align="center" style={{ flexWrap: 'wrap' }}>
@@ -43,8 +45,8 @@ export function RolePageHeader({
           Roles &amp; permissions
         </Button>
       </Row>
-      {/* On phone the Cancel/Create actions would crush the title, so they drop to their own row. */}
-      {isPhone ? (
+      {/* Below desktop the Cancel/Create actions would crush the title, so they drop to their own row. */}
+      {stackActions ? (
         <Stack gap={3}>
           {heading}
           {actions ? <Row gap={2}>{actions}</Row> : null}

@@ -33,7 +33,21 @@ interface BusinessView {
   status: string
   timezone: string
   currency: string
+  logoUrl: string | null
   createdAt: string
+}
+
+/** Setup checklist (GET /owner/onboarding). `done` is derived from the mock state the same way the
+ * backend derives it: logo → BUSINESS.logoUrl set; menu/tables/staff → those lists are non-empty. */
+interface OnboardingStep {
+  id: string
+  done: boolean
+}
+interface OnboardingView {
+  steps: OnboardingStep[]
+  completedCount: number
+  total: number
+  dismissed: boolean
 }
 
 interface BranchView {
@@ -78,8 +92,14 @@ let BUSINESS: BusinessView = {
   status: 'active',
   timezone: 'Africa/Lagos',
   currency: 'NGN',
+  // No logo by default — so the setup checklist's "logo" step shows UNticked until one is uploaded
+  // (note-2 task 11: proves the fix — a fresh business has no logo, the step reflects that).
+  logoUrl: null,
   createdAt: '2026-10-01T08:00:00.000Z',
 }
+
+/** Whether the owner has dismissed the dashboard setup card (POST /owner/onboarding/dismiss). */
+let ONBOARDING_DISMISSED = false
 
 /** Shared so other fixtures (taxes/billing) can read the business id/name/currency. */
 export const MOCK_BUSINESS_ID = BUSINESS_ID
@@ -194,12 +214,16 @@ registerMocks([
     method: 'PATCH',
     pattern: '/owner/business/profile',
     handler: ({ body }): BusinessView => {
-      const input = (body ?? {}) as Partial<Pick<BusinessView, 'name' | 'type' | 'timezone'>>
+      const input = (body ?? {}) as Partial<
+        Pick<BusinessView, 'name' | 'type' | 'timezone' | 'logoUrl'>
+      >
       BUSINESS = {
         ...BUSINESS,
         name: input.name ?? BUSINESS.name,
         type: input.type === undefined ? BUSINESS.type : input.type,
         timezone: input.timezone ?? BUSINESS.timezone,
+        // logoUrl is round-tripped by the Profile form (null = remove); only overwrite when present.
+        logoUrl: input.logoUrl === undefined ? BUSINESS.logoUrl : input.logoUrl,
       }
       return { ...BUSINESS }
     },
@@ -263,6 +287,46 @@ registerMocks([
       }
       STAFF.push(created)
       return { ...created }
+    },
+  },
+  {
+    method: 'GET',
+    pattern: '/owner/onboarding',
+    // Derived the same way the backend derives it: logo → BUSINESS.logoUrl set; menu/tables/staff →
+    // those exist. The demo business is populated (menu/tables/staff seeded), so only the logo step is
+    // outstanding until one is uploaded — which is what proves note-2 task 11's fix in mock mode.
+    handler: (): OnboardingView => {
+      const steps: OnboardingStep[] = [
+        { id: 'logo', done: BUSINESS.logoUrl != null },
+        { id: 'menu', done: true },
+        { id: 'tables', done: true },
+        { id: 'staff', done: STAFF.length > 0 },
+      ]
+      return {
+        steps,
+        completedCount: steps.filter((s) => s.done).length,
+        total: steps.length,
+        dismissed: ONBOARDING_DISMISSED,
+      }
+    },
+  },
+  {
+    method: 'POST',
+    pattern: '/owner/onboarding/dismiss',
+    handler: (): OnboardingView => {
+      ONBOARDING_DISMISSED = true
+      const steps: OnboardingStep[] = [
+        { id: 'logo', done: BUSINESS.logoUrl != null },
+        { id: 'menu', done: true },
+        { id: 'tables', done: true },
+        { id: 'staff', done: STAFF.length > 0 },
+      ]
+      return {
+        steps,
+        completedCount: steps.filter((s) => s.done).length,
+        total: steps.length,
+        dismissed: true,
+      }
     },
   },
 ])

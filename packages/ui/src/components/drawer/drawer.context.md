@@ -8,7 +8,7 @@ since: 0.1.0
 props:
   - { name: open, type: boolean, default: undefined }
   - { name: direction, type: "'right' | 'bottom'", default: "responsive (bottom on phone, right at md+)" }
-  - { name: size, type: "'sm' | 'md'", default: "sm" }
+  - { name: size, type: "'sm' | 'md'", default: "md" }
   - { name: title, type: string, default: undefined }
   - { name: onClose, type: "() => void", default: undefined }
   - { name: children, type: ReactNode, default: undefined }
@@ -49,7 +49,7 @@ pin the anchor at every width.
 |---|---|---|---|
 | `open` | `boolean` | — | Mounts the drawer when true. |
 | `direction` | `right\|bottom` | responsive | Omit → bottom sheet on phone, right drawer at md+. Pass a value to pin it at all widths (override wins). |
-| `size` | `sm\|md` | `sm` | Right-drawer width: `sm` 320px (compact detail), `md` 480px (form editors). |
+| `size` | `sm\|md` | `md` | Right-drawer width: `md` 480px (standard — QR/sale/payout/table/form editors), `sm` 320px (opt-in compact). |
 | `title` | `string` | — | Header title. |
 | `onClose` | `() => void` | — | Scrim click + close button. |
 | `children` | `ReactNode` | — | Body (scrolls). |

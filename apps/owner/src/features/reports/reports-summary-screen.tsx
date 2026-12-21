@@ -121,6 +121,7 @@ export function ReportsSummaryScreen() {
         description="A quick read on how the restaurant is doing. Open a report above for the full detail."
         range={range}
         onRange={setRange}
+        exportKind="summary"
       />
 
       <QueryState

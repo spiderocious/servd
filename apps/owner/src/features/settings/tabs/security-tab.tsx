@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ApiError } from '@servd/core'
-import { Box, Button, FormField, Grid, Input, Modal, Row, Spacer, Stack, Text, useToast } from '@servd/ui'
+import { Box, Button, Drawer, FormField, Grid, Input, Modal, QrCode, Row, Spacer, Stack, Text, useToast } from '@servd/ui'
 import { useAuth } from '@servd/api'
 import { useBusinessProfile, usePreferences } from '../api/use-business'
 import {
@@ -94,6 +94,10 @@ export function SecurityTab() {
   // ── Two-step verification (TOTP enrol → verify) ──────────────────────────────────────────────────
   const [enrolOpen, setEnrolOpen] = useState(false)
   const [enrolSecret, setEnrolSecret] = useState<string | null>(null)
+  const [enrolUri, setEnrolUri] = useState<string | null>(null)
+  // Manual-key entry is the fallback for when the QR can't be scanned (e.g. setting up on the same
+  // phone). Collapsed by default so the QR is the primary path.
+  const [showKey, setShowKey] = useState(false)
   const [verifyCode, setVerifyCode] = useState('')
   const [codesOpen, setCodesOpen] = useState(false)
   const [shownCodes, setShownCodes] = useState<string[]>([])
@@ -102,6 +106,8 @@ export function SecurityTab() {
     enrolTotp.mutate(undefined, {
       onSuccess: (res) => {
         setEnrolSecret(res.secret)
+        setEnrolUri(res.otpauthUri)
+        setShowKey(false)
         setVerifyCode('')
         setEnrolOpen(true)
       },
@@ -109,11 +115,17 @@ export function SecurityTab() {
     })
   }
 
+  function closeEnrol() {
+    setEnrolOpen(false)
+    setEnrolSecret(null)
+    setEnrolUri(null)
+    setShowKey(false)
+  }
+
   function confirmEnrol() {
     verifyTotp.mutate(verifyCode.trim(), {
       onSuccess: (res) => {
-        setEnrolOpen(false)
-        setEnrolSecret(null)
+        closeEnrol()
         setShownCodes(res.codes)
         setCodesOpen(true)
         toast('Two-step verification is on', 'success')
@@ -356,27 +368,78 @@ export function SecurityTab() {
         </Box>
       </SettingsSection>
 
-      {/* ── Enrol TOTP: show the secret to add to the authenticator, then confirm a code ── */}
-      <Modal
-        open={enrolOpen}
-        title="Set up two-step verification"
-        onClose={() => {
-          setEnrolOpen(false)
-          setEnrolSecret(null)
-        }}
-      >
-        <Stack gap={4}>
+      {/* ── Enrol TOTP: scan the QR (or enter the key), then confirm a code. A side drawer (bottom
+          sheet on phone) per note-2 #33 — Drawer owns the responsive anchor. ── */}
+      <Drawer open={enrolOpen} title="Set up two-step verification" onClose={closeEnrol}>
+        <Stack gap={5}>
           <Text tone="text-muted">
-            In your authenticator app (Google Authenticator, Authy, 1Password…), add a new account and
-            enter this setup key. Then type the 6-digit code it shows.
+            In your authenticator app (Google Authenticator, Authy, 1Password…), add a new account by
+            scanning this QR code. Then enter the 6-digit code it shows.
           </Text>
-          {enrolSecret ? (
-            <Box bg="page" radius="card" p={4}>
-              <Text align="center" style={{ fontVariantNumeric: 'tabular-nums', letterSpacing: '0.12em' }}>
-                {enrolSecret}
-              </Text>
+
+          {enrolUri ? (
+            <Box bg="panel" border="border" radius="card" p={5}>
+              <Stack gap={3} align="center">
+                {/* White plate keeps the code dark-on-light so it scans on any theme. */}
+                <Box
+                  radius="card"
+                  style={{ backgroundColor: '#ffffff', padding: 12, lineHeight: 0 }}
+                >
+                  <QrCode value={enrolUri} size={184} label="Scan to set up two-step verification" />
+                </Box>
+                <Text size="sm" tone="text-muted" align="center">
+                  Point your authenticator app&rsquo;s camera at this code.
+                </Text>
+              </Stack>
             </Box>
           ) : null}
+
+          {/* Second option: manual setup key, for when the QR can't be scanned (e.g. same-device). */}
+          {enrolSecret ? (
+            <Stack gap={2}>
+              <button
+                type="button"
+                onClick={() => setShowKey((v) => !v)}
+                style={{
+                  font: 'inherit',
+                  color: 'var(--color-text-link)',
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                  alignSelf: 'flex-start',
+                }}
+                aria-expanded={showKey}
+              >
+                {showKey ? 'Hide setup key' : "Can't scan? Enter the key manually"}
+              </button>
+              {showKey ? (
+                <Box bg="page" radius="card" p={4}>
+                  <Stack gap={2}>
+                    <Text
+                      align="center"
+                      style={{ fontVariantNumeric: 'tabular-nums', letterSpacing: '0.12em', wordBreak: 'break-all' }}
+                    >
+                      {enrolSecret}
+                    </Text>
+                    <Row gap={2}>
+                      <Spacer grow />
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          void navigator.clipboard?.writeText(enrolSecret)
+                          toast('Setup key copied', 'success')
+                        }}
+                      >
+                        Copy key
+                      </Button>
+                      <Spacer grow />
+                    </Row>
+                  </Stack>
+                </Box>
+              ) : null}
+            </Stack>
+          ) : null}
+
           <FormField label="6-digit code" htmlFor="sec-totp-code">
             <Input
               id="sec-totp-code"
@@ -387,15 +450,10 @@ export function SecurityTab() {
               onChange={(e) => setVerifyCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
             />
           </FormField>
+
           <Row gap={2}>
             <Spacer grow />
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setEnrolOpen(false)
-                setEnrolSecret(null)
-              }}
-            >
+            <Button variant="secondary" onClick={closeEnrol}>
               Cancel
             </Button>
             <Button
@@ -408,7 +466,7 @@ export function SecurityTab() {
             </Button>
           </Row>
         </Stack>
-      </Modal>
+      </Drawer>
 
       {/* ── Backup codes: shown once after enrol or regenerate ── */}
       <Modal open={codesOpen} title="Backup codes" onClose={() => setCodesOpen(false)}>

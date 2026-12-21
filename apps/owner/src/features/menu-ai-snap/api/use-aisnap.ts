@@ -1,36 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { apiClient, EP } from '@servd/api'
-import type {
-  AiSnapJobView,
-  AiSnapSelection,
-  PresignView,
-} from '../types/aisnap'
-
-/**
- * True when a presigned/public URL points at the backend's dev mock storage (`https://mock.blob/...`)
- * rather than a real object store. Mirrors frontend/src/shared/services/upload-launcher.ts.
- */
-export function isMockUploadUrl(url: string): boolean {
-  return url.startsWith('https://mock.blob/')
-}
-
-/**
- * Upload a file to a presigned target. Against the mock storage provider the URL isn't reachable, so
- * the PUT is skipped (a no-op) and the caller uses the presign's `publicUrl` right away.
- */
-export async function uploadToPresignedTarget(
-  file: File,
-  target: { uploadUrl: string; method: string; headers: Record<string, string> },
-): Promise<void> {
-  if (isMockUploadUrl(target.uploadUrl)) return
-  const res = await fetch(target.uploadUrl, { method: target.method, headers: target.headers, body: file })
-  if (!res.ok) throw new Error(`Upload failed (${res.status})`)
-}
+import { apiClient, EP, presignAndUpload } from '@servd/api'
+import type { AiSnapJobView, AiSnapSelection } from '../types/aisnap'
 
 /**
  * Presign + upload each photo, then create a real AI Snap job from the resulting image refs. Returns
  * the created job (synchronous mock vision ⇒ already `review`). Sequential by design: a presign per
- * file, each followed by its upload.
+ * file, each followed by its upload. The presign/upload flow is the shared `presignAndUpload`
+ * (`@servd/api`), the same helper the settings logo upload uses.
  */
 export async function analysePhotos(
   files: File[],
@@ -38,14 +14,7 @@ export async function analysePhotos(
 ): Promise<AiSnapJobView> {
   const imageRefs: string[] = []
   for (const file of files) {
-    const presign = await apiClient.post<PresignView>(EP.OWNER_UPLOADS, {
-      kind: 'aisnap',
-      contentType: file.type || 'application/octet-stream',
-      filename: file.name,
-    })
-    if (!presign) throw new Error('Could not start the upload.')
-    await uploadToPresignedTarget(file, presign)
-    imageRefs.push(presign.publicUrl)
+    imageRefs.push(await presignAndUpload(file, 'aisnap'))
   }
   const job = await apiClient.post<AiSnapJobView>(EP.OWNER_AISNAP_JOBS, {
     imageRefs,

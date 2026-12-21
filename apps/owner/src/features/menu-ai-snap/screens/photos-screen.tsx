@@ -38,6 +38,14 @@ export function AiSnapPhotosScreen() {
   const menuName = state?.menuName ?? 'Lunch menu'
   const groupId = state?.groupId
 
+  // Back button (note-2 #18): prefer the real previous page; only fall back to the Create-a-menu step
+  // when there's no in-app history to go back to (e.g. this screen was opened directly / deep-linked).
+  // React Router sets location.key to 'default' for the first entry of a fresh history stack.
+  const goBack = () => {
+    if (location.key !== 'default') navigate(-1)
+    else navigate(ROUTES.OWNER.MENU_ADD.absPath)
+  }
+
   const [photos, setPhotos] = useState<Photo[]>([])
   const [busy, setBusy] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -90,8 +98,8 @@ export function AiSnapPhotosScreen() {
       >
         <Box
           as="button"
-          onClick={() => navigate(ROUTES.OWNER.MENU_ADD.absPath)}
-          aria-label="Close"
+          onClick={goBack}
+          aria-label="Go back"
           style={{
             display: 'flex',
             alignItems: 'center',

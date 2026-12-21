@@ -1,5 +1,6 @@
 export {
   SettingsProfileScreen,
+  SettingsProfileDetailScreen,
   SettingsPreferencesScreen,
   SettingsTaxesScreen,
   SettingsBillingScreen,

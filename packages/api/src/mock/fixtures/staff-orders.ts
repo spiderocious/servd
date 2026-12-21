@@ -265,10 +265,21 @@ function ticketOr404(id: string): TicketView {
 registerMocks([
   {
     // Return a fresh array (and shallow-cloned orders) each call so react-query sees a new reference
-    // after an in-place mutation and re-renders the board.
+    // after an in-place mutation and re-renders the board. Honors the optional ?from=&to= placed_at
+    // window (note-2 #30) so the owner's date filter is exercised in mock: the seeded orders are all
+    // "today", so picking a past day correctly yields an empty board.
     method: 'GET',
     pattern: '/staff/branches/:branchId/orders',
-    handler: (): OrderView[] => ORDERS.map((o) => ({ ...o })),
+    handler: ({ path }: MockContext): OrderView[] => {
+      const q = new URLSearchParams((path.split('?')[1] ?? ''))
+      const from = q.get('from')
+      const to = q.get('to')
+      return ORDERS.filter((o) => {
+        if (from && o.placedAt < from) return false
+        if (to && o.placedAt > to) return false
+        return true
+      }).map((o) => ({ ...o }))
+    },
   },
   {
     method: 'GET',

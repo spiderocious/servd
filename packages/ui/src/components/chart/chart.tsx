@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '@servd/core'
 
 export interface ChartPoint {
@@ -111,7 +111,24 @@ function BarOrLine(props: Readonly<BarChartProps | LineChartProps>) {
   const showAxis = yAxis !== undefined && yAxis !== false
   const ticks = typeof yAxis === 'number' ? Math.max(2, yAxis) : 5
 
-  const W = 600
+  // The SVG fills its container's width. We drive the viewBox width off the measured container width
+  // (not a fixed 600) so the coordinate space maps 1:1 to pixels: the plot fills the available width
+  // and axis/label text stays crisp — a fixed viewBox + the default `xMidYMid meet` would otherwise
+  // scale the drawing to its own aspect ratio and center it, leaving blank gutters on wide screens.
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const [measuredW, setMeasuredW] = useState(600)
+  useLayoutEffect(() => {
+    const el = wrapRef.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect.width
+      if (w && w > 0) setMeasuredW(w)
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
+  const W = measuredW
   const H = height
   // When the y-axis is shown, reserve room on the left for its labels (e.g. "₦120k").
   const padLeft = showAxis ? 48 : PAD.left
@@ -135,7 +152,7 @@ function BarOrLine(props: Readonly<BarChartProps | LineChartProps>) {
       : ''
 
   return (
-    <div className={cn('relative w-full', className)}>
+    <div ref={wrapRef} className={cn('relative w-full', className)}>
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} role="img" aria-label={label} className="overflow-visible">
         <defs>
           <clipPath id={clipId}>

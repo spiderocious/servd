@@ -227,7 +227,9 @@ export function InviteScreen() {
             {role ? `Set by the ${role.name} role. ` : ''}Permissions are per-role, not per person — to
             give one person something different, create a custom role first.
           </Text>
-          <Grid cols={3} gap={3}>
+          {/* Permission-group preview cards: 3-up on desktop, 2-up on tablet, stacked on phone
+              (note-2 #9: reflow for tablets, not only mobile). */}
+          <Grid cols={{ base: 1, md: 2, lg: 3 }} gap={3}>
             {PREVIEW_GROUPS.map((g) => (
               <Box key={g.name} border="border" radius="card" bg="panel" p={4}>
                 <Stack gap={3}>

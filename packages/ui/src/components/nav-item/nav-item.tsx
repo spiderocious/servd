@@ -82,22 +82,38 @@ export function NavItem({
     'flex h-[40px] w-full items-center gap-[12px] rounded-[10px] px-[10px] transition-colors',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus',
     isActive ? 'bg-nav-item-active' : 'hover:bg-action-ghost-hover',
-    collapsed && 'justify-center px-[10px]',
+    // `group`/`relative` anchor the collapsed-rail hover tooltip (below) to this row.
+    collapsed && 'group relative justify-center px-[10px]',
     hasSubnav && 'pr-[36px]',
     className,
   )
 
   // When collapsed the visible label is hidden, so the icon-only item would have no accessible name —
-  // supply the label as `aria-label` + a hover `title` (tooltip). A caller-provided aria-label/title wins.
+  // supply the label as `aria-label` (the native `title` is replaced by the styled tooltip below). A
+  // caller-provided aria-label still wins.
   const collapsedNaming =
     collapsed
-      ? { 'aria-label': (rest as { 'aria-label'?: string })['aria-label'] ?? label, title: (rest as { title?: string }).title ?? label }
+      ? { 'aria-label': (rest as { 'aria-label'?: string })['aria-label'] ?? label }
       : undefined
+
+  // Collapsed rail: a styled tooltip of the label on hover/focus, so an icon-only rail is legible
+  // without the slow/native `title`. CSS-only (no JS/portal) — a positioned pill to the right of the
+  // 64px rail, revealed on `group-hover`/`group-focus-within`. `pointer-events-none` so it never eats
+  // the hover. Uses the tooltip tokens (same as Chart's tooltip).
+  const railTooltip = collapsed ? (
+    <span
+      role="tooltip"
+      className="pointer-events-none absolute left-[calc(100%+8px)] top-1/2 z-[70] -translate-y-1/2 whitespace-nowrap rounded-[8px] bg-tooltip-bg px-[10px] py-[6px] text-[12px] font-medium text-text-on-dark opacity-0 shadow-modal transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 motion-reduce:transition-none"
+    >
+      {label}
+    </span>
+  ) : null
 
   if (Tag === 'a' && href) {
     return (
       <a href={href} className={sharedClass} aria-current={isActive ? 'page' : undefined} {...collapsedNaming} {...(rest as HTMLAttributes<HTMLAnchorElement>)}>
         {content}
+        {railTooltip}
       </a>
     )
   }
@@ -105,6 +121,7 @@ export function NavItem({
   return (
     <button type="button" aria-pressed={isActive} className={sharedClass} {...collapsedNaming} {...(rest as HTMLAttributes<HTMLButtonElement>)}>
       {content}
+      {railTooltip}
     </button>
   )
 }

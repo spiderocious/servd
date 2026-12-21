@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Box, Row, Spacer, Text, useBreakpoint } from '@servd/ui'
-import { Search, Volume2, VolumeX, Sun, Moon, PanelLeft, Bell } from '@icons'
+import { Search, Volume2, VolumeX, Sun, Moon, PanelLeft } from '@icons'
 import { useTheme } from '../theme/theme-provider'
 import { AccountMenu } from './account-menu'
 import { RestaurantSwitcher } from './restaurant-switcher'
@@ -102,9 +102,10 @@ function SidebarToggle() {
 }
 
 /**
- * The trailing header cluster. On phone (Figma mobile top bar): search + notifications + account. On
- * tablet/desktop: sound + theme + account (theme lives in the "More · Appearance" row on phone, so it's
- * dropped from the phone header). Goes in AppShell's `headerExtra`.
+ * The trailing header cluster. On phone (Figma mobile top bar): search + account (the notifications
+ * bell was removed per note-2 #21 — it was a non-functional placeholder). On tablet/desktop: sound +
+ * theme + account (theme lives in the "More · Appearance" row on phone, so it's dropped from the phone
+ * header). Goes in AppShell's `headerExtra`.
  */
 export function ShellTopBarActions() {
   const { theme, toggleTheme } = useTheme()
@@ -118,9 +119,6 @@ export function ShellTopBarActions() {
         <Row gap={2} align="center">
           <button type="button" aria-label="Search" onClick={() => setSearchOpen(true)} className={ROUND_ICON_BTN}>
             <Search size={20} />
-          </button>
-          <button type="button" aria-label="Notifications" className={ROUND_ICON_BTN}>
-            <Bell size={20} />
           </button>
           <AccountMenu />
         </Row>

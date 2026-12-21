@@ -7,6 +7,7 @@ export {
   RiArrowUpSLine as ChevronUp,
   RiArrowLeftLine as ArrowLeft,
   RiArrowRightLine as ArrowRight,
+  RiCalendarLine as Calendar, // date picker trigger (note-2 #30)
   /* Actions */
   RiCloseLine as X,
   RiAddLine as Plus,
@@ -22,6 +23,8 @@ export {
   RiSearchLine as Search,
   RiFilter3Line as Filter,
   RiEqualizerLine as SlidersHorizontal,
+  RiZoomInLine as ZoomIn,
+  RiZoomOutLine as ZoomOut,
   /* Status / Feedback */
   RiErrorWarningLine as AlertCircle,
   RiAlarmWarningLine as AlertTriangle,

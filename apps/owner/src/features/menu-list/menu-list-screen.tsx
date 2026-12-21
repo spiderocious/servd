@@ -202,7 +202,7 @@ export function MenuListScreen() {
 
   const header = (
     <Row justify="between" align="center">
-      <Text as="h1" size="display" weight="medium">
+      <Text as="h1" size={isPhone ? '2xl' : 'display'} weight="medium">
         Menus
       </Text>
       <Button variant="primary" leftIcon={<Plus size={16} />} onClick={addMenu}>
@@ -214,10 +214,12 @@ export function MenuListScreen() {
   return (
     <Box
       style={{
+        // Phone drops this screen's own inset so the shell's single 16/32 gutter is the only padding
+        // layer (note-2 #15, same as the dashboard #4). Desktop keeps the clamp inset.
         width: '100%',
-        paddingInline: 'clamp(24px, 6vw, 96px)',
-        paddingTop: 48,
-        paddingBottom: 24,
+        paddingInline: isPhone ? 0 : 'clamp(24px, 6vw, 96px)',
+        paddingTop: isPhone ? 0 : 48,
+        paddingBottom: isPhone ? 0 : 24,
       }}
     >
       <Stack gap={6}>

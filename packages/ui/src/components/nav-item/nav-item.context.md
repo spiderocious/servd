@@ -24,6 +24,8 @@ tokens:
   - --color-action-ghost-hover
   - --color-border-focus
   - --radius-pill
+  - --color-tooltip-bg
+  - --color-text-on-dark
 ---
 
 ## What it is
@@ -45,7 +47,7 @@ A single item in the app's side navigation: an icon, a label, an optional count 
 | `label` | `string` | — | Item label (hidden when `collapsed`). |
 | `badge` | `number \| string \| ReactNode` | — | Trailing pill: a count (`99+` above 99), a label (e.g. "New"), or a custom node. Light `badge-bg` with brand text. |
 | `state` | `default\|hover\|active` | `default` | `active` → neutral nav-active pill + semibold label + `aria-current`/`aria-pressed`. |
-| `collapsed` | `boolean` | `false` | Icon-only rail mode. |
+| `collapsed` | `boolean` | `false` | Icon-only rail mode. The label moves to `aria-label` and a styled hover/focus tooltip (shown to the right, `tooltip-bg`), so the icon-only item stays legible and named. |
 | `hasSubnav` | `boolean` | `false` | Reserves trailing space for a sub-nav chevron. |
 | `as` / `href` | `'button'\|'a'` / `string` | `button` | Render as a link. |
 

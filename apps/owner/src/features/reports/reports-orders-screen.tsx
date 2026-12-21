@@ -3,7 +3,6 @@ import { formatMoney } from '@servd/core'
 import {
   Badge,
   Box,
-  Button,
   DataTable,
   EmptyState,
   Input,
@@ -13,7 +12,6 @@ import {
   Stack,
   Text,
   useBreakpoint,
-  useToast,
 } from '@servd/ui'
 import type { DataTableColumn } from '@servd/ui'
 import { Search, Receipt } from '@icons'
@@ -80,7 +78,6 @@ const COLUMNS: DataTableColumn<PaymentItem>[] = [
  * columns are omitted rather than fabricated — the table shows only what the schema actually stores.
  */
 export function ReportsOrdersScreen() {
-  const { toast } = useToast()
   const [range, setRange] = useState<ReportRange>('7d')
   const [query, setQuery] = useState('')
   const isPhone = useBreakpoint() === 'base'
@@ -104,6 +101,7 @@ export function ReportsOrdersScreen() {
         description="Every settled payment with its order, method and fee, so you can trace any sale back to a table."
         range={range}
         onRange={setRange}
+        exportKind="payments"
       />
 
       <QueryState
@@ -137,13 +135,6 @@ export function ReportsOrdersScreen() {
                   aria-label="Search order or payment ref"
                   leftElement={<Search size={16} />}
                 />
-                <Button
-                  variant="secondary"
-                  fullWidth
-                  onClick={() => toast('CSV downloaded', 'success')}
-                >
-                  Download CSV
-                </Button>
               </Stack>
             ) : (
               <Row gap={4} align="end">
@@ -165,9 +156,6 @@ export function ReportsOrdersScreen() {
                     leftElement={<Search size={16} />}
                   />
                 </Box>
-                <Button variant="secondary" onClick={() => toast('CSV downloaded', 'success')}>
-                  Download CSV
-                </Button>
               </Row>
             )}
 

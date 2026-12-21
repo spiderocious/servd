@@ -50,3 +50,7 @@ each with a count chip).
 - Controlled: the consumer owns `value` and switches the panel it shows; Tabs is just the bar.
 - The count chip is optional per tab; omit `count` for a label-only tab.
 - Token-only; the count chip uses `bg-kbd-bg` (the frozen token for the old `#efefed` chip).
+- Overflow: when the tabs are wider than their container (narrow/mobile), the strip itself scrolls on
+  the x-axis (`overflow-x-auto scrollbar-none`) instead of pushing the page sideways. To pin the strip
+  while a long panel scrolls, the consumer wraps `<Tabs>` in a `sticky top-0` box with a panel bg (see
+  owner orders screen).

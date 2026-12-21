@@ -194,10 +194,23 @@ export const EP = {
   /** FLAG-14: presigned upload target; kind/contentType/filename in, uploadUrl+publicUrl out. */
   OWNER_UPLOADS: '/owner/uploads',
 
+  /** #28: the dashboard setup card. GET returns the steps with live `done` + progress + a dismissed
+   * flag (the backend owns which steps count, so the FE stops synthesizing them); POST dismisses. */
+  OWNER_ONBOARDING: '/owner/onboarding',
+  OWNER_ONBOARDING_DISMISS: '/owner/onboarding/dismiss',
+
   /* AI-Snap — menu extraction */
   OWNER_AISNAP_JOBS: '/owner/aisnap/jobs',
   OWNER_AISNAP_JOB: (id: string) => `/owner/aisnap/jobs/${id}`,
   OWNER_AISNAP_JOB_PUBLISH: (id: string) => `/owner/aisnap/jobs/${id}/publish`,
+
+  /* Owner audit log (#14) + its PDF export (note-01 #11). POST enqueues a render job (202 + job id);
+   * poll the export GET until status==='ready'. `?action=&since=&limit=` carry the same filters. */
+  OWNER_AUDIT: '/owner/audit',
+  OWNER_AUDIT_EXPORT: '/owner/audit/export',
+  OWNER_AUDIT_EXPORTS: '/owner/audit/exports',
+  OWNER_AUDIT_EXPORT_JOB: (id: string) => `/owner/audit/exports/${id}`,
+  OWNER_AUDIT_EXPORT_CANCEL: (id: string) => `/owner/audit/exports/${id}/cancel`,
 
   /* Report — owner read-only roll-ups */
   OWNER_REPORTS_SUMMARY: '/owner/reports/summary',
@@ -223,4 +236,16 @@ export const EP = {
   /** FLAG-21: individual waiter-call records (table, guest note, event timeline). Sample data only
    * in dev — there is no real per-call-record endpoint yet (honestly disclosed). */
   OWNER_REPORTS_WAITER_CALLS_REQUESTS: '/owner/reports/waiter-calls/requests',
+
+  /* Report PDF export (note-01 #11) — POST enqueues a render job (202 + job id); the worker renders
+   * a real PDF, stores it, and emails a link. Poll GET /exports/:id until status==='ready' for the
+   * download URL. `?range=` carries the window, same as the read endpoints. */
+  OWNER_REPORTS_SUMMARY_EXPORT: '/owner/reports/summary/export',
+  OWNER_REPORTS_SALES_ITEMS_EXPORT_PDF: '/owner/reports/sales/items/export/pdf',
+  OWNER_REPORTS_PAYMENTS_ITEMS_EXPORT_PDF: '/owner/reports/payments/items/export/pdf',
+  OWNER_REPORTS_WAITER_CALLS_EXPORT: '/owner/reports/waiter-calls/export',
+  OWNER_REPORTS_PREP_TIME_EXPORT: '/owner/reports/prep-time/export',
+  OWNER_REPORTS_EXPORTS: '/owner/reports/exports',
+  OWNER_REPORTS_EXPORT: (id: string) => `/owner/reports/exports/${id}`,
+  OWNER_REPORTS_EXPORT_CANCEL: (id: string) => `/owner/reports/exports/${id}/cancel`,
 } as const

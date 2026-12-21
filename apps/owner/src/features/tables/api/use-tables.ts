@@ -4,28 +4,47 @@ import type { OwnerArea, OwnerBranch, OwnerTable, TableInput } from '../types/ta
 
 /* ── Query keys ──────────────────────────────────────────────────────────────────────────────── */
 
+/** Owner tables-list filter (note-2 #30), applied by the backend (?status=&area=). `null`/`undefined`
+ * on a field means "no filter on that dimension". */
+export interface TablesFilter {
+  status?: 'active' | 'paused' | 'inactive' | null
+  areaId?: string | null
+}
+
 export const tablesKeys = {
-  tables: () => ['owner', 'tables'] as const,
-  areas: () => ['owner', 'business', 'areas'] as const,
+  // The filter is part of the key so each status/area combination caches + refetches independently.
+  tables: (f: TablesFilter = {}) =>
+    ['owner', 'tables', f.status ?? 'all', f.areaId ?? 'all'] as const,
+  // Prefix for invalidating EVERY filter variant at once (after a mutation) — any filtered list
+  // refetches, not just the unfiltered one.
+  tablesPrefix: () => ['owner', 'tables'] as const,
+  areas: (branchId: string) => ['owner', 'business', 'branches', branchId, 'areas'] as const,
   branches: () => ['owner', 'business', 'branches'] as const,
 }
 
 /* ── Queries ─────────────────────────────────────────────────────────────────────────────────── */
 
-export function useTables() {
+export function useTables(filter: TablesFilter = {}) {
   return useQuery({
-    queryKey: tablesKeys.tables(),
-    queryFn: () => apiClient.get<OwnerTable[]>(EP.OWNER_TABLES),
+    queryKey: tablesKeys.tables(filter),
+    queryFn: () => {
+      const qs = new URLSearchParams()
+      if (filter.status) qs.set('status', filter.status)
+      if (filter.areaId) qs.set('area', filter.areaId)
+      const q = qs.toString()
+      return apiClient.get<OwnerTable[]>(q ? `${EP.OWNER_TABLES}?${q}` : EP.OWNER_TABLES)
+    },
     staleTime: 2 * 60 * 1000,
   })
 }
 
-/** Areas via the branch-agnostic business-areas endpoint (the owner app has no single active-branch
- * in mock mode; the business-areas list covers the "area name" lookup the table rows need). */
-export function useAreas() {
+/** A branch's areas (`GET /owner/business/branches/:branchId/areas` — the backend has no business-wide
+ * list). Waits for the branch id (resolved from `useBranches`), so it never fires with an empty one. */
+export function useAreas(branchId: string) {
   return useQuery({
-    queryKey: tablesKeys.areas(),
-    queryFn: () => apiClient.get<OwnerArea[]>(EP.OWNER_BUSINESS_AREAS),
+    queryKey: tablesKeys.areas(branchId),
+    queryFn: () => apiClient.get<OwnerArea[]>(EP.OWNER_BUSINESS_BRANCH_AREAS(branchId)),
+    enabled: branchId !== '',
     staleTime: 5 * 60 * 1000,
   })
 }
@@ -63,7 +82,7 @@ export function useToggleTablePause() {
     onError: (_e, _t, ctx) => {
       if (ctx?.previous) qc.setQueryData(key, ctx.previous)
     },
-    onSettled: () => void qc.invalidateQueries({ queryKey: key }),
+    onSettled: () => void qc.invalidateQueries({ queryKey: tablesKeys.tablesPrefix() }),
   })
 }
 
@@ -71,7 +90,7 @@ export function useCreateTable() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (input: TableInput) => apiClient.post<OwnerTable>(EP.OWNER_TABLES, input),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: tablesKeys.tables() }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: tablesKeys.tablesPrefix() }),
   })
 }
 
@@ -89,6 +108,6 @@ export function useDeleteTable() {
     onError: (_e, _t, ctx) => {
       if (ctx?.previous) qc.setQueryData(key, ctx.previous)
     },
-    onSettled: () => void qc.invalidateQueries({ queryKey: key }),
+    onSettled: () => void qc.invalidateQueries({ queryKey: tablesKeys.tablesPrefix() }),
   })
 }

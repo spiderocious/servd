@@ -48,7 +48,9 @@ export function StatCard({
   ...rest
 }: Readonly<StatCardProps>) {
   const shell = cn(
-    'flex flex-col items-start gap-[10px] rounded-[12px] bg-panel px-[24px] pt-[20px] pb-[22px]',
+    // `min-w-0` lets the card shrink inside a grid/flex track so its text wraps to the card width
+    // instead of forcing the track wider (and spilling past the padding box) when space is tight.
+    'flex min-w-0 flex-col items-start gap-[10px] rounded-[12px] bg-panel px-[24px] pt-[20px] pb-[22px]',
     selected ? 'border-2 border-text' : 'border border-border',
     className,
   )
@@ -70,25 +72,25 @@ export function StatCard({
       className={shell}
       {...rest}
     >
-      <span className="whitespace-nowrap text-[15px] font-normal leading-5 tracking-[-0.06px] text-text-muted">
+      <span className="w-full break-words text-[15px] font-normal leading-5 tracking-[-0.06px] text-text-muted">
         {label}
       </span>
 
-      <span className="w-full overflow-hidden text-ellipsis whitespace-nowrap text-[30px] font-medium leading-[38px] tracking-[-0.6px] text-text">
+      <span className="w-full break-words text-[30px] font-medium leading-[38px] tracking-[-0.6px] text-text">
         {value}
       </span>
 
       {deltaSlot ? (
-        <div className="flex items-center gap-[6px]">{deltaSlot}</div>
+        <div className="flex w-full min-w-0 items-center gap-[6px]">{deltaSlot}</div>
       ) : delta ? (
-        <div className="flex items-center gap-[6px]">
+        <div className="flex w-full min-w-0 items-center gap-[6px]">
           {deltaDirection === 'up' ? (
             <TrendingUp size={16} className="shrink-0 text-positive" aria-hidden="true" />
           ) : null}
           {deltaDirection === 'down' ? (
             <TrendingDown size={16} className="shrink-0 text-negative" aria-hidden="true" />
           ) : null}
-          <span className="whitespace-nowrap text-sm font-normal leading-5 tracking-[-0.056px] text-text">
+          <span className="min-w-0 break-words text-sm font-normal leading-5 tracking-[-0.056px] text-text">
             {delta}
           </span>
         </div>

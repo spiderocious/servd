@@ -10,6 +10,8 @@ export interface BusinessView {
   status: string
   timezone: string
   currency: string
+  /** Public URL of the uploaded square logo, or null (then the switcher shows the name initial). */
+  logoUrl: string | null
   createdAt: string
 }
 

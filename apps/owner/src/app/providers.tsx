@@ -3,6 +3,7 @@ import { BrowserRouter } from 'react-router-dom'
 import { AuthProvider, QueryProvider } from '@servd/api'
 import { OverlayHost, ToastProvider } from '@servd/ui'
 import { ThemeProvider } from './theme/theme-provider'
+import { OwnerExportJobs } from './exports/owner-export-jobs'
 
 /**
  * The owner app's provider stack, composed once at the root. Order matters outer→inner:
@@ -11,6 +12,8 @@ import { ThemeProvider } from './theme/theme-provider'
  * - `QueryProvider` — one react-query client for all feature `api/` hooks.
  * - `AuthProvider` — session (restores from the refresh token); may call the API, so inside QueryProvider.
  * - `ToastProvider` — transient toasts (`useToast`), mounted near the root so any screen can toast.
+ * - `OwnerExportJobs` — export-job tracking (persisted + polled) with ready/failed toasts; inside
+ *   ToastProvider (toasts) + AuthProvider (per-user storage) + QueryProvider (polling).
  * - `OverlayHost` — the single imperative-overlay host (RFC #4), mounted once per app so
  *   `Overlay.confirm()/open()/sheet()` work from anywhere. Rendered as a sibling after `children` so
  *   overlays layer above the app.
@@ -22,8 +25,10 @@ export function AppProviders({ children }: { children: ReactNode }) {
         <QueryProvider>
           <AuthProvider>
             <ToastProvider>
-              {children}
-              <OverlayHost />
+              <OwnerExportJobs>
+                {children}
+                <OverlayHost />
+              </OwnerExportJobs>
             </ToastProvider>
           </AuthProvider>
         </QueryProvider>

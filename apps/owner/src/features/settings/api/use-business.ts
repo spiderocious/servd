@@ -32,6 +32,11 @@ export function useSaveProfile() {
     mutationFn: (input: ProfileInput) => apiClient.patch<BusinessView>(EP.OWNER_BUSINESS_PROFILE, input),
     onSuccess: (business) => {
       qc.setQueryData(businessKeys.profile(), business)
+      // A logo change flips the dashboard setup checklist's "logo" step, which is derived server-side
+      // from the profile (GET /owner/onboarding). Invalidate that cross-feature query by its key so
+      // the checklist re-ticks without a manual refresh. (Cross-feature coordination via query
+      // invalidation is the sanctioned channel here — see rules; the key mirrors the dashboard's.)
+      qc.invalidateQueries({ queryKey: ['owner', 'onboarding'] })
     },
   })
 }

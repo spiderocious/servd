@@ -6,6 +6,7 @@ import {
   BrandTile,
   Box,
   Button,
+  Grid,
   Menu,
   Row,
   SegmentedControl,
@@ -46,7 +47,7 @@ function useClock() {
   return now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
 }
 
-/** One glanceable header figure (value + caption), right-aligned. Figma 2107:407. */
+/** One glanceable header figure (value + caption), right-aligned. Figma 2107:407 (desktop header). */
 function Stat({ value, caption, danger }: { value: React.ReactNode; caption: string; danger?: boolean }) {
   return (
     <Stack gap={1} align="end">
@@ -57,6 +58,31 @@ function Stat({ value, caption, danger }: { value: React.ReactNode; caption: str
         {caption}
       </Text>
     </Stack>
+  )
+}
+
+/**
+ * One mobile stat — a bordered, centered card (Figma 2115:733). On the phone the three stats sit as
+ * equal cards in the Controls band below the header, not as bare figures in the bar.
+ */
+function MobileStat({ value, caption, danger }: { value: React.ReactNode; caption: string; danger?: boolean }) {
+  return (
+    <Box
+      bg="page"
+      border="border"
+      px={3}
+      py={2}
+      style={{ borderWidth: 1, borderRadius: 12 }}
+    >
+      <Stack gap={1} align="center">
+        <Text size="lg" weight="semibold" tone={danger ? 'text-danger' : 'text'} align="center">
+          {value}
+        </Text>
+        <Text size="xs" tone="text-muted" align="center">
+          {caption}
+        </Text>
+      </Stack>
+    </Box>
   )
 }
 
@@ -84,11 +110,9 @@ function ClockPill() {
 function BrandAccount({
   restaurantName,
   branchName,
-  compact,
 }: {
   restaurantName: string
   branchName: string
-  compact: boolean
 }) {
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()
@@ -159,7 +183,7 @@ function BrandAccount({
           <Text as="span" size="base" weight="semibold">
             Kitchen
           </Text>
-          {!compact && subtitle && (
+          {subtitle && (
             <Text as="span" size="xs" tone="text-muted" truncate>
               {subtitle}
             </Text>
@@ -187,8 +211,11 @@ export interface KitchenTopBarProps {
  * prep / served / late), and the dark clock pill. Replaces the old generic `AppShell` + `Tabs` header,
  * which used the wrong switch design (flagged in note-01).
  *
- * On a phone the stats collapse (they'd collide with the switch) and the brand subtitle hides, matching
- * the mobile frames 2115:683 / 2115:911.
+ * Phone and desktop are two different top-chrome layouts (Figma 2107:395 vs 2115:684 + 2115:732):
+ * - **Desktop** is one bar: brand + view switch + stats + clock, all in a single row.
+ * - **Phone** is a *simple* bar (brand + chevron + clock only — no switch, no stats), with the view
+ *   switch and the three stats moved into a separate full-width "Controls" band *below* the bar. The
+ *   old build crammed the switch into the phone bar and dropped the stats entirely.
  */
 export function KitchenTopBar({ active, restaurantName, branchName, headerStats }: Readonly<KitchenTopBarProps>) {
   const navigate = useNavigate()
@@ -198,42 +225,75 @@ export function KitchenTopBar({ active, restaurantName, branchName, headerStats 
     if (view !== active) navigate(VIEW_ROUTES[view])
   }
 
+  const viewSwitch = (
+    <SegmentedControl<KitchenView>
+      label="Kitchen views"
+      variant="pill"
+      fill={isPhone}
+      value={active}
+      onChange={goTo}
+      options={VIEW_OPTIONS}
+    />
+  )
+
   return (
-    <Box
-      as="header"
-      bg="panel"
-      px={5}
-      py={3}
-      border="border"
-      style={{ borderWidth: 0, borderBottomWidth: 1, position: 'sticky', top: 0, zIndex: 30 }}
-    >
-      <Row gap={4} align="center">
-        <BrandAccount restaurantName={restaurantName} branchName={branchName} compact={isPhone} />
+    <>
+      <Box
+        as="header"
+        bg="panel"
+        px={isPhone ? 4 : 5}
+        py={3}
+        border="border"
+        style={{ borderWidth: 0, borderBottomWidth: 1, position: 'sticky', top: 0, zIndex: 30 }}
+      >
+        <Row gap={4} align="center">
+          {/* Shrinkable so the brand subtitle truncates on a narrow phone instead of shoving the clock
+              off-screen (Figma 2115:684 truncates it to "… Lekki Pha…"). */}
+          <Box style={{ flex: '0 1 auto', minWidth: 0, overflow: 'hidden' }}>
+            <BrandAccount restaurantName={restaurantName} branchName={branchName} />
+          </Box>
 
-        <SegmentedControl<KitchenView>
-          label="Kitchen views"
-          variant="pill"
-          value={active}
-          onChange={goTo}
-          options={VIEW_OPTIONS}
-        />
+          {/* Desktop: the switch rides in the bar between the brand and the stats. */}
+          {!isPhone && viewSwitch}
 
-        <Box style={{ flex: 1, minWidth: 0 }} />
+          <Box style={{ flex: 1, minWidth: 0 }} />
 
-        {!isPhone && headerStats && (
-          <Row gap={6} align="center">
-            <Stat value={headerStats.avgPrepToday} caption="avg prep today" />
-            <Stat value={headerStats.servedToday} caption="served today" />
-            <Stat
-              value={`${headerStats.rightNowLate} late`}
-              caption="right now"
-              danger={headerStats.rightNowLate > 0}
-            />
-          </Row>
-        )}
+          {!isPhone && headerStats && (
+            <Row gap={6} align="center">
+              <Stat value={headerStats.avgPrepToday} caption="avg prep today" />
+              <Stat value={headerStats.servedToday} caption="served today" />
+              <Stat
+                value={`${headerStats.rightNowLate} late`}
+                caption="right now"
+                danger={headerStats.rightNowLate > 0}
+              />
+            </Row>
+          )}
 
-        <ClockPill />
-      </Row>
-    </Box>
+          <ClockPill />
+        </Row>
+      </Box>
+
+      {/* Phone: the view switch + stats live in their own full-width band below the bar (Figma
+          2115:732). The switch stretches to equal thirds; the stats are three equal bordered cards. */}
+      {isPhone && (
+        <Box bg="page" px={4} pt={3} pb={4}>
+          <Stack gap={3}>
+            {viewSwitch}
+            {headerStats && (
+              <Grid cols={3} gap={2}>
+                <MobileStat value={headerStats.avgPrepToday} caption="avg prep today" />
+                <MobileStat value={headerStats.servedToday} caption="served today" />
+                <MobileStat
+                  value={`${headerStats.rightNowLate} late`}
+                  caption="right now"
+                  danger={headerStats.rightNowLate > 0}
+                />
+              </Grid>
+            )}
+          </Stack>
+        </Box>
+      )}
+    </>
   )
 }

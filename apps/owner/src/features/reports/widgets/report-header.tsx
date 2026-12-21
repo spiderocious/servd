@@ -1,7 +1,8 @@
-import { DateRangePicker, Row, Spacer, Stack, Text, Button, useBreakpoint, useToast } from '@servd/ui'
+import { DateRangePicker, Row, Spacer, Stack, Text, Button, useBreakpoint } from '@servd/ui'
 import type { DateRangeOption } from '@servd/ui'
 import { Download } from '@icons'
-import type { ReportRange } from '../types/reports'
+import { useReportExport } from '../api/use-report-export'
+import type { ExportKind, ReportRange } from '../types/reports'
 
 /** The report windows, shared by every report screen's range picker. */
 export const RANGES: DateRangeOption[] = [
@@ -13,22 +14,29 @@ export const RANGES: DateRangeOption[] = [
 ]
 
 /**
- * Shared report page header: title + description on the left, a date-range picker and an Export
- * button on the right. Ports `PageHeader` (report-ui.tsx).
+ * Shared report page header: title + description on the left, a date-range picker and a real
+ * Export PDF button on the right. The export fires the `kind` report over the current `range`
+ * through the async export engine; progress + the download live in the floating export tray.
+ * Ports `PageHeader` (report-ui.tsx); the button used to be a fake toast (note-01 #11).
  */
 export function ReportHeader({
   title,
   description,
   range,
   onRange,
+  exportKind,
 }: Readonly<{
   title: string
   description: string
   range: ReportRange
   onRange: (r: ReportRange) => void
+  /** Which report this header exports. Omit to hide the Export button (no exportable report). */
+  exportKind?: ExportKind
 }>) {
-  const { toast } = useToast()
   const isPhone = useBreakpoint() === 'base'
+  const { start, busy } = useReportExport(exportKind ?? 'summary', range)
+  const showExport = exportKind !== undefined
+  const exportLabel = busy ? 'Preparing…' : 'Export PDF'
 
   if (isPhone) {
     // Figma mobile 2082:10447: title, then the range picker on its own row, then a full-width
@@ -47,14 +55,18 @@ export function ReportHeader({
             withIcon
           />
         </Row>
-        <Button
-          variant="primary"
-          fullWidth
-          leftIcon={<Download size={16} />}
-          onClick={() => toast('Report exported', 'success')}
-        >
-          Export report
-        </Button>
+        {showExport ? (
+          <Button
+            variant="primary"
+            fullWidth
+            loading={busy}
+            disabled={busy}
+            leftIcon={<Download size={16} />}
+            onClick={start}
+          >
+            {exportLabel}
+          </Button>
+        ) : null}
         <Text tone="text-muted">{description}</Text>
       </Stack>
     )
@@ -73,13 +85,17 @@ export function ReportHeader({
           options={RANGES}
           withIcon
         />
-        <Button
-          variant="primary"
-          leftIcon={<Download size={16} />}
-          onClick={() => toast('Report exported', 'success')}
-        >
-          Export report
-        </Button>
+        {showExport ? (
+          <Button
+            variant="primary"
+            loading={busy}
+            disabled={busy}
+            leftIcon={<Download size={16} />}
+            onClick={start}
+          >
+            {exportLabel}
+          </Button>
+        ) : null}
       </Row>
       <Text tone="text-muted">{description}</Text>
     </Stack>

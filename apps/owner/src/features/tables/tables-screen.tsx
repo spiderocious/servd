@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react'
 import { ApiError, resolveError } from '@servd/core'
-import { Box, Button, DataTable, Input, QueryState, Row, Spacer, Stack, Text, useBreakpoint, useToast } from '@servd/ui'
+import { Box, Button, DataTable, EmptyState, Input, QueryState, Row, Spacer, Stack, Text, useBreakpoint, useToast } from '@servd/ui'
 import type { DataTableColumn, MenuItem } from '@servd/ui'
-import { Plus, Search, QrCode, Copy, Eye, EyeOff, Trash2, ExternalLink, Download, SlidersHorizontal } from '@icons'
+import { Plus, Search, QrCode, Copy, Eye, EyeOff, Trash2, ExternalLink, Download } from '@icons'
 import { useAreas, useBranches, useDeleteTable, useTables, useToggleTablePause } from './api/use-tables'
+import { TableFilterMenu } from './widgets/table-filter-menu'
+import type { TableFilters } from './widgets/table-filter-menu'
 import { useMenuGroups } from '../menu-group/api/use-menu-group'
 import type { OwnerArea, OwnerTable } from './types/tables'
 import { MiniQr, TableLabelTile, TableStatusBadge } from './widgets/table-badges'
@@ -25,20 +27,20 @@ import { NewTableDrawer } from './parts/new-table-drawer'
 export function TablesScreen() {
   const { toast } = useToast()
   const [search, setSearch] = useState('')
+  // Backend-supported status + area filter (note-2 #30), driven by the Filter-view popover.
+  const [filters, setFilters] = useState<TableFilters>({ status: null, areaId: null })
   const [viewQrId, setViewQrId] = useState<string | null>(null)
   const [newOpen, setNewOpen] = useState(false)
   // Phone stacks the toolbar (search full-width, then the two actions split a row) — same as Menus.
   const isPhone = useBreakpoint() === 'base'
 
-  const tablesQ = useTables()
-  const areasQ = useAreas()
+  const tablesQ = useTables(filters)
   const branchesQ = useBranches()
   const groupsQ = useMenuGroups()
   const togglePause = useToggleTablePause()
   const deleteTable = useDeleteTable()
 
   const tables = useMemo(() => tablesQ.data ?? [], [tablesQ.data])
-  const areas = useMemo(() => areasQ.data ?? [], [areasQ.data])
   // The branch a new table is created under. Backend requires a valid branchId; resolve the default
   // branch, else the sole branch (every new business has exactly one, "Main"). A branch selector is
   // only warranted for multi-branch businesses — deferred until that exists.
@@ -46,6 +48,8 @@ export function TablesScreen() {
     const branches = branchesQ.data ?? []
     return (branches.find((b) => b.isDefault) ?? branches[0])?.id ?? ''
   }, [branchesQ.data])
+  const areasQ = useAreas(defaultBranchId)
+  const areas = useMemo(() => areasQ.data ?? [], [areasQ.data])
   const areaName = useMemo(() => new Map(areas.map((a: OwnerArea) => [a.id, a.name])), [areas])
   const groupName = useMemo(
     () => new Map((groupsQ.data ?? []).map((g) => [g.id, g.name])),
@@ -172,28 +176,47 @@ export function TablesScreen() {
   return (
     <Box
       style={{
+        // Phone drops this screen's own inset so the shell's single 16/32 gutter is the only padding
+        // layer (note-2 #15, same as the dashboard #4). Desktop keeps the clamp inset.
         width: '100%',
-        paddingInline: 'clamp(24px, 6vw, 96px)',
-        paddingTop: 48,
-        paddingBottom: 48,
+        paddingInline: isPhone ? 0 : 'clamp(24px, 6vw, 96px)',
+        paddingTop: isPhone ? 0 : 48,
+        paddingBottom: isPhone ? 0 : 48,
       }}
     >
       <Stack gap={6}>
-        <Row justify="between" align="start">
-          <Stack gap={2}>
-            <Text as="h1" size="display" weight="medium">
-              Tables &amp; QR
-            </Text>
-            <Box maxW="md">
-              <Text size="body-lg" tone="text-muted">
-                Every table gets its own QR code. Guests scan it to order and pay from their seat.
+        {(() => {
+          const newTableBtn = (
+            <Button variant="primary" leftIcon={<Plus size={16} />} onClick={() => setNewOpen(true)}>
+              New table
+            </Button>
+          )
+          const titleBlock = (
+            <Stack gap={2}>
+              <Text as="h1" size={isPhone ? '2xl' : 'display'} weight="medium">
+                Tables &amp; QR
               </Text>
-            </Box>
-          </Stack>
-          <Button variant="primary" leftIcon={<Plus size={16} />} onClick={() => setNewOpen(true)}>
-            New table
-          </Button>
-        </Row>
+              <Box maxW="md">
+                <Text size="body-lg" tone="text-muted">
+                  Every table gets its own QR code. Guests scan it to order and pay from their seat.
+                </Text>
+              </Box>
+            </Stack>
+          )
+          // note-2 #27: on mobile the New-table button drops UNDER the subtitle (its own row, left-
+          // aligned, hugging its content); on desktop it sits top-right across from the title.
+          return isPhone ? (
+            <Stack gap={4} align="start">
+              {titleBlock}
+              {newTableBtn}
+            </Stack>
+          ) : (
+            <Row justify="between" align="start">
+              {titleBlock}
+              {newTableBtn}
+            </Row>
+          )
+        })()}
 
         {(() => {
           const searchField = (
@@ -207,11 +230,7 @@ export function TablesScreen() {
               />
             </Box>
           )
-          const filterBtn = (
-            <Button variant="secondary" leftIcon={<SlidersHorizontal size={16} />}>
-              Filter view
-            </Button>
-          )
+          const filterBtn = <TableFilterMenu value={filters} onChange={setFilters} areas={areas} />
           const downloadBtn = (
             <Button variant="secondary" leftIcon={<Download size={16} />}>
               Download all QR codes
@@ -220,9 +239,14 @@ export function TablesScreen() {
           return isPhone ? (
             <Stack gap={3}>
               {searchField}
+              {/* note-2 #27: Filter view hugs its text+icon (min width); Download takes the rest. */}
               <Row gap={3} align="center">
-                <Box style={{ flex: 1 }}>{filterBtn}</Box>
-                <Box style={{ flex: 1 }}>{downloadBtn}</Box>
+                <Box style={{ flexShrink: 0 }}>{filterBtn}</Box>
+                <Box style={{ flex: 1, minWidth: 0 }}>
+                  <Button variant="secondary" leftIcon={<Download size={16} />} fullWidth>
+                    Download all QR codes
+                  </Button>
+                </Box>
               </Row>
             </Stack>
           ) : (
@@ -238,6 +262,26 @@ export function TablesScreen() {
         <QueryState
           query={tablesQ}
           skeleton={<DataTable columns={columns} rows={[]} rowKey={(t) => t.id} loading />}
+          // The "no tables yet" CTA only when the business GENUINELY has none — i.e. no status/area
+          // filter is narrowing the list (note-2 #30). With a filter active, an empty result means
+          // "none match", not "none exist", so fall through to the in-table message instead of the CTA.
+          isEmpty={(rows) => rows.length === 0 && filters.status === null && filters.areaId === null}
+          // Genuinely-no-tables-yet gets the full elevated empty state (icon + CTA), same pattern as
+          // Orders and Menus — not a bare grey line (note-2 #24). The in-table `emptyState` below is a
+          // different case: tables EXIST but the search/filter matched none.
+          empty={
+            <EmptyState
+              icon={<QrCode size={24} />}
+              title="No tables yet"
+              message="Add your first table to generate a QR code guests can scan to order and pay from their seat."
+              action={
+                <Button variant="primary" leftIcon={<Plus size={16} />} onClick={() => setNewOpen(true)}>
+                  New table
+                </Button>
+              }
+              minHeight={320}
+            />
+          }
         >
           {() => (
             <DataTable
@@ -248,7 +292,7 @@ export function TablesScreen() {
               onRowClick={(t) => setViewQrId(t.id)}
               emptyState={
                 <Text tone="text-muted" align="center">
-                  No tables yet. Add your first table to generate a QR code.
+                  No tables match your search or filters.
                 </Text>
               }
             />

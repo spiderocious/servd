@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { formatMoney, formatMoneyWhole } from '@servd/core'
 import type { Money } from '@servd/core'
-import { Box, Button, DataTable, EmptyState, Grid, QueryState, SegmentedControl, Stack, StatCard, Text } from '@servd/ui'
+import { Box, DataTable, EmptyState, Grid, QueryState, SegmentedControl, Stack, StatCard, Text } from '@servd/ui'
 import type { DataTableColumn } from '@servd/ui'
 import { BarChart2 } from '@icons'
 import { ReportHeader } from './widgets/report-header'
@@ -116,6 +116,7 @@ export function ReportsSalesScreen() {
         description="Everything sold in the period: what came in, what was taken off, and the taxes and charges on top."
         range={range}
         onRange={setRange}
+        exportKind="item_sales"
       />
 
       <QueryState
@@ -185,9 +186,6 @@ export function ReportsSalesScreen() {
                   value={view}
                   onChange={setView}
                 />
-                <Button variant="secondary" onClick={downloadNoop}>
-                  Download CSV
-                </Button>
               </Box>
             </Box>
 
@@ -226,9 +224,4 @@ export function ReportsSalesScreen() {
 function dashOrMoney(m: Money, negative = false): string {
   if (Number(m.amount) === 0) return '—'
   return `${negative ? '−' : ''}${formatMoney(m)}`
-}
-
-/** Download CSV is a visual affordance here — no export endpoint yet (flagged). */
-function downloadNoop() {
-  /* no-op placeholder */
 }

@@ -3,8 +3,11 @@ import { useSearchParams } from 'react-router-dom'
 import { formatMoney } from '@servd/core'
 import {
   Box,
+  Button,
   ConfirmDialog,
+  DatePicker,
   Divider,
+  EmptyState,
   Modal,
   QueryState,
   Row,
@@ -13,9 +16,10 @@ import {
   Stack,
   Tabs,
   Text,
+  useBreakpoint,
   useToast,
 } from '@servd/ui'
-import { ChevronDown } from '@icons'
+import { ClipboardList } from '@icons'
 import { useTables } from '../tables/api/use-tables'
 import {
   useActiveBranchId,
@@ -38,6 +42,14 @@ const TABS: { id: OrderTab; label: string }[] = [
   { id: 'ready', label: 'Ready' },
   { id: 'served', label: 'Served' },
 ]
+
+/** Empty-state headline per tab (the short title above the supporting line in `EMPTY`). */
+const EMPTY_TITLE: Record<OrderTab, string> = {
+  incoming: 'No new orders',
+  preparing: 'Nothing being prepared',
+  ready: 'Nothing ready to serve',
+  served: 'Nothing served yet',
+}
 
 const EMPTY: Record<OrderTab, string> = {
   incoming: 'No new orders right now. They’ll show up here as guests order.',
@@ -68,12 +80,19 @@ const countLabel = (o: OrderView) => {
  */
 export function OrdersScreen() {
   const { toast } = useToast()
+  // Phone drops this screen's own inset so the shell's single 16/32 gutter is the only padding layer
+  // (note-2 #15, same as the dashboard #4) — no double-padding. Desktop keeps the clamp inset.
+  const isPhone = useBreakpoint() === 'base'
   const [params, setParams] = useSearchParams()
   const tabParam = params.get('tab') as OrderTab | null
   const tab: OrderTab = TABS.some((t) => t.id === tabParam) ? (tabParam as OrderTab) : 'incoming'
+  // Date filter (note-2 #30): `?date=YYYY-MM-DD` pins the board to that day; absent ⇒ the live board.
+  // Bookmarkable, so it lives in the URL (constitution: bookmarkable filters are URL state).
+  const dayParam = params.get('date')
+  const selectedDay = dayParam && /^\d{4}-\d{2}-\d{2}$/.test(dayParam) ? dayParam : null
 
   const branchId = useActiveBranchId()
-  const ordersQ = useOrders(branchId)
+  const ordersQ = useOrders(branchId, selectedDay)
   const ticketsQ = useTickets(branchId)
   const tablesQ = useTables()
 
@@ -131,7 +150,27 @@ export function OrdersScreen() {
     served: byStage.served.length,
   }
 
-  const goTab = (t: string) => setParams(t === 'incoming' ? {} : { tab: t }, { replace: true })
+  // Both helpers preserve the OTHER param (tab ⇄ date) so switching one doesn't clear the other.
+  const goTab = (t: string) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (t === 'incoming') next.delete('tab')
+        else next.set('tab', t)
+        return next
+      },
+      { replace: true },
+    )
+  const setDay = (iso: string | null) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (iso) next.set('date', iso)
+        else next.delete('date')
+        return next
+      },
+      { replace: true },
+    )
 
   async function run(order: OrderView, action: () => Promise<unknown>, successMsg: string) {
     setBusyId(order.id)
@@ -181,39 +220,43 @@ export function OrdersScreen() {
     <Box
       style={{
         width: '100%',
-        paddingInline: 'clamp(24px, 6vw, 96px)',
-        paddingTop: 48,
-        paddingBottom: 48,
+        paddingInline: isPhone ? 0 : 'clamp(24px, 6vw, 96px)',
+        paddingTop: isPhone ? 0 : 48,
+        paddingBottom: isPhone ? 0 : 48,
       }}
     >
       <Stack gap={6}>
         <Row gap={3} align="center">
-          <Text as="h1" size="display" weight="medium">
+          <Text as="h1" size={isPhone ? '2xl' : 'display'} weight="medium">
             Orders
           </Text>
           <Spacer grow />
-          <Box
-            border="border"
-            radius="pill"
-            px={4}
-            py={2}
-            color="text-muted"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
-          >
-            <Text size="sm" weight="medium" tone="text">
-              Today
-            </Text>
-            <ChevronDown size={16} />
-          </Box>
+          {/* Date filter (note-2 #30): pick a day to see that day's orders; "Today" = the live board.
+              A past day is historical, so the board stops polling (see useOrders). */}
+          {selectedDay ? (
+            <Button variant="ghost" size="sm" onClick={() => setDay(null)}>
+              Back to live
+            </Button>
+          ) : null}
+          <DatePicker value={selectedDay} onChange={(iso) => setDay(iso)} placeholder="Today" />
         </Row>
 
-        <Tabs
-          label="Order stages"
-          stepper
-          tabs={TABS.map((t) => ({ id: t.id, label: t.label, count: counts[t.id] }))}
-          value={tab}
-          onChange={goTab}
-        />
+        {/* The tab strip sticks to the top of the scroll area as the board scrolls (note-2 #19). The
+            panel bg + a little vertical padding keep order cards from showing through behind it, and a
+            negative top margin cancels the Stack gap so it pins flush. The strip itself scrolls on the
+            x-axis (Tabs owns `overflow-x-auto`), so the page never scrolls sideways on mobile. */}
+        <Box
+          bg="panel"
+          style={{ position: 'sticky', top: 0, zIndex: 5, marginTop: -8, paddingTop: 8, paddingBottom: 2 }}
+        >
+          <Tabs
+            label="Order stages"
+            stepper
+            tabs={TABS.map((t) => ({ id: t.id, label: t.label, count: counts[t.id] }))}
+            value={tab}
+            onChange={goTab}
+          />
+        </Box>
 
         <QueryState
           query={ordersQ}
@@ -227,11 +270,12 @@ export function OrdersScreen() {
         >
           {() =>
             list.length === 0 ? (
-              <Box border="border" radius="card" p={8}>
-                <Text tone="text-muted" align="center">
-                  {EMPTY[tab]}
-                </Text>
-              </Box>
+              <EmptyState
+                icon={<ClipboardList size={22} />}
+                title={EMPTY_TITLE[tab]}
+                message={EMPTY[tab]}
+                minHeight={320}
+              />
             ) : (
               <Stack gap={4}>
                 {list.map((o) => (

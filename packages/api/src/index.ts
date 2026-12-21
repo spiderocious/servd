@@ -22,6 +22,15 @@ export { sseClient } from './services/sse-client'
 // ── Payment launcher (provider-agnostic hosted-surface launch + mock routing)
 export { isMockUrl, mockCheckoutUrl, launchPayment } from './services/payment-launcher'
 
+// ── Upload launcher (general-purpose presigned image upload: presign via POST /owner/uploads, PUT
+// the file, return the stored publicUrl). Shared by AI-Snap photos and the settings logo upload.
+export {
+  isMockUploadUrl,
+  uploadToPresignedTarget,
+  presignAndUpload,
+} from './services/upload-launcher'
+export type { PresignReq, PresignView } from './services/upload-launcher'
+
 // ── Auth context + JWT audience decode
 export { AuthProvider, useAuth } from './context/auth-context'
 export { decodeAudience } from './auth/decode-audience'
@@ -37,6 +46,11 @@ export type { AuthCallbackStatus } from './auth/use-auth-callback'
 // ── React-query foundation (one client per app, mounted via QueryProvider)
 export { createQueryClient } from './query/query-client'
 export { QueryProvider } from './query/query-provider'
+
+// ── Export jobs: persisted (localStorage) + polled PDF-export tracker behind the floating tray.
+export { ExportJobsProvider, useExportJobs } from './exports/export-jobs-provider'
+export type { ExportJobsValue, ExportJobsProviderProps } from './exports/export-jobs-provider'
+export type { ExportJob, ExportEvent, ExportSource, ExportStatus, ExportStage, StartExportInput } from './exports/export-types'
 
 // ── Env (base URL etc.)
 export { ENV } from './config/env'

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { cn, ROUTES } from '@servd/core'
@@ -12,7 +13,7 @@ import {
   BarChart2,
   Settings,
   HelpCircle,
-  Sparkles,
+  ChevronDown,
 } from '@icons'
 import { RestaurantSwitcher } from './restaurant-switcher'
 import { useOrdersCount } from './api/use-orders-count'
@@ -97,8 +98,8 @@ function NavSubnav({
 
 /**
  * The owner sidebar nav content: the restaurant switcher, the primary nav items (Orders carries a live
- * incoming-count badge; Reports expands an indented sub-nav of its 5 report views; Reports also shows a
- * "New" badge), and a Help item pushed to the bottom with a growing `Spacer`. Supplied into
+ * incoming-count badge; Reports is a click-to-expand dropdown — a rotating chevron, an indented sub-nav
+ * of its 5 report views), and a Help item pushed to the bottom with a growing `Spacer`. Supplied into
  * `AppShell`'s `primaryNav` slot. Ported from the old `owner-shell.tsx` + `owner-nav.tsx`, styled to
  * Figma `Servd / Side nav` (168:7069).
  */
@@ -112,6 +113,12 @@ export function ShellNav({ onNavigate }: { onNavigate?: () => void }) {
   // (an icon rail shows no count pills) — icons only, so the rail stays 64px and uncluttered.
   const { collapsed } = useAppShellNav()
 
+  // Reports is a click-to-expand dropdown (note-2 #31): its chevron rotates, and the sub-nav opens/
+  // closes on click rather than only when a reports route is active. It starts open when you're
+  // already somewhere under /reports so the current view is visible.
+  const onReports = pathname.startsWith(ROUTES.OWNER.REPORTS.absPath)
+  const [reportsOpen, setReportsOpen] = useState(onReports)
+
   function go(path: string) {
     navigate(path)
     onNavigate?.()
@@ -124,19 +131,28 @@ export function ShellNav({ onNavigate }: { onNavigate?: () => void }) {
       <nav aria-label="Main" className="flex flex-col gap-[2px]">
         {NAV.map((entry) => {
           const active = isActive(pathname, entry)
+          const expandable = !!entry.children
+          // Reports is an expand/collapse dropdown; other items are plain links. Its trailing affordance
+          // is a chevron that rotates when open (note-2 #31) — never a count/badge. The "New" badge is
+          // gone. Collapsed rail: icons only, no affordances or sub-nav.
           const badge =
             collapsed
               ? undefined
-              : entry.label === 'Orders' && ordersCount > 0
-                ? ordersCount
-                : entry.label === 'Reports'
-                  ? (
-                      <span className="flex shrink-0 items-center gap-[4px] rounded-pill bg-badge-bg px-[8px] py-[2px] text-[11px] font-semibold leading-[14px] tracking-[-0.04em] text-brand">
-                        <Sparkles size={12} />
-                        New
-                      </span>
-                    )
+              : expandable
+                ? (
+                    <ChevronDown
+                      size={16}
+                      aria-hidden="true"
+                      className={cn(
+                        'shrink-0 text-text-muted transition-transform',
+                        reportsOpen && 'rotate-180',
+                      )}
+                    />
+                  )
+                : entry.label === 'Orders' && ordersCount > 0
+                  ? ordersCount
                   : undefined
+          const showSubnav = expandable && reportsOpen && !collapsed
           return (
             <div key={entry.path} className="flex flex-col">
               <NavItem
@@ -147,12 +163,17 @@ export function ShellNav({ onNavigate }: { onNavigate?: () => void }) {
                 collapsed={collapsed}
                 state={active ? 'active' : 'default'}
                 badge={badge}
+                aria-expanded={expandable ? reportsOpen : undefined}
                 onClick={(e) => {
                   e.preventDefault()
-                  go(entry.path)
+                  // An expandable parent (Reports) toggles its dropdown on click; it doesn't navigate
+                  // on its own — the sub-items do. In the collapsed rail (no sub-nav) it navigates so
+                  // the item still works as a link.
+                  if (expandable && !collapsed) setReportsOpen((v) => !v)
+                  else go(entry.path)
                 }}
               />
-              {entry.children && active && !collapsed ? (
+              {showSubnav && entry.children ? (
                 <NavSubnav items={entry.children} pathname={pathname} onNavigate={go} />
               ) : null}
             </div>

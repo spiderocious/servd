@@ -3,12 +3,12 @@ name: Board
 kind: component
 status: stable
 audience: [kitchen]
-figma: TBD
+figma: "2107:418"
 since: 0.3.0
 props:
   - { name: children, type: ReactNode, default: undefined }
   - { name: className, type: string, default: undefined }
-states: [default, "narrow (horizontal scroll)", "empty column"]
+states: [default, "phone (stacked)", "empty column"]
 depends_on: []
 tokens:
   - --color-page-bg
@@ -19,10 +19,11 @@ tokens:
 
 ## What it is
 
-A horizontal lane layout for a kanban-style flow. `Board` lays `BoardColumn`s left-to-right and scrolls
-horizontally when they don't fit; `BoardColumn` is a lane with a sticky header (title + optional count +
-accent dot) and a vertical, scrollable stack of cards. Built from the kitchen orders board
-(`kitchen-orders-board-screen.tsx`: New / Cooking / Ready columns).
+The status-column layout for a kanban-style flow. `Board` lays its `BoardColumn`s as **equal columns
+that fill the full width** (a 1/3 share each on tablet/desktop, Figma 2107:418) and **stacks them into a
+single full-width column on phone** (Figma 2115:683) — not a fixed-width, horizontally scrolling lane.
+`BoardColumn` is a column with a header (title + optional count + accent dot) and a vertical stack of
+cards. Built for the kitchen orders board (`kitchen-board-screen.tsx`: New / Preparing / Ready).
 
 ## When to use / not use
 
@@ -49,7 +50,10 @@ accent dot) and a vertical, scrollable stack of cards. Built from the kitchen or
 
 ## Behavior
 
-- `Board` is `overflow-x-auto`; columns are fixed-width (320px) and scroll horizontally on narrow screens
-  (tablet/kiosk is the primary target).
-- Each column's header is sticky within the column; the card area scrolls vertically independently.
+- `Board` is a CSS grid: `grid-cols-1` on phone (`base`) → columns stack full-width, left-aligned, and
+  the page scrolls; `md:grid-cols-3` on tablet/desktop → three equal columns (`minmax(0,1fr)` each) that
+  fill the full width, with the board taking the full available height (`md:h-full md:overflow-hidden`).
+- A column never sets its own width (`min-w-0`, no fixed px); it is sized by its grid cell.
+- Each column's header is sticky; on `md`+ the card area scrolls vertically inside the fixed-height
+  board, while on phone the column grows to its content.
 - Pure layout + tokens; no card styling, no DnD, no data.

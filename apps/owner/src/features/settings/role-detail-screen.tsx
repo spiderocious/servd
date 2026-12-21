@@ -94,7 +94,8 @@ export function RoleDetailScreen() {
         </Grid>
       </Box>
 
-      <Grid cols={2} gap={5}>
+      {/* People + permissions panels: 2-up on desktop, stacked on tablet + phone (note-2 #9). */}
+      <Grid cols={{ base: 1, lg: 2 }} gap={5}>
         <Box border="border" radius="card" bg="panel" style={{ overflow: 'hidden' }}>
           <Box bg="page" px={5} py={3}>
             <Row gap={3} align="center">

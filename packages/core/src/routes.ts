@@ -65,6 +65,9 @@ export const ROUTES = {
     REPORTS_PAYMENTS: route("reports/payments", OWNER_BASE),
     REPORTS_WAITER_CALLS: route("reports/waiter-calls", OWNER_BASE),
     SETTINGS: route("settings", OWNER_BASE),
+    /** Profile tab's own path. Below 1024px, SETTINGS shows the section menu, so Profile
+     * needs a non-index home to be opened from that list (and to carry a back button). */
+    SETTINGS_PROFILE: route("settings/profile", OWNER_BASE),
     SETTINGS_PREFERENCES: route("settings/preferences", OWNER_BASE),
     SETTINGS_TAXES: route("settings/taxes", OWNER_BASE),
     SETTINGS_BILLING: route("settings/billing", OWNER_BASE),

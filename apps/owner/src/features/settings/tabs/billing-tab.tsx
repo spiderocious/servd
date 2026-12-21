@@ -173,7 +173,9 @@ export function BillingTab() {
         </Grid>
       </Box>
 
-      <Grid cols={2} gap={3}>
+      {/* Payment method + Billing contact: two card+button panels — 2-up on desktop, stacked on
+          tablet + phone so the controls don't crush below 1024 (note-2 #9). */}
+      <Grid cols={{ base: 1, lg: 2 }} gap={3}>
         <Box border="border" radius="card" bg="panel" p={4}>
           <Row gap={3} align="center">
             <Stack gap={1} style={{ flex: 1, minWidth: 0 }}>

@@ -175,6 +175,25 @@ export interface CallEvent {
   kind: 'brand' | 'green' | 'amber' | 'grey'
 }
 
+/** PDF export job (note-01 #11). POST an export endpoint → 202 with this shape; poll
+ * `GET /owner/reports/exports/:id` until `status === 'ready'` for `downloadUrl`. */
+export type ExportStatus = 'queued' | 'processing' | 'ready' | 'failed'
+
+export interface ReportExportJob {
+  id: string
+  reportKind: string
+  reportTitle: string
+  rangeCode: string
+  status: ExportStatus
+  downloadUrl: string | null
+  errorCode: string | null
+  requestedAt: string
+  completedAt: string | null
+}
+
+/** Which report an export button fires — maps to the POST endpoint in `use-report-export.ts`. */
+export type ExportKind = 'summary' | 'item_sales' | 'payments' | 'waiter_calls' | 'prep_time'
+
 /** One individual waiter-call record (`GET /owner/reports/waiter-calls/requests`, sample data). */
 export interface CallRequest {
   id: string

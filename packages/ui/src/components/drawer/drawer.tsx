@@ -6,8 +6,9 @@ import { useBreakpoint } from '../../primitives/layout/responsive/responsive'
 
 export type DrawerDirection = 'right' | 'bottom'
 
-/** Panel width for a `right` drawer. `sm` (320px) is the compact detail default; `md` (480px) is the
- * form-drawer width (e.g. the tax / role editors) used across the design. Ignored for `bottom`. */
+/** Panel width for a `right` drawer. `md` (480px) is the standard width (the design's form/detail
+ * drawers — QR, sale, payout, table, tax/role editors) and the default; `sm` (320px) is an opt-in
+ * compact width for a deliberately slim panel. Ignored for `bottom`. */
 export type DrawerSize = 'sm' | 'md'
 
 export interface DrawerProps {
@@ -56,7 +57,7 @@ const panelStyle: CSSProperties = {
 export function Drawer({
   open,
   direction,
-  size = 'sm',
+  size = 'md',
   title,
   onClose,
   children,
