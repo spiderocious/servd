@@ -62,10 +62,21 @@ export interface GuestCategory {
   items: GuestItem[]
 }
 
+/** One menu the guest can see right now (live, on this table, inside its schedule). */
+export interface GuestMenuEntry {
+  menuGroup: GuestGroup
+  /** Raw schedule JSON (`[]` = always) — label it with `scheduleLabel` from @servd/core. */
+  schedule: string
+  categories: GuestCategory[]
+}
+
 export interface GuestMenuView {
   business: GuestBusiness
+  /** Legacy single-menu fields: mirror `menus[0]`. Newer servers also send `menus`. */
   menuGroup: GuestGroup
   categories: GuestCategory[]
+  /** Every menu visible at this table right now, in display order. Absent on older servers/demo data. */
+  menus?: GuestMenuEntry[]
   currency: string
   /** Absent on previews and demo data. */
   table?: GuestTable

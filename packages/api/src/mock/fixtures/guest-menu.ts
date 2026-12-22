@@ -139,10 +139,19 @@ const CATEGORIES: GuestCategory[] = [
   },
 ]
 
+// Two menus live on the same table at once: the food menu (always) and Drinks (served 10am–11pm), mirroring
+// the real API's `menus` list. `menuGroup`/`categories` stay as the legacy mirror of the first menu.
+const FOOD = CATEGORIES.filter((c) => c.id !== 'cat_drinks')
+const DRINKS = CATEGORIES.filter((c) => c.id === 'cat_drinks')
+
 const MENU = {
   business: { id: 'biz_demo', name: 'The Peppersoup Villa', location: 'Bodija, Ibadan', address: '12 Bodija Market Road, Bodija, Ibadan' },
   menuGroup: { id: 'grp_dinner', name: 'Dinner', color: null },
-  categories: CATEGORIES,
+  categories: FOOD,
+  menus: [
+    { menuGroup: { id: 'grp_dinner', name: 'Dinner', color: null }, schedule: '[]', categories: FOOD },
+    { menuGroup: { id: 'grp_drinks', name: 'Drinks', color: null }, schedule: '[{"days":[0,1,2,3,4,5,6],"start":"10:00","end":"23:00"}]', categories: DRINKS },
+  ],
   currency: 'NGN',
   table: { label: '2' },
 }

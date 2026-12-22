@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { apiClient, demoGuestMenu, EP } from '@servd/api'
 import { ApiError, parseMoneyAmount } from '@servd/core'
-import type { GuestCategory, GuestItem, GuestMenuView, GuestSide, GuestVariation } from './types'
+import type { GuestCategory, GuestItem, GuestMenuEntry, GuestMenuView, GuestSide, GuestVariation } from './types'
 
 export type MenuItem = GuestItem
 export type Variation = GuestVariation
@@ -107,6 +107,16 @@ export function useMenu(tableToken: string | undefined, options: UseMenuOptions 
         // SV-MENU-ERR-0004 is a DISTINCT case from a bad token: the table is valid, but the
         // restaurant hasn't published a live menu yet. Don't tell the guest their code is wrong
         // (it isn't) and don't send them into the network/retry loop — say the menu isn't ready.
+        // SV-MENU-ERR-0008: the table's menus are live but none is being served at this moment (outside
+        // every schedule window) — tell the guest to come back / ask staff, not that their code is wrong.
+        if (err instanceof ApiError && err.code === 'SV-MENU-ERR-0008') {
+          setState({
+            status: 'error',
+            kind: 'no-menu',
+            message: 'The menu isn’t being served right now. Please check again later, or ask a member of staff.',
+          })
+          return
+        }
         if (err instanceof ApiError && err.code === 'SV-MENU-ERR-0004') {
           setState({
             status: 'error',
@@ -138,14 +148,20 @@ export function useMenu(tableToken: string | undefined, options: UseMenuOptions 
     }
   }, [tableToken, reloadKey, demo])
 
-  const items = useMemo(() => {
-    if (state.status !== 'ready') return new Map<string, MenuItem>()
-    const map = new Map<string, MenuItem>()
-    for (const category of state.menu.categories) {
-      for (const item of category.items) map.set(item.id, item)
-    }
-    return map
+  // Every menu visible at this table now. Older servers (and the demo fixture) only send the legacy
+  // single-menu fields, which become a one-entry list.
+  const menus: GuestMenuEntry[] = useMemo(() => {
+    if (state.status !== 'ready') return []
+    const m = state.menu
+    return m.menus && m.menus.length > 0 ? m.menus : [{ menuGroup: m.menuGroup, schedule: '[]', categories: m.categories }]
   }, [state])
+
+  // Items from ALL menus: the basket can hold dishes from different menus.
+  const items = useMemo(() => {
+    const map = new Map<string, MenuItem>()
+    for (const menu of menus) for (const category of menu.categories) for (const item of category.items) map.set(item.id, item)
+    return map
+  }, [menus])
 
   const getItem = useCallback(
     (id: string): MenuItem => {
@@ -156,7 +172,7 @@ export function useMenu(tableToken: string | undefined, options: UseMenuOptions 
     [items],
   )
 
-  const categories: GuestCategory[] = state.status === 'ready' ? state.menu.categories : []
+  const categories: GuestCategory[] = menus[0]?.categories ?? []
   const popular = useMemo(() => categories.flatMap((c) => c.items).filter((i) => i.popular), [categories])
 
   return {
@@ -167,6 +183,7 @@ export function useMenu(tableToken: string | undefined, options: UseMenuOptions 
     table: state.status === 'ready' ? (state.menu.table ?? null) : null,
     currency: state.status === 'ready' ? state.menu.currency : 'NGN',
     requireGuestName: state.status === 'ready' && state.menu.requireGuestName === true,
+    menus,
     categories,
     popular,
     getItem,
