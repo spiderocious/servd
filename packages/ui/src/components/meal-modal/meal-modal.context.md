@@ -30,7 +30,7 @@ tokens: [--color-panel-bg, --color-page-bg, --color-border-subtle, --color-brand
 ---
 
 ## What it is
-The dish detail: a 453px modal on tablet/desktop, a full-screen sheet on phone. Tag chips, 244px photo
+The dish detail: a 453px modal on tablet/desktop, a bottom sheet on phone (as tall as its content, capped at 85% of the screen, scrolling inside when longer). Tag chips, 244px photo
 (placeholder without one), display-face name, live price, a "Variation — Required" picker row that opens to
 its options (plus an optional Sides picker), and a footer with a − qty + stepper (+ in brand) and "Add to
 cart". Scrim click / ✕ close it. `readOnly` = the owner preview (nothing pickable/orderable).

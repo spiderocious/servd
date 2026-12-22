@@ -106,8 +106,8 @@ function OptionRow({ option, selected, kind, readOnly, onSelect }: { option: Mea
 }
 
 /**
- * MealModal — the dish detail (Figma 1:5697): a 453px modal on tablet/desktop, a full-screen sheet on
- * phone. Tag chips, a 244px photo (fork-and-knife placeholder), the name in the display face, the live
+ * MealModal — the dish detail (Figma 1:5697): a 453px modal on tablet/desktop, a bottom sheet on phone
+ * (as tall as its content, capped at 85% of the screen, scrolling inside when longer). Tag chips, a 244px photo (fork-and-knife placeholder), the name in the display face, the live
  * price, a "Variation — Required" picker row that opens to its options (plus an optional Sides picker),
  * and a footer with a − qty + stepper (the + in brand) and a wide "Add to cart". `readOnly` is the owner
  * preview: everything visible, nothing pickable or orderable.
@@ -136,12 +136,12 @@ export function MealModal({
   const chosenSides = sides.filter((s) => sideIds.includes(s.id)).map((s) => s.label)
 
   return (
-    <div className="fixed inset-0 z-50 flex items-stretch justify-center bg-overlay md:items-center md:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-overlay md:items-center md:p-4" onClick={onClose}>
       <div
         role="dialog"
         aria-label={name}
         onClick={(e) => e.stopPropagation()}
-        className="flex w-full flex-col overflow-hidden bg-panel shadow-[0_72px_128px_#0000000f,0_32px_56px_#0000000a,0_16px_30px_#0000000a,0_9px_16px_#00000008,0_4px_8px_#00000005,0_2px_4px_#00000005,0_0_0_1px_#0505050a] md:max-h-[calc(100dvh-2rem)] md:w-[453px] md:rounded-3xl max-md:rounded-none"
+        className="flex w-full flex-col overflow-hidden bg-panel shadow-[0_72px_128px_#0000000f,0_32px_56px_#0000000a,0_16px_30px_#0000000a,0_9px_16px_#00000008,0_4px_8px_#00000005,0_2px_4px_#00000005,0_0_0_1px_#0505050a] max-h-[85dvh] pb-[env(safe-area-inset-bottom)] md:max-h-[calc(100dvh-2rem)] md:w-[453px] md:rounded-3xl md:pb-0 max-md:rounded-t-3xl"
       >
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
           <div className="flex items-center justify-between gap-2 px-4 pt-4">

@@ -20,14 +20,14 @@ props:
   - { name: error, type: "string | null", default: undefined }
   - { name: progress, type: ReactNode, default: undefined }
   - { name: className, type: string, default: undefined }
-states: [desktop floating card, phone full-height sheet, empty, with lines, quote loading, error]
+states: [desktop floating card, phone bottom sheet, empty, with lines, quote loading, error]
 depends_on: []
 tokens: [--color-panel-bg, --color-page-bg, --color-border-subtle, --color-brand-primary, --color-text-primary, --color-text-muted, --color-overlay, --font-display]
 ---
 
 ## What it is
 The guest basket. Desktop: a 478px floating card under the header at the content's right edge (NOT a side
-panel) with a transparent click-away catcher. Phone: a full-height sheet with rounded top and a scrim.
+panel) with a transparent click-away catcher. Phone: a bottom sheet with a rounded top and a scrim, as tall as its content and capped at 85% of the screen (scrolls inside when longer).
 Header (close · "Your basket" · empty basket), lines with 98×36 steppers, an expandable "Add note" block,
 Subtotal / Taxes / Total, "Go to checkout", then a `progress` slot for the Order-in-progress card.
 

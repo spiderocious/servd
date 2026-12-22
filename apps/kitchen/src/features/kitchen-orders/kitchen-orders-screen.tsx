@@ -19,6 +19,7 @@ import {
   isLate,
   orderLineToItem,
   tableHeaderLabel,
+  ticketHeader,
   ticketForOrder,
   ticketLineToItem,
   timerLabel,
@@ -148,7 +149,7 @@ export function KitchenOrdersScreen() {
                 return (
                   <KitchenTicket
                     key={order.id}
-                    tableNumber={tableHeaderLabel(order.tableId, tables)}
+                    tableNumber={ticketHeader(tableHeaderLabel(order.tableId, tables), order.guestName)}
                     orderId={order.ref}
                     timerLabel={timerLabel(order, now)}
                     late={isLate(order, now)}

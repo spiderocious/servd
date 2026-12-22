@@ -7,12 +7,13 @@ import type { OrderView } from './types'
 /** Place the basket as an order for this table (`POST /orders/:token`). The error is a ready message. */
 export function usePlaceOrder(tableToken: string | undefined) {
   const mutation = useMutation({
-    mutationFn: ({ lines, note }: { lines: CartLine[]; note: string }) =>
+    mutationFn: ({ lines, note, guestName }: { lines: CartLine[]; note: string; guestName?: string }) =>
       apiClient.post<OrderView>(
         EP.GUEST_ORDER(tableToken ?? ''),
         {
           lines: lines.map((l) => ({ itemId: l.itemId, variationId: l.variationId || undefined, sideIds: l.sideIds, qty: l.qty })),
           note: note || undefined,
+          guestName: guestName || undefined,
         },
         { skipAuth: true },
       ),

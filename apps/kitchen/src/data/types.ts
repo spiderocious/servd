@@ -35,6 +35,8 @@ export interface OrderView {
   total: Money
   prepTargetMinutes: number
   note: string | null
+  /** Who ordered, when the table asks guests for their name; null otherwise. */
+  guestName: string | null
   lines: OrderLineView[]
   placedAt: string
   startedAt: string | null

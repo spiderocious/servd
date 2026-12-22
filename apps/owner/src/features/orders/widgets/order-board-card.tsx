@@ -156,6 +156,7 @@ export function OrderBoardCard({
                 instead of pushing the row past the card edge. */}
             <Flex direction="row" gap={2} align="center" wrap>
               <Text weight="medium">{tableLabel}</Text>
+              {order.guestName && <Text weight="medium">{order.guestName}</Text>}
               <Text size="sm" tone="text-muted">
                 {order.ref}
               </Text>

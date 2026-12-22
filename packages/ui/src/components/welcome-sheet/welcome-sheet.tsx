@@ -26,7 +26,7 @@ export function WelcomeSheet({
       <div
         role="dialog"
         aria-label={`Welcome to ${restaurantName}`}
-        className="flex max-h-full w-full flex-col overflow-y-auto rounded-t-3xl bg-panel shadow-[0_72px_128px_#0000000f,0_32px_56px_#0000000a,0_16px_30px_#0000000a,0_9px_16px_#00000008,0_4px_8px_#00000005,0_2px_4px_#00000005,0_0_0_1px_#0505050a] md:w-[450px] md:rounded-3xl"
+        className="flex max-h-[85dvh] w-full flex-col overflow-y-auto md:max-h-full rounded-t-3xl bg-panel shadow-[0_72px_128px_#0000000f,0_32px_56px_#0000000a,0_16px_30px_#0000000a,0_9px_16px_#00000008,0_4px_8px_#00000005,0_2px_4px_#00000005,0_0_0_1px_#0505050a] md:w-[450px] md:rounded-3xl"
       >
         <WelcomeIllustration />
 

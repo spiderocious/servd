@@ -84,6 +84,7 @@ export function WaiterOrdersScreen() {
                     key={o.id}
                     tableNumber={tableNumberFor(o.tableId, labels)}
                     orderId={o.ref}
+                    meta={o.guestName ?? undefined}
                     placedTime={o.readyAt ? `Ready ${minsAgo(o.readyAt, nowMs)}m ago` : 'Ready now'}
                     total={orderTotal(o)}
                     paymentStatus={o.paymentState}

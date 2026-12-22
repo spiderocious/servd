@@ -40,6 +40,11 @@ export function tableHeaderLabel(tableId: string | null, tables: StaffTableView[
   return tables.find((t) => t.id === tableId)?.label ?? '—'
 }
 
+/** Ticket header: the seat label, plus the guest's name when they gave one ("Table 14 · Ada"). */
+export function ticketHeader(tableLabel: string, guestName: string | null): string {
+  return guestName ? `${tableLabel} · ${guestName}` : tableLabel
+}
+
 function minsBetween(a: string, bMs: number) {
   return Math.max(0, Math.floor((bMs - new Date(a).getTime()) / 60_000))
 }

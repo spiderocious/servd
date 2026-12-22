@@ -55,7 +55,8 @@ function Stepper({ qty, name, onChange }: { qty: number; name: string; onChange:
 /**
  * BasketPanel — "Your basket" (Figma 105:21438 desktop / 105:25615 phone). On desktop it is a 478px card
  * FLOATING under the header at the right edge of the content (not a side panel; a transparent catcher
- * closes it on outside click). On phone it is a full-height sheet with a rounded top. Inside: a 64px
+ * closes it on outside click). On phone it is a bottom sheet with a rounded top: as tall as its content, capped at 85% of the screen,
+ * scrolling inside when longer. Inside: a 64px
  * header (close · title · clear), the lines with 98×36 steppers, the "Add note" block, Subtotal / Taxes /
  * Total, the brand "Go to checkout" button, then a `progress` slot for the "Order in progress" card.
  * Presentational: the app owns the lines, quote and handlers.
@@ -87,7 +88,7 @@ export function BasketPanel({
         aria-label="Your basket"
         className={cn(
           'fixed z-50 flex flex-col overflow-hidden bg-panel',
-          'max-md:inset-x-0 max-md:bottom-0 max-md:top-10 max-md:rounded-t-3xl',
+          'max-md:inset-x-0 max-md:bottom-0 max-md:max-h-[85dvh] max-md:rounded-t-3xl max-md:pb-[env(safe-area-inset-bottom)]',
           'md:top-24 md:max-h-[calc(100dvh-8rem)] md:w-[478px] md:rounded-3xl md:right-[max(24px,calc((100vw-1200px)/2))]',
           SHADOW,
           className,

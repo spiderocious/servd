@@ -13,6 +13,7 @@ export function Checkout({
   tableToken,
   demo,
   cart,
+  guestName,
   getItem,
   onBack,
   onPlaced,
@@ -20,6 +21,8 @@ export function Checkout({
   tableToken: string | undefined
   demo: boolean
   cart: Cart
+  /** The saved guest name when this table asks for one, else '' — sent with the order so staff can see it. */
+  guestName: string
   getItem: (id: string) => MenuItem
   onBack: () => void
   /** Called with the new order's ref once it is placed. */
@@ -40,7 +43,7 @@ export function Checkout({
       return
     }
     try {
-      const order = await place({ lines: cart.lines, note: cart.note })
+      const order = await place({ lines: cart.lines, note: cart.note, guestName })
       cart.clear()
       toast('Order sent to the kitchen', 'success')
       onPlaced(order.ref)

@@ -44,7 +44,7 @@ export function CallWaiterSheet({
         role="dialog"
         aria-label="Call a waiter"
         onClick={(e) => e.stopPropagation()}
-        className="flex w-full max-w-[440px] flex-col gap-4 rounded-t-3xl bg-panel px-4 pb-4 pt-3 shadow-[0_24px_48px_-12px_#00000040] md:rounded-3xl md:p-5"
+        className="flex max-h-[85dvh] w-full max-w-[440px] flex-col gap-4 overflow-y-auto rounded-t-3xl bg-panel px-4 pb-4 pt-3 shadow-[0_24px_48px_-12px_#00000040] md:rounded-3xl md:p-5"
       >
         <span aria-hidden="true" className="mx-auto h-1 w-9 rounded-full bg-border-strong md:hidden" />
 

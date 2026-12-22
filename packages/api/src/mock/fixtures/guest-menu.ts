@@ -273,7 +273,7 @@ registerMocks([
     method: 'POST',
     pattern: '/orders/:tableToken',
     handler: ({ body }: MockContext) => {
-      const req = (body ?? {}) as { lines?: { itemId: string; variationId?: string; sideIds?: string[]; qty: number; note?: string }[]; note?: string }
+      const req = (body ?? {}) as { lines?: { itemId: string; variationId?: string; sideIds?: string[]; qty: number; note?: string }[]; note?: string; guestName?: string }
       const reqLines = req.lines ?? []
       if (reqLines.length === 0) {
         throw mockError({ status: 400, code: 'SV-ORDER-EMPTY', message: 'Your basket is empty.', severity: 'business-rule' })
@@ -306,7 +306,7 @@ registerMocks([
         id: `gord_${orderSeq}`, ref, branchId: 'br_victoria_island_01', tableId: 'tbl_demo', sessionId: 'sess_demo',
         status: 'incoming', paymentState: 'unpaid', paymentMode: 'pay_at_table',
         subtotal: ngn(subtotal), discount: ngn(0), serviceCharge: ngn(service), taxTotal: ngn(tax), total: ngn(total),
-        prepTargetMinutes: 20, note: req.note ?? null, lines,
+        prepTargetMinutes: 20, note: req.note ?? null, guestName: req.guestName?.trim() || null, lines,
         placedAt: new Date(placedAt).toISOString(), startedAt: null, readyAt: null, servedAt: null, voidedAt: null,
       }
     },

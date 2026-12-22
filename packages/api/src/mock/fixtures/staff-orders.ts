@@ -48,6 +48,7 @@ interface OrderView {
   total: Money
   prepTargetMinutes: number
   note: string | null
+  guestName: string | null
   lines: OrderLineView[]
   placedAt: string
   startedAt: string | null
@@ -162,31 +163,31 @@ const ORDERS: OrderView[] = [
   {
     id: 'ord_01', ref: 'SV-2491', branchId: BRANCH_ID, tableId: 'tbl_01', sessionId: 'sess_01',
     status: 'incoming', paymentState: 'unpaid', paymentMode: 'pay_at_table',
-    ...money(o1Lines), prepTargetMinutes: 20, note: 'No onions in the jollof, allergy.',
+    ...money(o1Lines), prepTargetMinutes: 20, note: 'No onions in the jollof, allergy.', guestName: 'Ada',
     lines: o1Lines, placedAt: minsAgo(2), startedAt: null, readyAt: null, servedAt: null, voidedAt: null,
   },
   {
     id: 'ord_02', ref: 'SV-2490', branchId: BRANCH_ID, tableId: 'tbl_03', sessionId: 'sess_02',
     status: 'incoming', paymentState: 'paid', paymentMode: 'card',
-    ...money(o2Lines), prepTargetMinutes: 25, note: null,
+    ...money(o2Lines), prepTargetMinutes: 25, note: null, guestName: null,
     lines: o2Lines, placedAt: minsAgo(5), startedAt: null, readyAt: null, servedAt: null, voidedAt: null,
   },
   {
     id: 'ord_03', ref: 'SV-2489', branchId: BRANCH_ID, tableId: 'tbl_02', sessionId: 'sess_03',
     status: 'preparing', paymentState: 'paid', paymentMode: 'transfer',
-    ...money(o3Lines), prepTargetMinutes: 15, note: null,
+    ...money(o3Lines), prepTargetMinutes: 15, note: null, guestName: 'Tunde',
     lines: o3Lines, placedAt: minsAgo(22), startedAt: minsAgo(19), readyAt: null, servedAt: null, voidedAt: null,
   },
   {
     id: 'ord_04', ref: 'SV-2488', branchId: BRANCH_ID, tableId: 'tbl_04', sessionId: 'sess_04',
     status: 'ready', paymentState: 'paid', paymentMode: 'card',
-    ...money(o4Lines), prepTargetMinutes: 20, note: null,
+    ...money(o4Lines), prepTargetMinutes: 20, note: null, guestName: null,
     lines: o4Lines, placedAt: minsAgo(28), startedAt: minsAgo(25), readyAt: minsAgo(4), servedAt: null, voidedAt: null,
   },
   {
     id: 'ord_05', ref: 'SV-2487', branchId: BRANCH_ID, tableId: 'tbl_05', sessionId: 'sess_05',
     status: 'served', paymentState: 'paid', paymentMode: 'card',
-    ...money(o5Lines), prepTargetMinutes: 20, note: null,
+    ...money(o5Lines), prepTargetMinutes: 20, note: null, guestName: null,
     lines: o5Lines, placedAt: minsAgo(52), startedAt: minsAgo(49), readyAt: minsAgo(34), servedAt: minsAgo(30), voidedAt: null,
   },
 ]
