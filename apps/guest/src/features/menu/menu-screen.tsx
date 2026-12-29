@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ROUTES, scheduleLabel } from '@servd/core'
+import { ROUTES } from '@servd/core'
 import {
   Box,
   Button,
   CallWaiterButton,
   Center,
   FloatingCheckout,
-  MenuTabs,
   WelcomeSheet,
   Stack,
   StorefrontHeader,
@@ -85,21 +84,19 @@ export function MenuScreen({ demo = false }: { demo?: boolean } = {}) {
   }, [])
   const close = useCallback(() => setOverlay('none'), [])
 
-  // Several menus can be live on one table at once (live + assigned + inside their schedule): the guest
-  // switches between them with tabs; chips, sections and Popular follow the selected one.
-  const [menuId, setMenuId] = useState<string | null>(null)
-  const current = menu.menus.find((m) => m.menuGroup.id === menuId) ?? menu.menus[0]
-  const currentCategories = current?.categories ?? []
-  const currentPopular = useMemo(() => currentCategories.flatMap((c) => c.items).filter((i) => i.popular), [currentCategories])
-  const currentHint = current && current.schedule !== '[]' && current.schedule !== '' ? scheduleLabel(current.schedule) : ''
+  // Several menus can be live on one table at once (live + assigned + inside their schedule). The guest
+  // sees them as ONE flat set: a single chip row (Popular + every category of every menu) and one
+  // continuous list of sections (B-07). A scheduled menu only exists here while it is inside its window.
+  const allCategories = useMemo(() => menu.menus.flatMap((m) => m.categories), [menu.menus])
+  const allPopular = useMemo(() => allCategories.flatMap((c) => c.items).filter((i) => i.popular), [allCategories])
 
   const [activeCategory, setActiveCategory] = useState('popular')
   const categories = useMemo(
     () => [
-      ...(currentPopular.length > 0 ? [{ id: 'popular', label: 'Popular' }] : []),
-      ...currentCategories.map((c) => ({ id: c.id, label: c.name })),
+      ...(allPopular.length > 0 ? [{ id: 'popular', label: 'Popular' }] : []),
+      ...allCategories.map((c) => ({ id: c.id, label: c.name })),
     ],
-    [currentCategories, currentPopular.length],
+    [allCategories, allPopular.length],
   )
 
   const callActive = call.phase !== 'idle'
@@ -199,11 +196,7 @@ export function MenuScreen({ demo = false }: { demo?: boolean } = {}) {
 
   const restaurantName = menu.business?.name ?? 'Menu'
   const searching = search.trim().length > 0
-  // Search looks across EVERY visible menu; with several, the section title carries the menu name.
-  const allCategories = menu.menus.flatMap((m) =>
-    m.categories.map((c) => (menu.menus.length > 1 ? { ...c, name: `${m.menuGroup.name} · ${c.name}` } : c)),
-  )
-  const results = searching ? filterMenu(allCategories, search) : currentCategories
+  const results = searching ? filterMenu(allCategories, search) : allCategories
   const resultCount = results.reduce((n, c) => n + c.items.length, 0)
 
   return (
@@ -226,18 +219,6 @@ export function MenuScreen({ demo = false }: { demo?: boolean } = {}) {
           themeOpen={themeOpen}
           themePanel={<AppearanceControl open={themeOpen && isDesktop} isDesktop onClose={() => setThemeOpen(false)} />}
         />
-        {!searching && (
-          <MenuTabs
-            menus={menu.menus.map((m) => ({ id: m.menuGroup.id, name: m.menuGroup.name }))}
-            activeId={current?.menuGroup.id ?? ''}
-            onSelect={(id) => {
-              setMenuId(id)
-              setActiveCategory('popular')
-              window.scrollTo({ top: 0, behavior: 'smooth' })
-            }}
-            hint={currentHint}
-          />
-        )}
         {!searching && (
           <Box border="border" style={{ borderWidth: 0, borderBottomWidth: 0.5 }}>
             <CategoryNav categories={categories} activeId={activeCategory} onSelect={selectCategory} isPhone={isMobile} />
@@ -280,7 +261,7 @@ export function MenuScreen({ demo = false }: { demo?: boolean } = {}) {
             </Center>
           )
         ) : (
-          <MenuSections popular={currentPopular} categories={currentCategories} isPhone={isMobile} onOpen={openMeal} />
+          <MenuSections popular={allPopular} categories={allCategories} isPhone={isMobile} onOpen={openMeal} />
         )}
       </Box>
 

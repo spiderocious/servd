@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
-import { Box, Button, Grid, Row, Spacer, Stack, Text, useToast } from '@servd/ui'
-import { Camera, CheckCircle2, Phone, Upload, X, XCircle } from '@icons'
+import { Box, Button, Flex, Grid, Row, Spacer, Stack, Text, useToast } from '@servd/ui'
+import { Camera, CheckCircle2, Upload, X, XCircle } from '@icons'
 import { SnapStepper } from '../widgets/snap-stepper'
 import { analysePhotos } from '../api/use-aisnap'
 
@@ -70,7 +70,7 @@ export function AiSnapPhotosScreen() {
     try {
       const job = await analysePhotos(
         photos.map((p) => p.file),
-        { menuGroupId: groupId },
+        { menuGroupId: groupId, ...(state?.menuName ? { menuName: state.menuName } : {}) },
       )
       navigate(ROUTES.OWNER.MENU_AI_SNAP_PROCESSING.absPath, {
         state: { menuName, groupId, jobId: job.id, photoCount: photos.length },
@@ -199,14 +199,14 @@ export function AiSnapPhotosScreen() {
                   or choose files from your computer
                 </Text>
                 <Box style={{ height: 10 }} />
-                <Row gap={3} align="center">
+                <Flex wrap gap={3} align="center" justify="center">
                   <Button size="sm" leftIcon={<Upload size={16} />} onClick={(e) => { e.stopPropagation(); inputRef.current?.click() }}>
                     Choose files
                   </Button>
-                  <Button variant="secondary" size="sm" leftIcon={<Phone size={16} />} onClick={(e) => { e.stopPropagation(); toast('Open this page on your phone to snap your menu with the camera.', 'info') }}>
+                  <Button variant="secondary" size="sm" leftIcon={<Camera size={16} />} onClick={(e) => { e.stopPropagation(); toast('Open this page on your phone to snap your menu with the camera.', 'info') }}>
                     Snap with your phone
                   </Button>
-                </Row>
+                </Flex>
               </Box>
 
               {/* Thumbnails of added photos */}

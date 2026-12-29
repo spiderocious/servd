@@ -37,7 +37,9 @@ function fromJob(job: AiSnapJobView): Category[] {
         priceMinor: Number(d.price.amount),
         confidence: d.confidence,
         flags: d.flags,
-        included: true,
+        // Anything the checks couldn't vouch for starts UNticked: the owner opts it in after a look, so a
+        // wrong price is never published by default.
+        included: !d.flags.some((f) => UNTRUSTED_FLAGS.includes(f)),
       })),
     }))
     .map((cat, categoryIndex) => ({
@@ -51,7 +53,12 @@ const naira = (minor: number) => `₦${Math.round(minor / 100).toLocaleString('e
 const FLAG_LABEL: Record<string, string> = {
   low_confidence: 'Double-check this one',
   no_price: 'No price found',
+  price_unverified: 'Price read differently twice. Check it',
+  price_mismatch: 'Price may not match the menu. Check it',
 }
+
+/** Flags that mean the extracted price/name can't be trusted — those dishes start unselected. */
+const UNTRUSTED_FLAGS = ['price_unverified', 'price_mismatch', 'no_price']
 
 /* ── Inline edit ───────────────────────────────────────────────────── */
 

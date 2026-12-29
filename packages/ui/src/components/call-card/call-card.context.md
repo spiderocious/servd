@@ -7,6 +7,7 @@ figma: TBD
 since: 0.1.0
 props:
   - { name: tableNumber, type: "number | string", default: undefined }
+  - { name: tableCaption, type: "string | null", default: "TABLE" }
   - { name: reason, type: string, default: undefined }
   - { name: location, type: string, default: undefined }
   - { name: note, type: string, default: undefined }
@@ -44,6 +45,7 @@ and Pass / Accept actions. Models the **waiting → accept/pass** slice of the c
 | Prop | Type | Default | Notes |
 |---|---|---|---|
 | `tableNumber` | `number \| string` | — | Shown in the tile. |
+| `tableCaption` | `string \| null` | `"TABLE"` | Caption above the value; `null` hides it (use with a short tag such as `T8`). |
 | `reason` | `string` | — | Primary line. |
 | `location` | `string` | — | Secondary line. |
 | `note` | `string` | — | Guest note bubble. |

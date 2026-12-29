@@ -80,7 +80,7 @@ export function StorefrontHeader({
     <header className={cn('border-b-[0.5px] border-border bg-panel', className)}>
       {/* ── Desktop / tablet ── */}
       <div className="mx-auto hidden w-full max-w-[1200px] items-end justify-between gap-4 px-6 pb-[30px] pt-[22px] md:flex xl:px-0">
-        <div className="flex min-w-0 flex-[2_1_0%] items-end gap-4">
+        <div className="flex min-w-0 flex-[2_1_0%] items-center gap-4">
           <Monogram name={name} logoUrl={logoUrl} size={56} />
           <div className="flex min-w-0 flex-col justify-center gap-1">
             <h1 className="truncate font-display text-2xl leading-8 tracking-[-0.02em] text-text">{name}</h1>

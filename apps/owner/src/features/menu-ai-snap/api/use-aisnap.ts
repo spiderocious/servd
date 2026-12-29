@@ -10,7 +10,7 @@ import type { AiSnapJobView, AiSnapSelection } from '../types/aisnap'
  */
 export async function analysePhotos(
   files: File[],
-  opts: { menuGroupId?: string; branchId?: string } = {},
+  opts: { menuGroupId?: string; branchId?: string; menuName?: string } = {},
 ): Promise<AiSnapJobView> {
   const imageRefs: string[] = []
   for (const file of files) {
@@ -20,6 +20,7 @@ export async function analysePhotos(
     imageRefs,
     menuGroupId: opts.menuGroupId,
     branchId: opts.branchId,
+    menuName: opts.menuName,
   })
   if (!job) throw new Error('Could not analyse those photos.')
   return job

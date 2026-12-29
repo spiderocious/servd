@@ -158,8 +158,8 @@ export function BillingTab() {
             { label: 'Billing cycle', value: cycleName },
             { label: 'Next bill date', value: billsNextPeriod && billing.currentPeriodEnd ? dateLabel(billing.currentPeriodEnd) : '—' },
             { label: 'Next bill amount', value: billsNextPeriod ? formatMoneyWhole(billing.price) : formatMoneyWhole({ ...billing.price, amount: 0 }) },
-          ].map((s) => (
-            <Box key={s.label} px={5} py={4}>
+          ].map((s, i) => (
+            <Box key={s.label} px={5} py={4} style={i > 0 ? { borderLeft: '1px solid var(--color-border-subtle)' } : undefined}>
               <Stack gap={3}>
                 <Text size="sm" tone="text-muted">
                   {s.label}

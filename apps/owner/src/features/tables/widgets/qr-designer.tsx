@@ -1,4 +1,5 @@
 import { FieldLabel, QrStage, Stack } from '@servd/ui'
+import { useBusinessProfile } from '../../../app/shell/api/use-business'
 import type { QrStyle } from '../types/tables'
 import { QrStyleControls } from './qr-style-controls'
 
@@ -17,6 +18,7 @@ export interface QrDesignerProps {
 
 /** The live QR preview plus its styling controls — shared by the New-table QR step and the details modal. */
 export function QrDesigner({ url, link, tableLabel, style, onChange, onEdit }: Readonly<QrDesignerProps>) {
+  const logoUrl = useBusinessProfile().data?.logoUrl ?? null
   return (
     <Stack gap={5}>
       <Stack gap={2}>
@@ -25,6 +27,7 @@ export function QrDesigner({ url, link, tableLabel, style, onChange, onEdit }: R
           value={url}
           colour={style.colour}
           logo={style.logo}
+          logoUrl={logoUrl}
           frame={style.frame}
           cta={style.cta}
           caption={style.label || tableLabel}

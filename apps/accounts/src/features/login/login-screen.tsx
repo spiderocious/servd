@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ApiError, ROUTES } from '@servd/core'
-import { Button, FormField, Input, OtpInput, ResendTimer, Stack, Text } from '@servd/ui'
+import { Button, Flex, FormField, Input, OtpInput, ResendTimer, Stack, Text } from '@servd/ui'
 import { Mail } from '@icons'
 import { AuthCard } from '../widgets/auth-card'
 import { HeaderLink } from '../widgets/header-link'
@@ -181,16 +181,21 @@ function LoginFlow({ params, query }: { params: HandoffParams; query: string }) 
           </Text>
         ) : null}
         <ResendTimer secondsLeft={start.isPending ? 30 : 0} onResend={resend} />
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            setPhase('email')
-            setCode('')
-          }}
-        >
-          Use a different email
-        </Button>
+        {/* Left-aligned with the rest of the form (A-14). The ghost button has 12px of inner padding, so
+            pull it back by that much and its LABEL lines up with "Didn't get it?" above. */}
+        <Flex justify="start">
+          <Button
+            variant="ghost"
+            size="sm"
+            style={{ marginInlineStart: -12 }}
+            onClick={() => {
+              setPhase('email')
+              setCode('')
+            }}
+          >
+            Use a different email
+          </Button>
+        </Flex>
       </Stack>
     </AuthCard>
   )

@@ -34,3 +34,12 @@ beforeEach(() => {
     })
   }
 })
+
+// jsdom doesn't implement ResizeObserver; @servd/ui's Chart and Input measure with it. A no-op is enough.
+if (typeof globalThis.ResizeObserver === 'undefined') {
+  globalThis.ResizeObserver = class ResizeObserver {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  }
+}

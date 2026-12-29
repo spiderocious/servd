@@ -163,7 +163,7 @@ export function ProfileTab() {
 
   return (
     <Stack>
-      <SettingsSection
+      <SettingsSection divider={false}
         title="Restaurant logo"
         description="Shown on your guest menu, receipts and QR codes. Square PNG or JPG, at least 400 px."
       >

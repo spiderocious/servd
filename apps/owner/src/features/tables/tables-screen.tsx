@@ -13,6 +13,7 @@ import { NewTableSheet } from './parts/new-table-sheet'
 import { TableQrSheet } from './parts/table-qr-sheet'
 import { TableDetailsModal } from './parts/table-details/table-details-modal'
 import type { NewTableResult } from './api/use-create-table-flow'
+import { tableTag } from './helpers/table-tag'
 
 /**
  * Owner · Tables & QR.
@@ -102,7 +103,11 @@ export function TablesScreen() {
       cardTitle: true,
       cell: (t) => (
         <Row gap={3} align="center">
-          <TableLabelTile label={t.tag || t.label} />
+          <TableLabelTile
+            label={t.tag || tableTag(t.label)}
+            // Phone card: a QR glyph in the tile (co-founder, 21 Dec); desktop keeps the short tag ("T8").
+            icon={isPhone ? <QrCode size={18} /> : undefined}
+          />
           <Text size="base" weight="medium" truncate>
             {t.label}
           </Text>

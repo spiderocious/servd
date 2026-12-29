@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Box, Checkbox, FormField, Input, Select, Spinner, Stack, Text, useToast } from '@servd/ui'
-import { Monitor, Moon, Sun } from '@icons'
+import { AppearancePreviewCard, Box, Checkbox, FormField, Input, Select, Spinner, Stack, Text, useToast } from '@servd/ui'
 import { useTheme } from '../../../app/theme/theme-provider'
 import { useSaveSettings, useSettings } from '../api/use-business'
 import { DEFAULT_PREFS, mergePrefs, type OwnerPrefs } from '../parts/preferences'
@@ -8,10 +7,10 @@ import { FormActions, SettingsSection, ToggleCard, ToggleRow } from '../widgets/
 
 type Mode = 'light' | 'system' | 'dark'
 
-const MODES: { id: Mode; label: string; Icon: typeof Sun }[] = [
-  { id: 'light', label: 'Light mode', Icon: Sun },
-  { id: 'system', label: 'System mode', Icon: Monitor },
-  { id: 'dark', label: 'Dark mode', Icon: Moon },
+const MODES: { id: Mode; label: string }[] = [
+  { id: 'light', label: 'Light mode' },
+  { id: 'system', label: 'System mode' },
+  { id: 'dark', label: 'Dark mode' },
 ]
 
 const TIPS = [5, 10, 15]
@@ -85,41 +84,12 @@ export function PreferencesTab() {
 
   return (
     <Stack>
-      <SettingsSection title="Appearance" description="Choose how the dashboard looks on this device.">
-        <Box role="radiogroup" aria-label="Appearance" style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-          {MODES.map((m) => {
-            const active = mode === m.id
-            const Icon = m.Icon
-            return (
-              <button
-                key={m.id}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                onClick={() => chooseMode(m.id)}
-                style={{
-                  flex: 1,
-                  minWidth: 150,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 10,
-                  padding: '14px 16px',
-                  borderRadius: 10,
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                  background: 'var(--color-panel)',
-                  border: active
-                    ? '1.5px solid var(--color-brand)'
-                    : '1px solid var(--color-border-subtle)',
-                  color: 'var(--color-text)',
-                }}
-              >
-                <Icon size={20} />
-                <Text weight={active ? 'medium' : 'normal'}>{m.label}</Text>
-              </button>
-            )
-          })}
-        </Box>
+      <SettingsSection divider={false} title="Appearance" description="Choose how the dashboard looks on this device.">
+        <div role="radiogroup" aria-label="Appearance" style={{ display: 'flex', gap: 12 }}>
+          {MODES.map((m) => (
+            <AppearancePreviewCard key={m.id} mode={m.id} label={m.label} selected={mode === m.id} onClick={() => chooseMode(m.id)} />
+          ))}
+        </div>
       </SettingsSection>
 
       <SettingsSection title="Order alerts" description="How the dashboard and kitchen screen tell you about new orders.">

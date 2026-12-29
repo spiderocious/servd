@@ -136,6 +136,8 @@ export const EP = {
   STAFF_CALL_PASS: (id: string) => `/staff/calls/${id}/pass`,
   STAFF_CALL_DONE: (id: string) => `/staff/calls/${id}/done`,
   STAFF_CALL_CANCEL: (id: string) => `/staff/calls/${id}/cancel`,
+  /** A waiter raising a hand to the floor (source=staff): same board + lifecycle as guest/kitchen calls. */
+  STAFF_CALL_HELP: (branchId: string) => `/staff/branches/${branchId}/calls/help`,
   STAFF_BRANCH_CALLS: (branchId: string) => `/staff/branches/${branchId}/calls`,
   STAFF_KITCHEN_CALL_WAITER: '/staff/kitchen/call-waiter',
 

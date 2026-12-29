@@ -30,19 +30,15 @@ const PERIOD: Record<BillingCycle, string> = { monthly: '/ month', quarterly: '/
 
 /** "Compare plans" capacity rows (plan `limits` key → label). -1 renders as "Unlimited". */
 const COMPARE_LIMITS: { key: string; label: string }[] = [
-  { key: 'kitchens', label: 'Kitchens' },
-  { key: 'staff', label: 'Staff accounts' },
+  { key: 'kitchens', label: 'Kitchen access' },
+  { key: 'waiters', label: 'Waiter accounts' },
   { key: 'custom_roles', label: 'Custom staff roles' },
-  { key: 'items', label: 'Menu items' },
-  { key: 'categories', label: 'Menu categories' },
 ]
 
 /** "Compare plans" feature rows (plan `features` key → label). Keys are the real API's, not the mock's. */
 const COMPARE_FEATURES: { key: string; label: string }[] = [
   { key: 'ai_snap', label: 'AI Snap menu' },
-  { key: 'csv_export', label: 'CSV export' },
-  { key: 'refund_approvals', label: 'Refund approvals' },
-  { key: 'splits', label: 'Bill splitting' },
+  { key: 'csv_export', label: 'Full reports and CSV export' },
   { key: 'priority_support', label: 'Priority support' },
 ]
 

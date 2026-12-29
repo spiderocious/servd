@@ -69,7 +69,12 @@ export function AiSnapProcessingScreen() {
       navigate(ROUTES.OWNER.MENU_AI_SNAP_REVIEW.absPath, { state: { menuName, groupId, jobId: job.id }, replace: true })
     } else if (job.status === 'failed') {
       navigatedRef.current = true
-      toast(job.failureReason || 'Couldn’t read that menu — try again with clearer photos.', 'error')
+      toast(
+        job.failureReason?.includes('not a menu')
+          ? 'That photo doesn’t look like a menu. Try a clear photo of your printed menu.'
+          : 'Couldn’t read that menu. Try again with clearer, well-lit photos.',
+        'error',
+      )
       navigate(ROUTES.OWNER.MENU_AI_SNAP.absPath, { state: { menuName, groupId }, replace: true })
     }
   }, [job, menuName, groupId, navigate, toast])

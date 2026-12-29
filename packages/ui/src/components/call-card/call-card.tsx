@@ -4,6 +4,8 @@ import type { HTMLAttributes } from 'react'
 
 export interface CallCardProps extends HTMLAttributes<HTMLDivElement> {
   tableNumber: number | string
+  /** Small caption above the table value. Default "TABLE"; pass `null` to show only the value (a short tag like "T8"). */
+  tableCaption?: string | null
   reason: string
   location?: string
   note?: string
@@ -27,6 +29,7 @@ export interface CallCardProps extends HTMLAttributes<HTMLDivElement> {
  */
 export function CallCard({
   tableNumber,
+  tableCaption = 'TABLE',
   reason,
   location,
   note,
@@ -50,9 +53,11 @@ export function CallCard({
           className="flex h-[52px] w-[52px] shrink-0 flex-col items-center justify-center rounded-[12px] bg-warning-bg"
           aria-hidden="true"
         >
-          <span className="text-[9px] font-semibold uppercase leading-[12px] tracking-[0.6px] text-warning">
-            TABLE
-          </span>
+          {tableCaption ? (
+            <span className="text-[9px] font-semibold uppercase leading-[12px] tracking-[0.6px] text-warning">
+              {tableCaption}
+            </span>
+          ) : null}
           <span className="text-[20px] font-semibold leading-[24px] text-warning">{tableNumber}</span>
         </div>
 

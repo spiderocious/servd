@@ -10,6 +10,8 @@ export interface QrStageProps {
   colour: string
   /** Centre logo tile on/off. */
   logo: boolean
+  /** The business logo shown in the centre tile (falls back to the Servd "S" mark). */
+  logoUrl?: string | null
   /** Printed frame around the code. */
   frame: QrFrame
   /** Call-to-action printed above the code. */
@@ -42,6 +44,7 @@ export function QrStage({
   value,
   colour,
   logo,
+  logoUrl,
   frame,
   cta,
   caption,
@@ -68,7 +71,7 @@ export function QrStage({
           </p>
         ) : null}
         <div className={cn(frame === 'none' && 'rounded-[12px] bg-panel p-3 shadow-card')}>
-          <QrArt value={value} color={colour} logo={logo} label={`QR code for ${caption}`} />
+          <QrArt value={value} color={colour} logo={logo} logoUrl={logoUrl ?? null} label={`QR code for ${caption}`} />
         </div>
         {frame !== 'none' ? (
           <div className="flex flex-col items-center gap-px whitespace-nowrap">

@@ -128,7 +128,6 @@ export function MenuGroupScreen() {
         group={group}
         onBreadcrumb={() => navigate(ROUTES.OWNER.MENU.absPath)}
         onPreview={() => preview.open(groupId, { onError: (e) => errToast(e, 'Could not open the guest preview.') })}
-        onSettings={() => toast('Menu settings are coming soon', 'info')}
         onTypeIn={() => addManual()}
         onSnap={() => navigate(ROUTES.OWNER.MENU_AI_SNAP_PHOTOS.absPath, { state: { groupId } })}
       />

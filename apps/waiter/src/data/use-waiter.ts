@@ -170,7 +170,16 @@ export function useCallActions(branchId: string | null) {
     mutationFn: (id: string) => apiClient.post(EP.STAFF_CALL_DONE(id), {}),
     onSettled: invalidate,
   })
-  return { accept, pass, done }
+  // "Call for help": raise a hand to the floor from the table you're attending (table/area optional).
+  const help = useMutation({
+    mutationFn: (ctx: { tableId: string | null; areaId: string | null }) =>
+      apiClient.post(EP.STAFF_CALL_HELP(branchId ?? ''), {
+        ...(ctx.tableId ? { tableId: ctx.tableId } : {}),
+        ...(ctx.areaId ? { areaId: ctx.areaId } : {}),
+      }),
+    onSettled: invalidate,
+  })
+  return { accept, pass, done, help }
 }
 
 export function useOrderActions(branchId: string | null) {

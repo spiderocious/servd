@@ -31,33 +31,26 @@ beforeEach(() => window.sessionStorage.setItem('servd.menu.welcomed.T7', '1'))
 const SLOW = { timeout: 5000 }
 
 describe('Several live menus on one table', () => {
-  it('shows a tab per visible menu; switching shows that menu and its schedule', async () => {
-    const user = userEvent.setup()
+  it('flattens every visible menu into one chip row and one continuous list (B-07)', async () => {
     renderMenu('T7')
 
-    const dinner = await screen.findByRole('tab', { name: 'Dinner' }, SLOW)
-    const drinks = screen.getByRole('tab', { name: 'Drinks' })
-    expect(dinner).toHaveAttribute('aria-selected', 'true')
-    // the food menu is always served → no schedule line; Drinks is food-less
-    expect(screen.queryByText(/Served /)).not.toBeInTheDocument()
-    expect(screen.getAllByText('Peppersoups').length).toBeGreaterThan(0)
-    expect(screen.queryByText('Chapman')).not.toBeInTheDocument()
-
-    await user.click(drinks)
-    expect(drinks).toHaveAttribute('aria-selected', 'true')
-    expect(await screen.findByText(/Served Every day · 10am to 11pm/)).toBeInTheDocument()
+    // No per-menu tabs any more — one row of chips covering the categories of ALL live menus.
+    await screen.findAllByText('Peppersoups', undefined, SLOW)
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Peppersoups' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Drinks' })).toBeInTheDocument()
+    // dishes from both menus render in the same list
+    expect(screen.getAllByText('Catfish peppersoup').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Chapman').length).toBeGreaterThan(0)
-    expect(screen.queryByText('Catfish peppersoup')).not.toBeInTheDocument()
   })
 
   it('search looks across every visible menu', async () => {
     const user = userEvent.setup()
     renderMenu('T7')
-    await screen.findByRole('tab', { name: 'Dinner' }, SLOW)
+    await screen.findAllByText('Peppersoups', undefined, SLOW)
 
     await user.type(screen.getByRole('textbox', { name: 'Search products' }), 'chapman')
     await waitFor(() => expect(screen.getAllByText('Chapman').length).toBeGreaterThan(0))
-    // the section title names the menu the dish is on when there are several
-    expect(screen.getByText('Drinks · Drinks')).toBeInTheDocument()
+    expect(screen.queryByText('Catfish peppersoup')).not.toBeInTheDocument()
   })
 })

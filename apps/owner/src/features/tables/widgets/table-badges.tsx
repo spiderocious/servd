@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Badge, Center, Text } from '@servd/ui'
 import { QrCode } from '@icons'
 import type { OwnerTable } from '../types/tables'
@@ -17,12 +18,14 @@ export function MiniQr() {
 /** The brand-tinted square tile showing a table's short label, in the first table-row cell. Ported
  * from the row's label tile (`owner-tables-screen.tsx:206`). The tint is a design token, so a
  * token-only `Center`. */
-export function TableLabelTile({ label, size = 36 }: { label: string; size?: number }) {
+export function TableLabelTile({ label, size = 36, icon }: { label: string; size?: number; icon?: ReactNode }) {
   return (
     <Center style={{ width: size, height: size, borderRadius: 8, backgroundColor: 'var(--color-badge-bg)', flexShrink: 0 }}>
-      <Text as="span" size="sm" weight="semibold" style={{ color: 'var(--color-brand)' }}>
-        {label}
-      </Text>
+      {icon ?? (
+        <Text as="span" size="sm" weight="semibold" style={{ color: 'var(--color-brand)', whiteSpace: 'nowrap' }}>
+          {label}
+        </Text>
+      )}
     </Center>
   )
 }

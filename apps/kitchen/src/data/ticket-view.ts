@@ -49,9 +49,20 @@ function minsBetween(a: string, bMs: number) {
   return Math.max(0, Math.floor((bMs - new Date(a).getTime()) / 60_000))
 }
 
+/** Elapsed time as a ticket timer: `m:ss` under an hour, `1h 05m` under a day, `3d 4h` beyond — so a
+ * week-old ticket reads "7d 2h", not "10318:00" (N-08). */
+export function elapsedLabel(fromIso: string, nowMs: number): string {
+  const total = Math.max(0, Math.floor((nowMs - new Date(fromIso).getTime()) / 1000))
+  const m = Math.floor(total / 60)
+  if (m < 60) return `${m}:${String(total % 60).padStart(2, '0')}`
+  const h = Math.floor(m / 60)
+  if (h < 24) return `${h}h ${String(m % 60).padStart(2, '0')}m`
+  return `${Math.floor(h / 24)}d ${h % 24}h`
+}
+
 export function timerLabel(order: OrderView, now: number): string {
-  if (order.status === 'ready') return `Ready ${minsBetween(order.readyAt ?? order.placedAt, now)}:00`
-  return `${minsBetween(order.startedAt ?? order.placedAt, now)}:00`
+  if (order.status === 'ready') return `Ready ${elapsedLabel(order.readyAt ?? order.placedAt, now)}`
+  return elapsedLabel(order.startedAt ?? order.placedAt, now)
 }
 
 export function isLate(order: OrderView, now: number): boolean {

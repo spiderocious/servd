@@ -88,7 +88,7 @@ export function OrderProgressCard({ orders, activeId, onSelect, className }: Rea
               {!last ? (
                 <span
                   aria-hidden="true"
-                  className={cn('absolute left-[11.5px] top-7 h-[calc(100%-1.5rem)] w-px', s.state === 'done' ? 'bg-positive-solid' : 'bg-border-strong')}
+                  className={cn('absolute left-[11.5px] top-7 h-[calc(100%-2rem)] w-px', s.state === 'done' ? 'bg-positive-solid' : 'bg-border-strong')}
                 />
               ) : null}
               <StepIcon state={s.state} />

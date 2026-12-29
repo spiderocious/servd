@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ENV } from '@servd/api'
 import { Box, Row, Stack, Tabs, WideModal, useBreakpoint, useToast } from '@servd/ui'
 import type { QrCardOptions } from '@servd/ui'
+import { useBusinessProfile } from '../../../../app/shell/api/use-business'
 import { useSetTablePaused, type TableMenuGroup } from '../../api/use-tables'
 import { displayLink, splitQrUrl } from '../../helpers/qr-link'
 import { shuffleSlug, suggestSlug } from '../../helpers/slug'
@@ -51,9 +52,10 @@ export function TableDetailsEditor({ table, qr, tables, groups, businessName, de
   const link = displayLink(url)
   const caption = draft.qr.label || table.label
 
+  const logoUrl = useBusinessProfile().data?.logoUrl ?? null
   const card: QrCardOptions = useMemo(
-    () => ({ value: url, colour: draft.qr.colour, logo: draft.qr.logo, frame: draft.qr.frame, cta: draft.qr.cta, caption, link }),
-    [url, draft.qr, caption, link],
+    () => ({ value: url, colour: draft.qr.colour, logo: draft.qr.logo, logoUrl, frame: draft.qr.frame, cta: draft.qr.cta, caption, link }),
+    [url, draft.qr, caption, link, logoUrl],
   )
   const actions = useQrActions(card, url)
 

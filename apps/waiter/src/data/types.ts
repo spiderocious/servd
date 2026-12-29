@@ -55,7 +55,7 @@ export interface CallView {
   reasonId: string | null
   reasonLabel: string | null
   note: string | null
-  source: 'guest' | 'kitchen'
+  source: 'guest' | 'kitchen' | 'staff'
   estimateSeconds: number
   takingLonger: boolean
   acceptedBy: string | null

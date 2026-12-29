@@ -130,7 +130,7 @@ export function TaxesTab() {
 
   return (
     <Stack gap={5}>
-      <SettingsSection title="Tax settings" description="Applies to every tax above.">
+      <SettingsSection divider={false} title="Tax settings" description="Applies to every tax above.">
         <Box border="border" radius="card" bg="panel">
           <TaxPrefRow
             title="Show menu prices with tax included"

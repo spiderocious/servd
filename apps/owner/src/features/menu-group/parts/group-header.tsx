@@ -1,6 +1,6 @@
 import { Badge, Box, Button, DropdownButton, Flex, Row, Spacer, Stack, Text, useBreakpoint } from '@servd/ui'
 import type { MenuItem } from '@servd/ui'
-import { Clock, Eye, Settings, Plus } from '@icons'
+import { Clock, Eye, Plus } from '@icons'
 import { scheduleLabel } from '@servd/core'
 import type { MenuGroup } from '../types/menu'
 import { MetaPill } from '../widgets/meta-pill'
@@ -14,14 +14,12 @@ export function GroupHeader({
   group,
   onBreadcrumb,
   onPreview,
-  onSettings,
   onTypeIn,
   onSnap,
 }: {
   group: MenuGroup
   onBreadcrumb: () => void
   onPreview: () => void
-  onSettings: () => void
   onTypeIn: () => void
   onSnap: () => void
 }) {
@@ -64,12 +62,7 @@ export function GroupHeader({
           <Text as="span" size="sm">Preview as guest</Text>
         </Row>
       </Button>
-      <Button variant="secondary" size="sm" onClick={onSettings}>
-        <Row gap={2} align="center">
-          <Settings size={16} />
-          <Text as="span" size="sm">Settings</Text>
-        </Row>
-      </Button>
+      {/* A-15: the Settings button is hidden until menu settings exist (no dead buttons). */}
       <DropdownButton variant="primary" leftIcon={<Plus size={16} />} items={addItems} menuLabel="Add dishes">
         Add dishes
       </DropdownButton>

@@ -11,6 +11,7 @@ props:
   - { name: color, type: "string", default: "#1E3A8A" }
   - { name: logo, type: "boolean", default: "false" }
   - { name: logoText, type: "string", default: "S" }
+  - { name: logoUrl, type: "string | null", default: "null" }
   - { name: label, type: "string", default: "QR code" }
   - { name: className, type: "string" }
 states: [default, with-logo]
@@ -28,7 +29,7 @@ optional centre logo tile (error correction is raised to `H` when the logo is on
 - Don't use for secrets / scanner-grade dark-on-white (2FA) — that is `QrCode`.
 
 ## Props
-`value` (the URL), `size`, `color` (`#RRGGBB`), `logo`, `logoText`, `label`.
+`value` (the URL), `size`, `color` (`#RRGGBB`), `logo`, `logoText`, `logoUrl` (business logo image; falls back to the glyph), `label`.
 
 ## States
 default, with-logo.

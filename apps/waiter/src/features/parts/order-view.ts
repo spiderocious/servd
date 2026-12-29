@@ -52,6 +52,20 @@ export function tableNumberFor(tableId: string | null, labels: TableLabel[]): st
   return tableId.slice(0, 4)
 }
 
+/** A short tag for the compact table tile: "Table 8" → "T8", "VIP 1" → "V1", "Bar" → "BA" (mirrors the
+ * owner app's `tableTag`, so the same table reads the same everywhere). */
+export function tableTagFor(tableId: string | null, labels: TableLabel[]): string {
+  if (!tableId) return '—'
+  const label = labels.find((t) => t.id === tableId)?.label?.trim()
+  if (!label) return tableId.slice(0, 4)
+  const num = /(\d+)\s*$/.exec(label)
+  const first = label[0]
+  if (num && first) return `${first.toUpperCase()}${num[1]}`
+  const words = label.split(/\s+/).filter(Boolean)
+  if (words.length > 1) return words.slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('')
+  return label.slice(0, 2).toUpperCase()
+}
+
 /** One-line summary of an order's lines ("Jollof ×2 · Chapman ×2"). */
 export function lineSummary(order: OrderView): string {
   return order.lines.map((l) => `${l.itemName} ×${l.qty}`).join(' · ')

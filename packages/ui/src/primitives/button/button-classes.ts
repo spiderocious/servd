@@ -29,7 +29,8 @@ export function buttonClasses({
   iconOnly = false,
 }: Readonly<ButtonClassOptions> = {}): string {
   return cn(
-    'inline-flex items-center justify-center gap-1.5 rounded-pill transition-colors',
+    // whitespace-nowrap: a label must never wrap onto a second line inside a fixed-height pill (A-10).
+    'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-pill transition-colors',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-2',
     'disabled:opacity-50 disabled:cursor-not-allowed',
     weight === 'semibold' ? 'font-semibold' : 'font-medium',

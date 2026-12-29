@@ -74,7 +74,7 @@ function Ring({ state, seconds, totalSeconds }: { state: WaiterCallState; second
           </span>
         ) : (
           <>
-            <span className={cn('text-[34px] font-semibold leading-10 tabular-nums', state === 'late' ? 'text-passed-fg' : 'text-text')}>
+            <span className={cn('font-semibold leading-10 tabular-nums', state === 'late' ? 'text-[28px]' : 'text-[34px]', state === 'late' ? 'text-passed-fg' : 'text-text')}>
               {state === 'late' ? '+' : ''}
               {clock(seconds)}
             </span>

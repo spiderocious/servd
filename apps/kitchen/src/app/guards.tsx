@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { ENV, useAuth } from '@servd/api'
-import { Center, Spinner } from '@servd/ui'
+import { Button, Center, EmptyState, Spinner } from '@servd/ui'
 
 /**
  * Auth guard for the whole kitchen surface.
@@ -14,7 +14,7 @@ import { Center, Spinner } from '@servd/ui'
  * PIN-lock-later" fallback: a kiosk with no/expired token can't sit on a false "logged-in" screen.
  */
 export function RequireAuth({ children }: { children: ReactNode }) {
-  const { user, loading } = useAuth()
+  const { user, loading, logout } = useAuth()
 
   if (loading) {
     return (
@@ -35,6 +35,21 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     return (
       <Center as="main" style={{ minHeight: '100dvh' }}>
         <Spinner size="lg" />
+      </Center>
+    )
+  }
+
+  // A-01: the kitchen board reads orders/tickets/stations, which the API gates on `take-orders`.
+  // Roles without it (cashier, reports, custom) would just hit 403s on every call, so show a clear
+  // "no access" screen instead of a broken board.
+  if (!user.permissions.includes('take-orders')) {
+    return (
+      <Center as="main" style={{ minHeight: '100dvh' }}>
+        <EmptyState
+          title="You don’t have access to the kitchen screen"
+          message="Your role can’t view kitchen orders. Ask the restaurant owner or manager to give your role kitchen access, or sign in with a different account."
+          action={<Button variant="secondary" onClick={() => logout()}>Sign out</Button>}
+        />
       </Center>
     )
   }

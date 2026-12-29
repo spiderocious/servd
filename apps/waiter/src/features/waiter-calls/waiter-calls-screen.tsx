@@ -12,7 +12,7 @@ import {
 import type { CallView } from '../../data/types'
 import { useNow } from '../parts/use-now'
 import { EmptyPanel, PageTitle, SectionLabel, TableTile, TodaySummary } from '../parts/waiter-parts'
-import { avgResponse, clock, secsSince, tableLabelFor, tableNumberFor } from '../parts/order-view'
+import { avgResponse, clock, secsSince, tableLabelFor, tableTagFor } from '../parts/order-view'
 
 type Filter = 'waiting' | 'mine' | 'done'
 
@@ -41,7 +41,7 @@ export function WaiterCallsScreen() {
   const branchId = useBranchId()
   const callsQ = useCalls(branchId)
   const labelsQ = useTableLabels(branchId)
-  const { accept, pass, done } = useCallActions(branchId)
+  const { accept, pass, done, help } = useCallActions(branchId)
   useWaiterLiveSync(branchId)
   const nowMs = useNow(1000)
   const [filter, setFilter] = useState<Filter>('waiting')
@@ -60,7 +60,7 @@ export function WaiterCallsScreen() {
     })
   const onPass = (c: CallView) =>
     pass.mutate(c.id, {
-      onSuccess: () => toast('Call passed back to the floor', 'success'),
+      onSuccess: () => toast('Passed. Other waiters on shift can take it, and the manager is alerted if no one can.', 'success'),
       onError: (e) => toast(e instanceof ApiError ? resolveError(e).message : 'Could not pass.', 'error'),
     })
   const onDone = (c: CallView) =>
@@ -68,7 +68,14 @@ export function WaiterCallsScreen() {
       onSuccess: () => toast('Call marked as done', 'success'),
       onError: (e) => toast(e instanceof ApiError ? resolveError(e).message : 'Could not finish.', 'error'),
     })
-  const onHelp = () => toast("This isn't available yet — ask a manager for now.", 'info')
+  const onHelp = (c: CallView) =>
+    help.mutate(
+      { tableId: c.tableId, areaId: c.areaId },
+      {
+        onSuccess: () => toast('Help is on the way. Other waiters have been alerted.', 'success'),
+        onError: (e) => toast(e instanceof ApiError ? resolveError(e).message : 'Could not call for help.', 'error'),
+      },
+    )
 
   const tabs = [
     { id: 'waiting', label: 'Waiting', count: waiting.length },
@@ -110,9 +117,9 @@ export function WaiterCallsScreen() {
                   key={c.id}
                   call={c}
                   sec={secOf(c, nowMs)}
-                  tableNumber={tableNumberFor(c.tableId, labels)}
+                  tableNumber={tableTagFor(c.tableId, labels)}
                   onDone={() => onDone(c)}
-                  onHelp={onHelp}
+                  onHelp={() => onHelp(c)}
                 />
               ))}
             </Grid>
@@ -128,10 +135,11 @@ export function WaiterCallsScreen() {
               <Grid cols={{ base: 1, md: 2 }} gap={4}>
                 {waiting.map((c) => (
                   <CallCard
+                    tableCaption={null}
                     key={c.id}
-                    tableNumber={tableNumberFor(c.tableId, labels)}
+                    tableNumber={tableTagFor(c.tableId, labels)}
                     reason={c.reasonLabel ?? 'Call'}
-                    location={c.source === 'kitchen' ? 'From the kitchen' : 'From a guest'}
+                    location={c.source === 'kitchen' ? 'From the kitchen' : c.source === 'staff' ? 'From a waiter' : 'From a guest'}
                     note={c.note ?? undefined}
                     timer={clock(secOf(c, nowMs))}
                     accepting={accept.isPending}
@@ -192,13 +200,13 @@ function MineCard({
     <Box border="border-focus" radius="card" bg="panel" p={4}>
       <Stack gap={3}>
         <Row gap={3} align="start">
-          <TableTile label="Table" number={tableNumber} tone="brand" />
+          <TableTile number={tableNumber} tone="brand" />
           <Stack gap={1} style={{ flex: 1, minWidth: 0 }}>
             <Text size="base" weight="semibold">
               {call.reasonLabel ?? 'Call'}
             </Text>
             <Text size="body-sm" tone="text-muted">
-              {call.source === 'kitchen' ? 'From the kitchen' : 'From a guest'}
+              {call.source === 'kitchen' ? 'From the kitchen' : call.source === 'staff' ? 'From a waiter' : 'From a guest'}
             </Text>
           </Stack>
           <Badge variant="brand" size="md">
@@ -233,7 +241,7 @@ function DoneRow({ call, sec, label }: Readonly<{ call: CallView; sec: number; l
             {label} · {call.reasonLabel ?? 'Call'}
           </Text>
           <Text size="xs" tone="text-muted">
-            {call.source === 'kitchen' ? 'From the kitchen' : 'From a guest'}
+            {call.source === 'kitchen' ? 'From the kitchen' : call.source === 'staff' ? 'From a waiter' : 'From a guest'}
           </Text>
         </Stack>
         <Text size="sm" weight="medium" tone="text-muted">

@@ -47,8 +47,29 @@ function toPng(svg: string, width: number, height: number, scale: number): Promi
   })
 }
 
+/** Fetch the logo and inline it as a data: URI so the exported SVG/PNG is self-contained (a PNG render
+ * can't load external images, and a downloaded SVG shouldn't depend on the CDN). Returns null when the
+ * image can't be read (e.g. no CORS) — the card then falls back to the Servd "S" mark. */
+async function inlineLogo(url: string | null | undefined): Promise<string | null> {
+  if (!url || url.startsWith('data:')) return url ?? null
+  try {
+    const res = await fetch(url, { mode: 'cors' })
+    if (!res.ok) return null
+    const blob = await res.blob()
+    return await new Promise<string | null>((resolve) => {
+      const r = new FileReader()
+      r.onload = () => resolve(typeof r.result === 'string' ? r.result : null)
+      r.onerror = () => resolve(null)
+      r.readAsDataURL(blob)
+    })
+  } catch {
+    return null
+  }
+}
+
 /** Download a table's QR card as PNG (4× resolution) or SVG. */
-export async function downloadQr(options: QrCardOptions, format: QrFormat): Promise<void> {
+export async function downloadQr(input: QrCardOptions, format: QrFormat): Promise<void> {
+  const options = { ...input, logoUrl: await inlineLogo(input.logoUrl) }
   const { svg, width, height } = buildQrCardSvg(options)
   const base = `qr-${fileSafe(options.caption)}`
   if (format === 'svg') {
@@ -61,6 +82,7 @@ export async function downloadQr(options: QrCardOptions, format: QrFormat): Prom
 /** Print a table's QR card: opens a minimal print window containing just the vector artwork. Returns
  * false if the browser blocked the window (the caller should say so). */
 export function printQr(options: QrCardOptions): boolean {
+  // Print renders the live <img> in a new window, so the remote logo URL is fine here.
   const { svg } = buildQrCardSvg(options)
   const win = window.open('', '_blank', 'width=640,height=840')
   if (!win) return false

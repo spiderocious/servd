@@ -193,7 +193,7 @@ export function SecurityTab() {
 
   return (
     <Stack>
-      <SettingsSection title="Password" description="Choose a strong password you don't use elsewhere.">
+      <SettingsSection divider={false} title="Password" description="Choose a strong password you don't use elsewhere.">
         <FormField label="Current password" htmlFor="sec-current" error={serverPwError ?? undefined}>
           <Input
             id="sec-current"

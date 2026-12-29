@@ -54,12 +54,12 @@ const TILE_FG: Record<TileTone, 'text-link' | 'text-danger' | 'text'> = {
   positive: 'text',
 }
 
-/** A coloured "TABLE / 9" tile. */
+/** A coloured table tile: "TABLE / 9" when a `label` is given, or just the short tag ("T8") when it isn't. */
 export function TableTile({
   label,
   number,
   tone,
-}: Readonly<{ label: string; number: string; tone: TileTone }>) {
+}: Readonly<{ label?: string; number: string; tone: TileTone }>) {
   return (
     <Box
       bg={TILE_BG[tone]}
@@ -68,14 +68,16 @@ export function TableTile({
       style={{ width: 52, height: 52, flexShrink: 0 }}
     >
       <Stack align="center" style={{ height: '100%', justifyContent: 'center' }}>
-        <Text
-          size="xs"
-          weight="semibold"
-          tone={TILE_FG[tone]}
-          style={{ textTransform: 'uppercase', letterSpacing: '0.6px' }}
-        >
-          {label}
-        </Text>
+        {label ? (
+          <Text
+            size="xs"
+            weight="semibold"
+            tone={TILE_FG[tone]}
+            style={{ textTransform: 'uppercase', letterSpacing: '0.6px' }}
+          >
+            {label}
+          </Text>
+        ) : null}
         <Text size="lg" weight="semibold" tone={TILE_FG[tone]}>
           {number}
         </Text>

@@ -37,7 +37,7 @@ interface CallView {
   reasonId: string | null
   reasonLabel: string | null
   note: string | null
-  source: 'guest' | 'kitchen'
+  source: 'guest' | 'kitchen' | 'staff'
   estimateSeconds: number
   takingLonger: boolean
   acceptedBy: string | null
@@ -173,6 +173,21 @@ registerMocks([
       c.acceptedBy = ME
       c.acceptedAt = new Date().toISOString()
       c.takingLonger = false
+      return { ...c }
+    },
+  },
+  {
+    method: 'POST',
+    pattern: '/staff/branches/:branchId/calls/help',
+    handler: (): CallView => {
+      const now = new Date().toISOString()
+      const c: CallView = {
+        id: `call_help_${Date.now()}`, branchId: BRANCH_ID, tableId: null, areaId: null, status: 'waiting',
+        reasonId: null, reasonLabel: 'Call for help', note: null,
+        source: 'staff', estimateSeconds: 120, takingLonger: false, acceptedBy: null,
+        linkedOrderId: null, responseSeconds: null, createdAt: now, acceptedAt: null, doneAt: null, cancelledAt: null,
+      }
+      CALLS.unshift(c)
       return { ...c }
     },
   },

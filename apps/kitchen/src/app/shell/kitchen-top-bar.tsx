@@ -15,7 +15,7 @@ import {
   useIsMobile,
 } from '@servd/ui'
 import type { MenuItem } from '@servd/ui'
-import { ChevronDown, Sun, Moon, Settings, HelpCircle, FileText } from '@icons'
+import { ChevronDown, Sun, Moon } from '@icons'
 import { useTheme } from '../theme/theme-provider'
 
 export type KitchenView = 'orders' | 'menu' | 'dashboard'
@@ -127,9 +127,6 @@ function BrandAccount({
       icon: theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />,
       onSelect: () => toggleTheme(),
     },
-    { label: 'Settings', icon: <Settings size={16} />, onSelect: () => navigate(VIEW_ROUTES.dashboard) },
-    { label: 'Support', icon: <HelpCircle size={16} />, onSelect: () => {} },
-    { label: 'Terms and Conditions', icon: <FileText size={16} />, onSelect: () => {} },
   ]
 
   function handleLogout() {
@@ -249,7 +246,9 @@ export function KitchenTopBar({ active, restaurantName, branchName, headerStats 
         <Row gap={4} align="center">
           {/* Shrinkable so the brand subtitle truncates on a narrow phone instead of shoving the clock
               off-screen (Figma 2115:684 truncates it to "… Lekki Pha…"). */}
-          <Box style={{ flex: '0 1 auto', minWidth: 0, overflow: 'hidden' }}>
+          {/* No overflow:hidden here: the account Menu is an absolutely-positioned child of this box, so clipping it
+              cut the whole dropdown down to its first row (A-17). The subtitle truncates on its own (`truncate`). */}
+          <Box style={{ flex: '0 1 auto', minWidth: 0 }}>
             <BrandAccount restaurantName={restaurantName} branchName={branchName} />
           </Box>
 

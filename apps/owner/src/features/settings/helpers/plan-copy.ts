@@ -19,32 +19,32 @@ export function planTagline(plan: Pick<PlanView, 'code'>): string {
   return TAGLINES[plan.code] ?? ''
 }
 
-function limitLine(value: number | undefined, unit: { one: string; many: string }, upTo: boolean): string | null {
-  if (value === undefined || value === 0) return null
-  if (value === -1) return `Unlimited ${unit.many}`
-  const noun = value === 1 ? unit.one : unit.many
-  return `${upTo ? 'Up to ' : ''}${value} ${noun}`
+const countLine = (n: number | undefined, one: string, many: string): string | null => {
+  if (n === undefined || n === 0) return null
+  if (n === -1) return `Unlimited ${many}`
+  return `${n} ${n === 1 ? one : many}`
 }
 
-const FEATURE_LINES: ReadonlyArray<readonly [key: string, label: string]> = [
-  ['ai_snap', 'AI Snap menu import'],
-  ['csv_export', 'Full reports and CSV export'],
-  ['refund_approvals', 'Refund approvals'],
-  ['splits', 'Bill splitting'],
-  ['priority_support', 'Priority support'],
-]
-
-/** "What's included" bullets: capacity limits first, then the features the plan switches on. */
+/**
+ * "What's included" bullets. The wording mirrors the public landing page (landing-page/src/lib/plans.ts),
+ * which is the source of truth for plan copy (B-02): kitchen access, waiter accounts, custom roles, the
+ * reports tier, AI Snap and priority support. The numbers still come from the live `limits` / `features`.
+ */
 export function planIncluded(plan: Pick<PlanView, 'limits' | 'features'>): string[] {
   const l = plan.limits ?? {}
-  const lines = [
-    limitLine(l['kitchens'], { one: 'kitchen', many: 'kitchens' }, false),
-    limitLine(l['staff'], { one: 'staff account', many: 'staff accounts' }, true),
-    limitLine(l['items'], { one: 'menu item', many: 'menu items' }, true),
-    limitLine(l['categories'], { one: 'category', many: 'categories' }, true),
-    limitLine(l['custom_roles'], { one: 'custom role', many: 'custom roles' }, false),
-  ].filter((x): x is string => x !== null)
   const f = plan.features ?? {}
-  for (const [key, label] of FEATURE_LINES) if (f[key]) lines.push(label)
-  return lines
+  const top = !!f['priority_support'] // Business: everything in Pro, plus unlimited + priority support
+  const lines: (string | null)[] = [
+    top ? 'Everything in Pro' : null,
+    countLine(l['kitchens'], 'kitchen access', 'kitchen access'),
+    countLine(l['waiters'], 'waiter account', 'waiter accounts'),
+  ]
+  if (!f['csv_export']) lines.push('QR ordering and payments', 'Basic reports')
+  if (!top) {
+    if (f['ai_snap']) lines.push('AI Snap menu')
+    if (f['csv_export']) lines.push('Full reports and CSV export')
+  }
+  lines.push(countLine(l['custom_roles'], 'custom staff role', 'custom staff roles'))
+  if (top) lines.push('Priority support')
+  return lines.filter((x): x is string => x !== null)
 }

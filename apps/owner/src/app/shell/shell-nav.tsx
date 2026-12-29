@@ -130,8 +130,11 @@ export function ShellNav({ onNavigate }: { onNavigate?: () => void }) {
       <div className="h-[12px] shrink-0" />
       <nav aria-label="Main" className="flex flex-col gap-[2px]">
         {NAV.map((entry) => {
-          const active = isActive(pathname, entry)
           const expandable = !!entry.children
+          // An expandable parent (Reports) is NOT highlighted while its sub-nav is open and one of its
+          // children is the active route — the child carries the highlight, the parent just shows the
+          // rotated chevron (A-06). Collapsed rail has no sub-nav, so there the parent stays active.
+          const active = isActive(pathname, entry) && !(expandable && reportsOpen && !collapsed)
           // Reports is an expand/collapse dropdown; other items are plain links. Its trailing affordance
           // is a chevron that rotates when open (note-2 #31) — never a count/badge. The "New" badge is
           // gone. Collapsed rail: icons only, no affordances or sub-nav.

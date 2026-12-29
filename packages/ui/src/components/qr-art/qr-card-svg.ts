@@ -8,6 +8,8 @@ export interface QrCardOptions {
   /** `#RRGGBB`. */
   colour: string
   logo: boolean
+  /** Business logo for the centre tile. For PNG export it must be a data: URI (see owner `inlineLogo`). */
+  logoUrl?: string | null
   frame: QrFrame
   /** Call-to-action printed above the code. */
   cta: string
@@ -39,7 +41,10 @@ export function buildQrCardSvg(o: Readonly<QrCardOptions>): QrCardSvg {
 
   const qrMarkup = (ox: number, oy: number) => {
     const s = qrSize / g.dim
-    const logo = g.logo
+    const logo = g.logo && o.logoUrl
+      ? `<rect x="${g.logo.x}" y="${g.logo.y}" width="${g.logo.size}" height="${g.logo.size}" rx="${g.logo.size * 0.26}" fill="#fff"/>` +
+        `<image href="${esc(o.logoUrl)}" x="${g.logo.x + g.logo.size * 0.1}" y="${g.logo.y + g.logo.size * 0.1}" width="${g.logo.size * 0.8}" height="${g.logo.size * 0.8}" preserveAspectRatio="xMidYMid meet"/>`
+      : g.logo
       ? `<rect x="${g.logo.x}" y="${g.logo.y}" width="${g.logo.size}" height="${g.logo.size}" rx="${g.logo.size * 0.26}" fill="${o.colour}"/>` +
         `<text x="${g.logo.x + g.logo.size / 2}" y="${g.logo.y + g.logo.size / 2}" text-anchor="middle" dominant-baseline="central" fill="#fff" font-size="${g.logo.size * 0.62}" font-weight="600" ${font}>S</text>`
       : ''

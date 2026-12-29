@@ -69,11 +69,15 @@ export function SettingsSection({
   description,
   children,
   stacked = false,
+  divider = true,
 }: {
   title: string
   description?: ReactNode
   children: ReactNode
   stacked?: boolean
+  /** Dashed rule above the section. Off for the FIRST section of a page: the tab bar's own underline
+   * already sits right above it, so a second dotted line there only reads as noise (note: co-founder, 23 Dec). */
+  divider?: boolean
 }) {
   // Stack below the desktop breakpoint (anything that is not `lg`), or when the caller forces it.
   const stackBelowDesktop = useBreakpoint() !== 'lg'
@@ -82,7 +86,7 @@ export function SettingsSection({
     <Box
       as="section"
       py={6}
-      style={{ borderTop: '1px dashed var(--color-border-subtle)' }}
+      style={divider ? { borderTop: '1px dashed var(--color-border-subtle)' } : undefined}
     >
       <Row
         gap={column ? 4 : 6}

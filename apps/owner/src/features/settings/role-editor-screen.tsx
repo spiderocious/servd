@@ -188,7 +188,7 @@ export function RoleEditorScreen() {
       />
 
       {editableDetails ? (
-        <SettingsSection title="Role details" description="The name staff see when you assign this role.">
+        <SettingsSection divider={false} title="Role details" description="The name staff see when you assign this role.">
           <FormField label="Role name" htmlFor="role-name" error={nameTried && nameError ? nameError : undefined}>
             <Input
               id="role-name"

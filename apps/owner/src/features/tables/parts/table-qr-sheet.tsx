@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Box, Button, Center, QrStage, Row, Sheet, Spinner, SplitButton, Stack, Text } from '@servd/ui'
 import type { QrCardOptions } from '@servd/ui'
+import { useBusinessProfile } from '../../../app/shell/api/use-business'
 import { CheckCircle2, FileAddLine, ImageIcon, Link2, Printer } from '@icons'
 import { useTableQr } from '../api/use-tables'
 import { displayLink } from '../helpers/qr-link'
@@ -33,7 +34,8 @@ export function TableQrSheet({ table, areaName, title, onClose, onAddAnother, on
   const caption = style.label || table.label
   const link = displayLink(url)
 
-  const card: QrCardOptions = { value: url, colour: style.colour, logo: style.logo, frame: style.frame, cta: style.cta, caption, link }
+  const logoUrl = useBusinessProfile().data?.logoUrl ?? null
+  const card: QrCardOptions = { value: url, colour: style.colour, logo: style.logo, logoUrl, frame: style.frame, cta: style.cta, caption, link }
   const actions = useQrActions(card, url)
   const [format, setFormat] = useState<QrFormat>('png')
 
@@ -74,6 +76,7 @@ export function TableQrSheet({ table, areaName, title, onClose, onAddAnother, on
             value={url}
             colour={style.colour}
             logo={style.logo}
+            logoUrl={logoUrl}
             frame={style.frame}
             cta={style.cta}
             caption={caption}

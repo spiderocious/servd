@@ -13,6 +13,8 @@ export interface QrArtProps {
   logo?: boolean
   /** The glyph inside the logo tile. Default "S". */
   logoText?: string
+  /** The business's own logo image for the centre tile. Falls back to the `logoText` glyph when absent. */
+  logoUrl?: string | null
   /** Accessible label. The encoded value is never read out. */
   label?: string
   className?: string
@@ -31,6 +33,7 @@ export function QrArt({
   color = '#1E3A8A',
   logo = false,
   logoText = 'S',
+  logoUrl = null,
   label = 'QR code',
   className,
 }: Readonly<QrArtProps>) {
@@ -49,7 +52,17 @@ export function QrArt({
       <path d={g.eyeCentres} fill={color} />
       {g.logo ? (
         <>
-          <rect x={g.logo.x} y={g.logo.y} width={g.logo.size} height={g.logo.size} rx={g.logo.size * 0.26} fill={color} />
+          <rect x={g.logo.x} y={g.logo.y} width={g.logo.size} height={g.logo.size} rx={g.logo.size * 0.26} fill={logoUrl ? '#ffffff' : color} />
+          {logoUrl ? (
+            <image
+              href={logoUrl}
+              x={g.logo.x + g.logo.size * 0.1}
+              y={g.logo.y + g.logo.size * 0.1}
+              width={g.logo.size * 0.8}
+              height={g.logo.size * 0.8}
+              preserveAspectRatio="xMidYMid meet"
+            />
+          ) : (
           <text
             x={g.logo.x + g.logo.size / 2}
             y={g.logo.y + g.logo.size / 2}
@@ -62,6 +75,7 @@ export function QrArt({
           >
             {logoText}
           </text>
+          )}
         </>
       ) : null}
     </svg>
