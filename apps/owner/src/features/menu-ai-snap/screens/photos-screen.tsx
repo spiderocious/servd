@@ -3,7 +3,7 @@
 // @figma-part "Photos" (owner.aisnap-photos)
 // @figma-part "Tips" (owner.aisnap-photos)
 // @figma-part "Viewfinder" (owner.aisnap-photos)
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
 import { Box, Button, Flex, Grid, Row, SnapTipsCard, Spacer, Stack, Text, useBreakpoint, useToast } from '@servd/ui'
@@ -66,6 +66,12 @@ export function AiSnapPhotosScreen() {
     onDraftCreated,
   })
   const { photos } = session
+  useEffect(() => {
+    if (session.notice) {
+      toast(session.notice, 'error')
+      session.clearNotice()
+    }
+  }, [session.notice, session.clearNotice, toast])
   const isPhone = useBreakpoint() === 'base'
   const [busy, setBusy] = useState(false)
   const [rejected, setRejected] = useState<RejectedFile[]>([])
@@ -402,9 +408,10 @@ export function AiSnapPhotosScreen() {
         open={phoneOpen}
         onClose={() => setPhoneOpen(false)}
         ensureDraft={session.ensureDraft}
-        onDone={() => {
-          // The phone's photos were added straight into the draft — just refresh from it.
-          void session.syncFromServer()
+        onDone={(urls) => {
+          // Normally the phone's photos are already in the draft; anything that isn't (a phone session that couldn't
+          // attach) is registered now, so nothing the phone sent is lost.
+          void session.mergeRemote(urls)
           setPhoneOpen(false)
         }}
       />

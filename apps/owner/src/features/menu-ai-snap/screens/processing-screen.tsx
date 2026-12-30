@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
-import { Box, Row, ServdMark, Spinner, Stack, Text } from '@servd/ui'
+import { Box, Button, Row, ServdMark, Spinner, Stack, Text } from '@servd/ui'
 import { Camera, Check, CheckCircle2, Clock, Eye, Pencil } from '@icons'
 import { retryJob, useAiSnapJob } from '../api/use-aisnap'
 import { ReadFailedView, type ReadFailureKind } from '../widgets/read-failed-view'
@@ -61,6 +61,13 @@ export function AiSnapProcessingScreen() {
   const navigatedRef = useRef(false)
   const [failure, setFailure] = useState<ReadFailureKind | null>(null)
   const [retrying, setRetrying] = useState(false)
+  // How long this read has been running: a big menu can take a few minutes (we say so), and past 10 minutes the read is
+  // treated as stuck (a worker restart loses it) and the owner can retry it from the saved pages.
+  const [elapsed, setElapsed] = useState(0)
+  useEffect(() => {
+    const t = setInterval(() => setElapsed((e) => e + 5), 5000)
+    return () => clearInterval(t)
+  }, [])
 
   const jobQ = useAiSnapJob(jobId, true)
   const job = jobQ.data ?? null
@@ -235,6 +242,37 @@ export function AiSnapProcessingScreen() {
             })}
           </Stack>
         </Box>
+
+        {elapsed >= 90 ? (
+          <Box role="status" style={{ marginTop: 20 }}>
+            <Stack gap={2} align="center">
+              <Text size="sm" tone="text-muted" align="center">
+                {elapsed >= 600
+                  ? 'This is taking much longer than it should.'
+                  : 'Big menus can take a few minutes. Your photos are saved. Keep this page open.'}
+              </Text>
+              {elapsed >= 600 ? (
+                <Button
+                  variant="primary"
+                  loading={retrying}
+                  onClick={async () => {
+                    if (!jobId || retrying) return
+                    setRetrying(true)
+                    try {
+                      await retryJob(jobId)
+                      setElapsed(0)
+                      await jobQ.refetch()
+                    } finally {
+                      setRetrying(false)
+                    }
+                  }}
+                >
+                  Try again
+                </Button>
+              ) : null}
+            </Stack>
+          </Box>
+        ) : null}
 
         <Box style={{ height: 28 }} />
 

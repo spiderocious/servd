@@ -40,6 +40,7 @@ export function PhonePhotosFlow({ session, menuName, onRead, readBusy, onSaveLat
   const [step, setStep] = useState<'intro' | 'camera' | 'pages'>(photos.length > 0 ? 'pages' : 'intro')
   const [cameraNote, setCameraNote] = useState<string | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
+  const shownProblem = problem ?? session.notice
   const pickRef = useRef<HTMLInputElement>(null)
 
   const take = (files: File[]) => {
@@ -124,9 +125,9 @@ export function PhonePhotosFlow({ session, menuName, onRead, readBusy, onSaveLat
                 Press and hold to change the order
               </Text>
             </Stack>
-            {problem ? (
+            {shownProblem ? (
               <Text size="body-sm" tone="text-danger" role="alert">
-                {problem}
+                {shownProblem}
               </Text>
             ) : null}
             <PageGrid pages={photos.map(toGridItem)} onReorder={(ids) => void session.reorder(ids)} onRemove={(id) => void session.remove(id)} onAdd={() => setStep('camera')} />

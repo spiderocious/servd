@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { ApiError } from '@servd/core'
 import { presignAndUpload } from '@servd/api'
 import { isPdf } from '../helpers/validate-source-files'
 import { isBlurry } from '../helpers/blur-check'
@@ -44,6 +45,7 @@ export function useDraftSession({ initialDraftId = null, menuName, menuGroupId, 
   const [photos, setPhotos] = useState<DraftPhoto[]>([])
   const [loading, setLoading] = useState(Boolean(initialDraftId))
   const [gone, setGone] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
   const draftRef = useRef<string | null>(initialDraftId)
   const queue = useRef<Promise<void>>(Promise.resolve())
   const photosRef = useRef<DraftPhoto[]>([])
@@ -113,7 +115,13 @@ export function useDraftSession({ initialDraftId = null, menuName, menuGroupId, 
         const url = await presignAndUpload(photo.file, 'aisnap', { onProgress: (f) => patch(photo.id, { progress: f }) })
         await addDraftPage(draft, url)
         patch(photo.id, { remoteUrl: url, state: 'checking', progress: 1 })
-      } catch {
+      } catch (e) {
+        if (e instanceof ApiError && e.code === 'SV-SNAP-ERR-0004') {
+          // The draft is full (10 pages): drop this tile and say so, instead of a vague "upload failed".
+          setPhotos((prev) => prev.filter((p) => p.id !== photo.id))
+          setNotice('You can add up to 10 pages. Remove one to add another.')
+          return
+        }
         patch(photo.id, { state: 'error' })
         return
       }
@@ -138,6 +146,36 @@ export function useDraftSession({ initialDraftId = null, menuName, menuGroupId, 
       for (const p of fresh) queue.current = queue.current.then(() => uploadOne(p))
     },
     [uploadOne],
+  )
+
+  /**
+   * Pages that exist OUTSIDE this draft (a phone handoff that couldn't attach to it — e.g. the draft didn't exist yet, or
+   * the session predates it): register each on the draft so nothing the phone sent is lost, then show the server's list.
+   */
+  const mergeRemote = useCallback(
+    async (urls: string[]) => {
+      const have = new Set(photosRef.current.map((p) => p.remoteUrl).filter(Boolean))
+      const missing = urls.filter((u) => !have.has(u))
+      if (missing.length > 0) {
+        try {
+          const draft = await ensureDraft()
+          for (const u of missing) {
+            try {
+              await addDraftPage(draft, u)
+            } catch (e) {
+              if (e instanceof ApiError && e.code === 'SV-SNAP-ERR-0004') {
+                setNotice('You can add up to 10 pages. Remove one to add another.')
+                break
+              }
+            }
+          }
+        } catch {
+          setNotice('We couldn’t save the photos from your phone. Try again.')
+        }
+      }
+      await syncFromServer()
+    },
+    [ensureDraft, syncFromServer],
   )
 
   /** Retry a failed upload. */
@@ -199,5 +237,5 @@ export function useDraftSession({ initialDraftId = null, menuName, menuGroupId, 
   const failed = photos.some((p) => p.state === 'error')
   const savedCount = photos.filter((p) => p.remoteUrl).length
 
-  return { draftId, ensureDraft, photos, loading, gone, addFiles, retryUpload, remove, reorder, submit, syncFromServer, uploading, failed, savedCount }
+  return { draftId, ensureDraft, notice, clearNotice: () => setNotice(null), mergeRemote, photos, loading, gone, addFiles, retryUpload, remove, reorder, submit, syncFromServer, uploading, failed, savedCount }
 }
