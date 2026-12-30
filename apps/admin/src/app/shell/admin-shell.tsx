@@ -8,6 +8,7 @@ import { ShellTopBarHeader, ShellTopBarActions } from './shell-top-bar'
 const TITLES: ReadonlyArray<readonly [string, string]> = [
   [ROUTES.ADMIN.SETTINGS_CONFIG.absPath, 'Platform config'],
   [ROUTES.ADMIN.SETTINGS_PROVIDERS.absPath, 'Providers'],
+  [ROUTES.ADMIN.SUPPORT.absPath, 'Support inbox'],
   [ROUTES.ADMIN.OPERATORS.absPath, 'Operators'],
   [ROUTES.ADMIN.AUDIT.absPath, 'Audit log'],
   [ROUTES.ADMIN.CODES.absPath, 'Codes registry'],

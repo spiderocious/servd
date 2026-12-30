@@ -3,6 +3,9 @@ import { ROUTES } from '@servd/core'
 import { useAuth } from '@servd/api'
 import { AppShell } from '@servd/ui'
 import { useUnattendedCallAlert } from './api/use-unattended-call-alert'
+import { usePayoutAlerts } from './api/use-payout-alerts'
+import { SupportPanelHost } from '../support/support-panel-host'
+import { useSupportLive } from '../support/use-support'
 import { ShellNav } from './shell-nav'
 import { ShellTopBarHeader, ShellTopBarActions } from './shell-top-bar'
 import { MobileBottomNav } from './mobile-bottom-nav'
@@ -46,6 +49,8 @@ export function OwnerShell() {
   const { pathname } = useLocation()
   const { user } = useAuth()
   useUnattendedCallAlert(user?.homeBranchId)
+  usePayoutAlerts(Boolean(user))
+  useSupportLive(Boolean(user))
 
   // The primary full-width content screens run on a SINGLE mobile gutter (go-live note-2 #4 for the
   // dashboard, #15 for Orders / Menus / Tables): each screen drops its own phone inset, so the shell is
@@ -79,6 +84,7 @@ export function OwnerShell() {
         >
           <Outlet />
           <OwnerExportTray />
+          <SupportPanelHost />
         </div>
       }
     />

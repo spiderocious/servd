@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Badge, Box, Button, Divider, EmptyState, QueryState, Row, Skeleton, Spacer, Stack, Text, useToast } from '@servd/ui'
 import { Plus, Banknote } from '@icons'
 import { Fragment } from 'react'
-import { FinanceTabs } from './widgets/finance-tabs'
+import { FinanceHeader } from './widgets/finance-header'
 import { AddAccountModal } from './widgets/add-account-modal'
 import { PinCancelledError, usePinGate } from '../../app/pin/use-pin-gate'
 import { usePayoutAccounts, useSetDefaultAccount } from './api/use-payouts'
@@ -69,22 +69,14 @@ export function PayoutAccountsScreen() {
 
   return (
     <Stack gap={6}>
-      <FinanceTabs />
-
-      <Row gap={4} align="start">
-        <Stack gap={3}>
-          <Text as="h1" size="display" weight="medium">
-            Payout accounts
-          </Text>
-          <Text tone="text-muted">
-            Bank accounts you can pay out to. An account must be verified before it can receive a payout.
-          </Text>
-        </Stack>
-        <Spacer grow />
-        <Button variant="primary" leftIcon={<Plus size={16} />} onClick={() => setAddOpen(true)}>
-          Add account
-        </Button>
-      </Row>
+      <FinanceHeader
+        description="Bank accounts you can pay out to. An account must be verified before it can receive a payout."
+        actions={
+          <Button variant="primary" leftIcon={<Plus size={16} />} onClick={() => setAddOpen(true)}>
+            Add account
+          </Button>
+        }
+      />
 
       <QueryState
         query={accountsQ}

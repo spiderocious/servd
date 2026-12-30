@@ -7,6 +7,7 @@ import { ToastProvider } from '@servd/ui'
 import { ThemeProvider } from '../../app/theme/theme-provider'
 import {
   SettingsBillingScreen,
+  SettingsPayoutsScreen,
   SettingsProfileScreen,
   SettingsRolesScreen,
   SettingsSecurityScreen,
@@ -96,5 +97,21 @@ describe('Settings · Security (mock mode) — D-05', () => {
     expect(screen.queryByText(/Two-step verification is off/)).not.toBeInTheDocument()
     await user.click(toggle)
     expect(await screen.findByText(/Two-step verification is off/, undefined, { timeout: 4000 })).toBeInTheDocument()
+  })
+})
+
+describe('Settings · Payouts (mock mode) — auto-payout scheme', () => {
+  it('saving the schedule asks for the payout PIN, then persists it on the scheme', async () => {
+    const user = userEvent.setup()
+    renderAt(<SettingsPayoutsScreen />, '/owner/settings/payouts')
+    const schedule = await screen.findByRole('combobox', { name: 'Payout schedule' })
+    await user.selectOptions(schedule, 'weekdays')
+    // The route is PIN-guarded: the prompt opens before anything is saved.
+    expect(await screen.findByText('Change payout schedule', undefined, { timeout: 4000 })).toBeInTheDocument()
+    await user.click(screen.getByLabelText('Digit 1 of 4'))
+    await user.paste('4821')
+    await user.click(await screen.findByRole('button', { name: /confirm|continue|verify/i }))
+    expect(await screen.findByText('Payout settings saved', undefined, { timeout: 4000 })).toBeInTheDocument()
+    expect((await screen.findByRole('combobox', { name: 'Payout schedule' }))).toHaveValue('weekdays')
   })
 })

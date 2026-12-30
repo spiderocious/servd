@@ -5,7 +5,15 @@ import type { Money } from '@servd/core'
  * aren't in `@servd/core` (the screen port owns them). `Money.amount` is MINOR units.
  */
 
-export type AiSnapJobStatus = 'uploaded' | 'extracting' | 'review' | 'published' | 'failed'
+export type AiSnapJobStatus = 'draft' | 'uploaded' | 'extracting' | 'review' | 'published' | 'failed'
+
+/** How the reader got on with one page: ok | not_menu | no_dishes | unreadable (empty until it has run). */
+export type AiSnapPageOutcome = '' | 'ok' | 'not_menu' | 'no_dishes' | 'unreadable'
+
+export interface AiSnapPage {
+  ref: string
+  outcome?: AiSnapPageOutcome
+}
 
 export interface AiSnapDish {
   name: string
@@ -27,6 +35,11 @@ export interface AiSnapJobView {
   publishedItemIds: string[]
   failureReason: string | null
   createdAt: string
+  /** The ordered pages (drafts) with each page's read outcome once the job has run. */
+  pages: AiSnapPage[]
+  menuName?: string
+  /** A draft is removed after this time if it is never submitted. */
+  expiresAt?: string
 }
 
 /** Override for an extracted dish's name/price; field names match the backend's wire tags. */

@@ -1,15 +1,15 @@
 import { useState } from 'react'
 import { Button, ConfirmDialog, FormField, Modal, Row, Select, Stack, Text } from '@servd/ui'
 import type { TableMenuGroup } from '../api/use-tables'
-import type { OwnerArea, OwnerTable } from '../types/tables'
+import type { OwnerArea } from '../types/tables'
 import { MenuGroupChecklist } from './menu-group-checklist'
 
 export type BulkDialog = 'groups' | 'area' | 'pause' | 'delete' | null
 
 export interface BulkTableDialogsProps {
   dialog: BulkDialog
-  /** The selected tables the action will apply to. */
-  tables: ReadonlyArray<OwnerTable>
+  /** How many tables the action will apply to (the whole "all matching" count when that's selected). */
+  count: number
   areas: ReadonlyArray<OwnerArea>
   groups: ReadonlyArray<TableMenuGroup>
   busy: boolean
@@ -26,7 +26,7 @@ const plural = (n: number) => `${n} table${n === 1 ? '' : 's'}`
  * and delete confirm. (Figma only frames the bar; these reuse the app's modal + confirm patterns.) */
 export function BulkTableDialogs({
   dialog,
-  tables,
+  count,
   areas,
   groups,
   busy,
@@ -38,7 +38,7 @@ export function BulkTableDialogs({
 }: Readonly<BulkTableDialogsProps>) {
   const [areaId, setAreaId] = useState('')
   const [groupIds, setGroupIds] = useState<string[]>([])
-  const n = tables.length
+  const n = count
 
   return (
     <>
@@ -54,7 +54,7 @@ export function BulkTableDialogs({
       <ConfirmDialog
         open={dialog === 'delete'}
         title={`Delete ${plural(n)}?`}
-        description="This removes the tables and their QR codes. A printed QR code stops working. This can’t be undone."
+        description={`This removes ${plural(n)} and ${n === 1 ? 'its QR code' : 'their QR codes'}. Printed QR codes stop working. This can’t be undone.`}
         confirmLabel={`Delete ${plural(n)}`}
         danger
         loading={busy}

@@ -13,6 +13,8 @@ export interface FormFieldProps {
   /** Appends a required asterisk to the label. */
   required?: boolean
   className?: string
+  /** A trailing action on the label row (e.g. a "Withdraw all" link), right-aligned. */
+  labelAction?: ReactNode
   /** The control (Input/Select/Textarea/…). */
   children: ReactNode
 }
@@ -30,6 +32,7 @@ export function FormField({
   hint,
   required,
   className,
+  labelAction,
   children,
 }: Readonly<FormFieldProps>) {
   const errorId = htmlFor ? `${htmlFor}-error` : undefined
@@ -37,14 +40,17 @@ export function FormField({
 
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      <label htmlFor={htmlFor} className="text-sm font-medium leading-5 text-text">
-        {label}
-        {required ? (
-          <span className="ml-0.5 text-negative" aria-hidden="true">
-            *
-          </span>
-        ) : null}
-      </label>
+      <div className="flex items-baseline justify-between gap-2">
+        <label htmlFor={htmlFor} className="text-sm font-medium leading-5 text-text">
+          {label}
+          {required ? (
+            <span className="ml-0.5 text-negative" aria-hidden="true">
+              *
+            </span>
+          ) : null}
+        </label>
+        {labelAction}
+      </div>
 
       {children}
 

@@ -30,7 +30,8 @@ export function TableLabelTile({ label, size = 36, icon }: { label: string; size
   )
 }
 
-/** active → positive, paused → negative. Ported from `StatusPill` (`owner-tables-screen.tsx:23`). */
-export function TableStatusBadge({ status }: { status: OwnerTable['status'] }) {
-  return <Badge variant={status === 'paused' ? 'negative' : 'positive'}>{status === 'paused' ? 'Paused' : 'Active'}</Badge>
+/** The live state shown in the list (Figma Tables): Paused (ordering off) · Ordering (guests seated) · Free. */
+export function TableStatusBadge({ status, occupied = false }: { status: OwnerTable['status']; occupied?: boolean }) {
+  if (status === 'paused') return <Badge variant="negative" dot>Paused</Badge>
+  return occupied ? <Badge variant="positive" dot>Ordering</Badge> : <Badge variant="default" dot>Free</Badge>
 }

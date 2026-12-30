@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { formatMoney } from '@servd/core'
 import {
   Badge,
   Box,
   Button,
   DataTable,
+  DatePicker,
   DateRangePicker,
   EmptyState,
   FilterButton,
@@ -13,10 +14,10 @@ import {
   Grid,
   Input,
   MetricCard,
+  NumberedPagination,
   QueryState,
   Row,
   SegmentedControl,
-  Spacer,
   Stack,
   Text,
   useBreakpoint,
@@ -28,31 +29,48 @@ import { useAllMenuItems } from './api/use-sales-filter-options'
 import {
   DATE_OPTIONS,
   NO_FILTERS,
+  PILL_OPTIONS,
   STATE_OPTIONS,
   activeFilterCount,
+  isValidCustom,
+  rangeLabel,
+  rangeWindow,
+  type DateSelection,
   type SalesFilters,
 } from './helpers/sales-filters'
 import { useFinanceExport } from './api/use-finance-export'
-import { FinanceTabs } from './widgets/finance-tabs'
+import { downloadCsv, toCsv } from './helpers/csv'
+import { dateTimeLabel } from './helpers/format'
+import { FinanceHeader } from './widgets/finance-header'
 import { PaymentMixCard } from './widgets/payment-mix-card'
 import { SaleDrawer } from './widgets/sale-drawer'
 import {
   useFinanceCompare,
   useFinanceSummary,
   usePaymentMix,
-  useSalesArchive,
+  useSalesCounts,
+  useSalesPage,
+  fetchAllSales,
 } from './api/use-finance'
 import type { ArchiveOrderView, PaymentState, SummaryDelta } from './types/finance'
 
 type SalesTab = 'all' | 'paid' | 'refunded'
 
-const RANGES: DateRangeOption[] = [
-  { value: 'today', label: 'Today' },
-  { value: '7d', label: 'Last 7 days' },
-  { value: '30d', label: 'Last 30 days' },
-  { value: '90d', label: 'Last 90 days' },
-  { value: 'mtd', label: 'This month' },
-]
+/** The pill's options, plus a read-only "Custom range" entry while a custom from–to is applied. */
+function pillOptions(r: DateSelection): DateRangeOption[] {
+  const base: DateRangeOption[] = PILL_OPTIONS.map((o) => ({ value: o.value, label: o.label }))
+  const hasSelected = base.some((o) => o.value === r.code)
+  return hasSelected ? base : [{ value: r.code, label: rangeLabel(r) }, ...base]
+}
+
+/** "· 28 Nov – 4 Dec" — the resolved span after the pill's label (Figma: "Last 7 days · 28 Nov – 4 Dec"). */
+function rangeSpan(r: DateSelection): string {
+  const w = rangeWindow(r)
+  const f = (iso: string) => new Date(iso).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })
+  return `· ${f(w.from)} – ${f(w.to ?? new Date().toISOString())}`
+}
+
+const PAGE_SIZE = 8
 
 /** A signed percent → the metric card's delta magnitude + direction. */
 function deltaProps(pct: SummaryDelta['gross'] | undefined): { delta?: string; deltaDirection: 'up' | 'down' } {
@@ -63,12 +81,17 @@ function deltaProps(pct: SummaryDelta['gross'] | undefined): { delta?: string; d
 const SALE_BADGE: Record<PaymentState, { variant: BadgeProps['variant']; label: string }> = {
   paid: { variant: 'positive', label: 'Paid' },
   refunded: { variant: 'negative', label: 'Refunded' },
-  partial: { variant: 'warning', label: 'Part-refunded' },
-  unpaid: { variant: 'default', label: 'Unpaid' },
+  partial: { variant: 'warning', label: 'Partly refunded' },
+  unpaid: { variant: 'default', label: 'Pending' },
 }
 
-const dateLabel = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })
+const PAYMENT_LABEL: Record<string, string> = { card: 'Card', transfer: 'Bank transfer', ussd: 'USSD', cash: 'Cash' }
+
+/** A sale's status chip: a voided order reads "Cancelled" whatever its payment state. */
+function saleBadge(s: ArchiveOrderView): { variant: BadgeProps['variant']; label: string } {
+  if (s.status === 'voided') return { variant: 'default', label: 'Cancelled' }
+  return SALE_BADGE[s.paymentState]
+}
 
 /**
  * @route /owner/payouts
@@ -94,64 +117,89 @@ const dateLabel = (iso: string) =>
 export function FinanceSalesScreen() {
   const [tab, setTab] = useState<SalesTab>('all')
   const [query, setQuery] = useState('')
+  const [search, setSearch] = useState('')
   const [saleId, setSaleId] = useState<string | null>(null)
-  const [range, setRange] = useState('7d')
+  const [page, setPage] = useState(1)
   // Phone: header splits to two rows; the 4 metric cards go 2×2 (the long ₦ values clip at 4-up below a
   // desktop width — Figma mobile 2061:8514 uses 2-up); the filter row stacks.
   const isPhone = useBreakpoint() === 'base'
 
-  const { start: startExport, busy: exportBusy } = useFinanceExport(range)
   const [filters, setFilters] = useState<SalesFilters>(NO_FILTERS)
   const [draft, setDraft] = useState<SalesFilters>(NO_FILTERS)
   const [filterOpen, setFilterOpen] = useState(false)
+  const range = filters.range
+  const { start: startExport, busy: exportBusy, supported: exportSupported } = useFinanceExport(range)
   const filterCount = activeFilterCount(filters)
-  const archiveQ = useSalesArchive(filters)
+
+  // Debounce the search box into the server query; any filter/tab/search change returns to page 1.
+  useEffect(() => {
+    const t = setTimeout(() => setSearch(query), 300)
+    return () => clearTimeout(t)
+  }, [query])
+  useEffect(() => setPage(1), [filters, tab, search])
+
+  const archiveQ = useSalesPage({ filters, search, tab, page, pageSize: PAGE_SIZE })
+  const countsQ = useSalesCounts({ filters, search, tab })
   const menuItemsQ = useAllMenuItems(filterOpen)
-  const summaryQ = useFinanceSummary()
-  const compareQ = useFinanceCompare()
-  const methodsQ = usePaymentMix()
+  const summaryQ = useFinanceSummary(range)
+  const compareQ = useFinanceCompare(range)
+  const methodsQ = usePaymentMix(range)
   const tablesQ = useTables()
 
-  const orders = useMemo(
-    () => (archiveQ.data?.pages ?? []).flatMap((p) => p.orders),
-    [archiveQ.data],
-  )
+  const rows = archiveQ.data?.orders ?? []
+  const [csvBusy, setCsvBusy] = useState(false)
   const tableLabels = useMemo(
     () => new Map((tablesQ.data ?? []).map((t) => [t.id, t.label])),
     [tablesQ.data],
   )
   const deltas = compareQ.data?.deltas
 
-  const counts = useMemo(() => {
-    return {
-      all: orders.length,
-      paid: orders.filter((o) => o.paymentState === 'paid').length,
-      refunded: orders.filter((o) => o.paymentState === 'refunded' || o.paymentState === 'partial').length,
-    }
-  }, [orders])
+  const counts = {
+    all: countsQ.data?.all ?? 0,
+    paid: countsQ.data?.paid ?? 0,
+    refunded: (countsQ.data?.refunded ?? 0) + (countsQ.data?.partial ?? 0),
+  }
+  const total = archiveQ.data?.total ?? 0
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
-  const rows = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return orders.filter((o) => {
-      if (tab === 'paid' && o.paymentState !== 'paid') return false
-      if (tab === 'refunded' && o.paymentState !== 'refunded' && o.paymentState !== 'partial') return false
-      if (!q) return true
-      const label = o.tableId ? (tableLabels.get(o.tableId) ?? '') : ''
-      return o.ref.toLowerCase().includes(q) || label.toLowerCase().includes(q)
-    })
-  }, [orders, tab, query, tableLabels])
+  async function downloadSalesCsv() {
+    setCsvBusy(true)
+    try {
+      const all = await fetchAllSales({ filters, search, tab })
+      const header = ['Date', 'Order', 'Table', 'Items', 'Payment', 'Gross (NGN)', 'VAT (NGN)', 'Total (NGN)', 'Status']
+      const naira = (m: ArchiveOrderView['total']) => (Number(m.amount) / 100).toFixed(2)
+      const body = all.map((o) => [
+        new Date(o.placedAt).toISOString(),
+        o.ref,
+        o.tableId ? (tableLabels.get(o.tableId) ?? '') : '',
+        String(o.items),
+        PAYMENT_LABEL[o.paymentMethod] ?? '',
+        naira(o.gross),
+        naira(o.vat),
+        naira(o.total),
+        saleBadge(o).label,
+      ])
+      downloadCsv('sales-history.csv', toCsv([header, ...body]))
+    } finally {
+      setCsvBusy(false)
+    }
+  }
 
   const tableLabel = (id: string | null) => (id ? (tableLabels.get(id) ?? '—') : '—')
 
   const columns: DataTableColumn<ArchiveOrderView>[] = [
-    { key: 'date', header: 'Date', cell: (s) => dateLabel(s.placedAt) },
+    { key: 'date', header: 'Date', cell: (s) => dateTimeLabel(s.placedAt) },
     { key: 'order', header: 'Order', cell: (s) => <Text tone="text-link">#{s.ref}</Text>, cardTitle: true },
     { key: 'table', header: 'Table', cell: (s) => tableLabel(s.tableId) },
+    { key: 'items', header: 'Items', cell: (s) => `${s.items} ${s.items === 1 ? 'item' : 'items'}` },
+    { key: 'payment', header: 'Payment', cell: (s) => PAYMENT_LABEL[s.paymentMethod] ?? '—' },
+    { key: 'gross', header: 'Gross', align: 'end', cell: (s) => formatMoney(s.gross) },
+    { key: 'vat', header: 'VAT', align: 'end', cell: (s) => formatMoney(s.vat) },
     { key: 'total', header: 'Total', align: 'end', cell: (s) => formatMoney(s.total) },
     {
       key: 'status',
       header: 'Status',
-      cell: (s) => <Badge variant={SALE_BADGE[s.paymentState].variant}>{SALE_BADGE[s.paymentState].label}</Badge>,
+      cell: (s) => <Badge variant={saleBadge(s).variant}>{saleBadge(s).label}</Badge>,
     },
   ]
 
@@ -162,39 +210,22 @@ export function FinanceSalesScreen() {
       }}
     >
       <Stack gap={5}>
-        <FinanceTabs />
-
-        {/* Page header: title · date range · export. On phone the controls drop to a second row. */}
-        {isPhone ? (
-          <Stack gap={4}>
-            <Text as="h1" size="display" weight="medium">
-              Finance
-            </Text>
-            <Row gap={3} align="center">
-              <DateRangePicker value={range} onChange={setRange} options={RANGES} />
-              <Spacer grow />
-              <Button variant="primary" leftIcon={<Download size={16} />} loading={exportBusy} disabled={exportBusy} onClick={startExport}>
+        <FinanceHeader
+          description="Money in, taxes and payouts across all branches. Amounts include orders paid at the table and at the counter."
+          actions={
+            <>
+              <DateRangePicker
+                value={range.code}
+                onChange={(code) => setFilters((f) => ({ ...f, range: { code, from: '', to: '' } }))}
+                options={pillOptions(range)}
+                rangeLabel={rangeSpan(range)}
+              />
+              <Button variant="primary" leftIcon={<Download size={16} />} loading={exportBusy} disabled={exportBusy || !exportSupported} title={exportSupported ? undefined : 'Export is available for the preset ranges (not Yesterday or a custom range).'} onClick={startExport}>
                 Export report
               </Button>
-            </Row>
-          </Stack>
-        ) : (
-          <Row gap={3} align="center">
-            <Text as="h1" size="display" weight="medium">
-              Finance
-            </Text>
-            <Spacer grow />
-            <DateRangePicker value={range} onChange={setRange} options={RANGES} />
-            <Button variant="primary" leftIcon={<Download size={16} />} loading={exportBusy} disabled={exportBusy} onClick={startExport}>
-              Export report
-            </Button>
-          </Row>
-        )}
-
-        <Text size="body-lg" tone="text-muted">
-          Money in, taxes and payouts across all branches. Amounts include orders paid at the table and
-          at the counter.
-        </Text>
+            </>
+          }
+        />
 
         <QueryState
           query={summaryQ}
@@ -223,7 +254,7 @@ export function FinanceSalesScreen() {
                 value={formatMoney(summary.paidGross)}
                 help="What guests paid, including VAT and service"
                 {...deltaProps(deltas?.paidGross)}
-                deltaLabel="vs prev. week"
+                deltaLabel="vs prev. period"
                 meta="What guests paid, incl. VAT and service"
               />
               <MetricCard
@@ -231,7 +262,7 @@ export function FinanceSalesScreen() {
                 value={formatMoney(summary.gross)}
                 help="Menu prices before discounts and refunds"
                 {...deltaProps(deltas?.gross)}
-                deltaLabel="vs prev. week"
+                deltaLabel="vs prev. period"
                 meta="Menu prices, before discounts and refunds"
               />
               <MetricCard
@@ -239,14 +270,14 @@ export function FinanceSalesScreen() {
                 value={String(summary.paidOrders)}
                 help="Count of paid orders"
                 {...deltaProps(deltas?.orders)}
-                deltaLabel="vs prev. week"
+                deltaLabel="vs prev. period"
                 meta="Paid orders"
               />
               <MetricCard
                 label="Taxes collected"
                 value={formatMoney(summary.tax)}
                 help="VAT collected on net sales"
-                deltaLabel="vs prev. week"
+                deltaLabel="vs prev. period"
                 meta="VAT at 7.5% on net sales"
               />
             </Grid>
@@ -276,7 +307,7 @@ export function FinanceSalesScreen() {
                     { value: 'refunded', label: `Refunded  ${counts.refunded}` },
                   ]}
                   value={tab}
-                  onChange={setTab}
+                  onChange={(v) => setTab(v)}
                 />
               )
               const searchField = (
@@ -305,6 +336,7 @@ export function FinanceSalesScreen() {
                     onClose={() => setFilterOpen(false)}
                     onClear={() => setDraft(NO_FILTERS)}
                     onApply={() => {
+                      if (!isValidCustom(draft.range)) return
                       setFilters(draft)
                       setFilterOpen(false)
                     }}
@@ -312,13 +344,52 @@ export function FinanceSalesScreen() {
                       {
                         id: 'date',
                         label: 'Date',
-                        count: draft.date ? 1 : 0,
+                        count: draft.range.code !== NO_FILTERS.range.code ? 1 : 0,
                         pane: (
-                          <FilterChecklist
-                            options={DATE_OPTIONS}
-                            value={new Set(draft.date ? [draft.date] : [])}
-                            onChange={(next) => setDraft((d) => ({ ...d, date: [...next].filter((v) => v !== d.date)[0] ?? null }))}
-                          />
+                          <Stack gap={4}>
+                            <FilterChecklist
+                              options={DATE_OPTIONS}
+                              value={new Set(draft.range.code === 'custom' ? [] : [draft.range.code])}
+                              onChange={(next) =>
+                                setDraft((d) => ({
+                                  ...d,
+                                  range: { code: [...next].filter((v) => v !== d.range.code)[0] ?? d.range.code, from: '', to: '' },
+                                }))
+                              }
+                            />
+                            <Stack gap={2}>
+                              <Text size="body-sm" tone="text-muted">
+                                Or pick your own dates
+                              </Text>
+                              <Row gap={3}>
+                                <DatePicker
+                                  label="From date"
+                                  placeholder="From"
+                                  align="start"
+                                  value={draft.range.code === 'custom' ? draft.range.from || null : null}
+                                  maxDate={draft.range.code === 'custom' && draft.range.to ? draft.range.to : undefined}
+                                  onChange={(iso) =>
+                                    setDraft((d) => ({ ...d, range: { code: 'custom', from: iso, to: d.range.code === 'custom' ? d.range.to : '' } }))
+                                  }
+                                />
+                                <DatePicker
+                                  label="To date"
+                                  placeholder="To"
+                                  align="start"
+                                  value={draft.range.code === 'custom' ? draft.range.to || null : null}
+                                  minDate={draft.range.code === 'custom' && draft.range.from ? draft.range.from : undefined}
+                                  onChange={(iso) =>
+                                    setDraft((d) => ({ ...d, range: { code: 'custom', to: iso, from: d.range.code === 'custom' ? d.range.from : '' } }))
+                                  }
+                                />
+                              </Row>
+                              {draft.range.code === 'custom' && !isValidCustom(draft.range) ? (
+                                <Text size="body-sm" tone="text-danger">
+                                  Pick both dates, with the start on or before the end.
+                                </Text>
+                              ) : null}
+                            </Stack>
+                          </Stack>
                         ),
                       },
                       {
@@ -391,6 +462,11 @@ export function FinanceSalesScreen() {
                   />
                 </Box>
               )
+              const csvButton = (
+                <Button variant="secondary" loading={csvBusy} disabled={total === 0} onClick={() => void downloadSalesCsv()}>
+                  Download CSV
+                </Button>
+              )
               return isPhone ? (
                 // Phone: the segment control on its own row, then search + filters below (Figma mobile 2061:8514).
                 <Stack gap={3}>
@@ -399,12 +475,14 @@ export function FinanceSalesScreen() {
                     {searchField}
                     {filterTrigger}
                   </Row>
+                  {csvButton}
                 </Stack>
               ) : (
                 <Row gap={4} align="center">
                   {segmented}
                   {searchField}
                   {filterTrigger}
+                  {csvButton}
                 </Row>
               )
             })()}
@@ -415,8 +493,9 @@ export function FinanceSalesScreen() {
               rows={rows}
               rowKey={(s) => s.id}
               onRowClick={(s) => setSaleId(s.id)}
+              loading={archiveQ.isLoading}
               emptyState={
-                filterCount > 0 ? (
+                filterCount > 0 || search !== '' ? (
                   <EmptyState
                     title="No sales match these filters"
                     message="Try widening the date, amount or status, or clear the filters to see every sale."
@@ -436,21 +515,13 @@ export function FinanceSalesScreen() {
               }
             />
 
-            <Row gap={4} align="center">
-              <Text size="body-sm" tone="text-muted">
-                Showing {rows.length} of {counts.all} sales
-              </Text>
-              <Spacer grow />
-              {archiveQ.hasNextPage ? (
-                <Button
-                  variant="secondary"
-                  onClick={() => archiveQ.fetchNextPage()}
-                  loading={archiveQ.isFetchingNextPage}
-                >
-                  Load more
-                </Button>
-              ) : null}
-            </Row>
+            <NumberedPagination
+              page={page}
+              pages={pages}
+              onPage={setPage}
+              compact={isPhone}
+              summary={`Showing ${rows.length} of ${total} ${total === 1 ? 'sale' : 'sales'}`}
+            />
             </>
           )}
         </QueryState>

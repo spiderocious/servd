@@ -42,8 +42,32 @@ export function isMockUploadUrl(url: string): boolean {
 export async function uploadToPresignedTarget(
   file: File,
   target: Pick<PresignView, 'uploadUrl' | 'method' | 'headers'>,
+  onProgress?: (fraction: number) => void,
 ): Promise<void> {
-  if (isMockUploadUrl(target.uploadUrl)) return
+  if (isMockUploadUrl(target.uploadUrl)) {
+    onProgress?.(1)
+    return
+  }
+  // `fetch` has no upload progress; when the caller wants a progress bar, use XHR for the PUT.
+  if (onProgress) {
+    await new Promise<void>((resolve, reject) => {
+      const xhr = new XMLHttpRequest()
+      xhr.open(target.method, target.uploadUrl)
+      for (const [k, v] of Object.entries(target.headers)) xhr.setRequestHeader(k, v)
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable) onProgress(e.loaded / e.total)
+      }
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          onProgress(1)
+          resolve()
+        } else reject(new Error(`Upload failed (${xhr.status})`))
+      }
+      xhr.onerror = () => reject(new Error('Upload failed'))
+      xhr.send(file)
+    })
+    return
+  }
   const res = await fetch(target.uploadUrl, {
     method: target.method,
     headers: target.headers,
@@ -58,7 +82,7 @@ export async function uploadToPresignedTarget(
  * Callers then persist that URL wherever it belongs (a business `logoUrl`, an AI-Snap image ref, …).
  * Throws if the presign fails or the upload PUT is rejected.
  */
-export async function presignAndUpload(file: File, kind: string): Promise<string> {
+export async function presignAndUpload(file: File, kind: string, opts: { onProgress?: (fraction: number) => void } = {}): Promise<string> {
   const presign = await apiClient.post<PresignView>(EP.OWNER_UPLOADS, {
     kind,
     // The backend requires a non-empty contentType; a File from some sources has an empty `type`.
@@ -66,6 +90,6 @@ export async function presignAndUpload(file: File, kind: string): Promise<string
     filename: file.name,
   } satisfies PresignReq)
   if (!presign) throw new Error('Could not start the upload.')
-  await uploadToPresignedTarget(file, presign)
+  await uploadToPresignedTarget(file, presign, opts.onProgress)
   return presign.publicUrl
 }

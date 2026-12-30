@@ -1,43 +1,46 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiClient, EP } from '@servd/api'
 import { tablesKeys } from './use-tables'
-import type { OwnerTable } from '../types/tables'
 
-export type BulkOp =
-  | { kind: 'pause'; tables: ReadonlyArray<OwnerTable> }
-  | { kind: 'delete'; tables: ReadonlyArray<OwnerTable> }
-  | { kind: 'area'; tables: ReadonlyArray<OwnerTable>; areaId: string | null }
-  | { kind: 'menuGroups'; tables: ReadonlyArray<OwnerTable>; menuGroupIds: string[] }
+export type BulkAction = 'pause' | 'resume' | 'delete' | 'move-area' | 'menu-groups'
+
+/** Which tables a bulk action targets: explicit ids, or every table matching the current search + filters
+ * ("Select all N tables" — sent as a flag + the filters, never a giant id list; the server re-evaluates them). */
+export type BulkTarget =
+  | { ids: ReadonlyArray<string> }
+  | { all: true; filters: { status?: string; area?: string; q?: string } }
+
+export interface BulkRequest {
+  action: BulkAction
+  target: BulkTarget
+  payload?: { areaId?: string | null; menuGroupIds?: string[] }
+}
+
+export interface BulkItem {
+  tableId: string
+  ok: boolean
+  code?: string
+  message?: string
+}
 
 export interface BulkResult {
-  ok: number
+  action: BulkAction
+  total: number
+  succeeded: number
   failed: number
+  results: BulkItem[]
 }
 
-function run(op: BulkOp, t: OwnerTable): Promise<unknown> {
-  switch (op.kind) {
-    case 'pause':
-      // Already-paused tables are left alone (the pause endpoint is not idempotent-safe to assume).
-      return t.status === 'paused' ? Promise.resolve() : apiClient.post(EP.OWNER_TABLE_PAUSE(t.id), {})
-    case 'delete':
-      return apiClient.delete(EP.OWNER_TABLE(t.id))
-    case 'area':
-      return apiClient.patch(EP.OWNER_TABLE(t.id), { areaId: op.areaId })
-    case 'menuGroups':
-      return apiClient.patch(EP.OWNER_TABLE_MENU_GROUPS(t.id), { menuGroupIds: op.menuGroupIds })
-  }
-}
-
-/** Runs one action over many tables with the existing per-table endpoints (there are no bulk endpoints) and
- * reports how many succeeded / failed, so a partial failure is surfaced instead of hidden. */
+/** One request, one audit entry, per-table results (`POST /owner/table-bulk`). Failed tables stay selected. */
 export function useBulkTables() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (op: BulkOp): Promise<BulkResult> => {
-      const results = await Promise.allSettled(op.tables.map((t) => run(op, t)))
-      const failed = results.filter((r) => r.status === 'rejected').length
-      return { ok: results.length - failed, failed }
-    },
+    mutationFn: (req: BulkRequest) =>
+      apiClient.post<BulkResult>(EP.OWNER_TABLES_BULK, {
+        action: req.action,
+        ...('ids' in req.target ? { ids: req.target.ids } : { all: true, filters: req.target.filters }),
+        ...(req.payload ? { payload: req.payload } : {}),
+      }),
     onSettled: () => void qc.invalidateQueries({ queryKey: tablesKeys.tablesPrefix() }),
   })
 }

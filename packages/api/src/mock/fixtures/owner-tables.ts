@@ -204,6 +204,23 @@ const SEED_TABLES: SeedTable[] = [
   },
 ]
 
+// Pad the seed to 19 tables so paging ("Showing 1–10 of 19 tables") is exercised in mock mode.
+for (let n = SEED_TABLES.length + 1; n <= 19; n++) {
+  SEED_TABLES.push({
+    id: `tbl_${String(n).padStart(2, '0')}`,
+    branchId: BRANCH_ID,
+    areaId: n % 3 === 0 ? AREA_PRIVATE : n % 2 === 0 ? AREA_TERRACE : AREA_MAIN,
+    label: `Table ${n}`,
+    tag: `T${n}`,
+    note: null,
+    seats: 2 + (n % 4),
+    status: n % 7 === 0 ? 'paused' : 'active',
+    createdAt: '2026-11-02T10:00:00.000Z',
+    qrUrl: qr(`pad${n}Qr`),
+    scansToday: n % 9,
+  })
+}
+
 /** Seed rows get the #42 defaults; the list is MUTABLE so created/edited tables persist for the session. */
 const TABLES: OwnerTable[] = SEED_TABLES.map((t) => ({
   ...t,
@@ -211,6 +228,28 @@ const TABLES: OwnerTable[] = SEED_TABLES.map((t) => ({
   qrStyle: { ...DEFAULT_QR_STYLE },
   requireGuestName: false,
 }))
+
+/** The tables under the list query's filters (status / area / q over label or area name). */
+function filterTables(q: URLSearchParams): OwnerTable[] {
+  const status = q.get('status')
+  const area = q.get('area')
+  const search = (q.get('q') ?? '').trim().toLowerCase()
+  return TABLES.filter((t) => {
+    if (status && t.status !== status) return false
+    if (area && t.areaId !== area) return false
+    if (search) {
+      const areaName = AREAS_BASE.find((a) => a.id === t.areaId)?.name.toLowerCase() ?? ''
+      if (!t.label.toLowerCase().includes(search) && !areaName.includes(search)) return false
+    }
+    return true
+  })
+}
+
+// A couple of tables have guests seated, so the list shows "Ordering" for them (Figma: Ordering · Free · Paused).
+for (const id of ['tbl_01', 'tbl_03']) {
+  const t = TABLES.find((x) => x.id === id)
+  if (t) (t as OwnerTable & { occupancy?: unknown }).occupancy = { sessionId: `sess_${id}`, seatedCount: 2, openedAt: new Date().toISOString() }
+}
 
 // ── Areas (sortOrder-ordered; tableCount derived from seeded tables) ─────────────────────────────
 
@@ -303,11 +342,49 @@ registerMocks([
   {
     method: 'GET',
     pattern: '/owner/tables',
-    handler: ({ path }: MockContext): OwnerTable[] => {
+    handler: ({ path }: MockContext): OwnerTable[] | { tables: OwnerTable[]; total: number; page: number; pageSize: number } => {
       const q = new URLSearchParams(path.split('?')[1] ?? '')
-      const status = q.get('status')
-      const area = q.get('area')
-      return TABLES.filter((t) => (!status || t.status === status) && (!area || t.areaId === area)).map((t) => ({ ...t }))
+      const rows = filterTables(q)
+      const pg = q.get('page')
+      if (!pg) return rows.map((t) => ({ ...t }))
+      const size = [10, 25, 50].includes(Number(q.get('pageSize'))) ? Number(q.get('pageSize')) : 10
+      const page = Math.max(1, Number(pg) || 1)
+      const slice = rows.slice((page - 1) * size, page * size).map((t) => ({ ...t, menuGroupIds: MENU_GROUPS_BY_TABLE[t.id] ?? [] }))
+      return { tables: slice, total: rows.length, page, pageSize: size }
+    },
+  },
+
+  // C-02: one bulk action with per-table results (explicit ids, or all tables matching the filters).
+  {
+    method: 'POST',
+    pattern: '/owner/table-bulk',
+    handler: ({ body }: MockContext) => {
+      const b = (body ?? {}) as {
+        action?: string
+        ids?: string[]
+        all?: boolean
+        filters?: { status?: string; area?: string; q?: string }
+        payload?: { areaId?: string | null; menuGroupIds?: string[] }
+      }
+      if (!['pause', 'resume', 'delete', 'move-area', 'menu-groups'].includes(b.action ?? '')) {
+        throw mockError({ status: 422, code: 'SV-TBL-ERR-0003', message: 'That bulk action is not supported.' })
+      }
+      const targets = b.all
+        ? filterTables(new URLSearchParams({ ...(b.filters?.status ? { status: b.filters.status } : {}), ...(b.filters?.area ? { area: b.filters.area } : {}), ...(b.filters?.q ? { q: b.filters.q } : {}) })).map((t) => t.id)
+        : (b.ids ?? [])
+      if (targets.length === 0) throw mockError({ status: 422, code: 'SV-TBL-ERR-0004', message: 'No tables to update.' })
+      const results = targets.map((id) => {
+        const t = TABLES.find((x) => x.id === id)
+        if (!t) return { tableId: id, ok: false, code: 'SV-TBL-ERR-0010', message: "We couldn't find that table." }
+        if (b.action === 'pause') t.status = 'paused'
+        if (b.action === 'resume') t.status = 'active'
+        if (b.action === 'move-area') t.areaId = b.payload?.areaId || null
+        if (b.action === 'menu-groups') MENU_GROUPS_BY_TABLE[id] = b.payload?.menuGroupIds ?? []
+        if (b.action === 'delete') TABLES.splice(TABLES.indexOf(t), 1)
+        return { tableId: id, ok: true }
+      })
+      const succeeded = results.filter((r) => r.ok).length
+      return { action: b.action, total: results.length, succeeded, failed: results.length - succeeded, results }
     },
   },
 

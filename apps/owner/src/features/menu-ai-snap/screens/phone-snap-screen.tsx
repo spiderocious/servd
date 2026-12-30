@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { Box, Button, ServdMark, Stack, Text } from '@servd/ui'
-import { Camera, Check } from '@icons'
+import { Box, Button, PageCamera, ServdMark, Stack, Text } from '@servd/ui'
+import { Camera, Check, ImageIcon } from '@icons'
 import { phoneHello, phoneUpload } from '../api/use-phone-session'
 
 /**
@@ -19,6 +19,10 @@ export function PhoneSnapScreen() {
   const [sent, setSent] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | undefined>()
+  const [camera, setCamera] = useState(false)
+  const [cameraNote, setCameraNote] = useState<string | undefined>()
+  const [lastPreview, setLastPreview] = useState<string | null>(null)
+  const [queued, setQueued] = useState(0)
 
   useEffect(() => {
     phoneHello(token).then(
@@ -29,6 +33,17 @@ export function PhoneSnapScreen() {
       () => setState('expired'),
     )
   }, [token])
+
+  /** A page from the live camera: show it as the thumbnail and upload it in the background. */
+  function onCapture(file: File) {
+    setLastPreview(URL.createObjectURL(file))
+    setQueued((n) => n + 1)
+    setError(undefined)
+    phoneUpload(token, file).then(
+      () => setSent((n) => n + 1),
+      () => setError('One photo couldn’t be sent. Check your connection and try again.'),
+    )
+  }
 
   async function onFiles(files: FileList | null) {
     if (!files || files.length === 0) return
@@ -66,9 +81,17 @@ export function PhoneSnapScreen() {
             </Text>
             <Text tone="text-muted">Take one photo per page, flat and in good light. They appear on your computer straight away.</Text>
           </Stack>
-          <input ref={inputRef} type="file" accept="image/*" capture="environment" multiple hidden onChange={(e) => void onFiles(e.target.files)} />
-          <Button variant="primary" size="lg" fullWidth leftIcon={<Camera size={18} />} loading={busy} onClick={() => inputRef.current?.click()}>
-            {sent === 0 ? 'Take a photo' : 'Take another photo'}
+          <input ref={inputRef} type="file" accept="image/*" multiple hidden onChange={(e) => void onFiles(e.target.files)} />
+          {cameraNote ? (
+            <Text size="body-sm" tone="text-danger" role="alert">
+              {cameraNote}
+            </Text>
+          ) : null}
+          <Button variant="primary" size="lg" fullWidth leftIcon={<Camera size={18} />} onClick={() => { setCameraNote(undefined); setCamera(true) }}>
+            {sent === 0 ? 'Open camera' : 'Take more pages'}
+          </Button>
+          <Button variant="secondary" size="lg" fullWidth leftIcon={<ImageIcon size={18} />} loading={busy} onClick={() => inputRef.current?.click()}>
+            Choose from your photos
           </Button>
           {sent > 0 ? (
             <Box bg="positive-bg" radius="input" style={{ padding: '8px 14px', color: 'var(--color-positive)', display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -85,6 +108,20 @@ export function PhoneSnapScreen() {
           ) : null}
         </Stack>
       )}
+      {camera ? (
+        <PageCamera
+          title={`Page ${queued + 1}`}
+          count={queued}
+          lastPreview={lastPreview}
+          onCapture={onCapture}
+          onDone={() => setCamera(false)}
+          onClose={() => setCamera(false)}
+          onUnavailable={(reason) => {
+            setCamera(false)
+            setCameraNote(reason === 'denied' ? 'We couldn’t use your camera. Allow it in your browser settings, or choose photos instead.' : 'This browser can’t open the camera here. Choose photos instead.')
+          }}
+        />
+      ) : null}
     </Stack>
   )
 }

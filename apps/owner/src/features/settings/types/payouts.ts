@@ -35,3 +35,13 @@ export interface PayoutPinStatus {
   isSet: boolean
   changedAt: string | null
 }
+
+/** scheme.auto_payout as the server returns/accepts it. Times are Lagos time. */
+export interface AutoPayoutSetting {
+  enabled: boolean
+  accountId: string
+  minAmountMinor: number
+  time: string
+  frequency: 'daily' | 'weekdays' | 'weekly'
+  weekday: number
+}

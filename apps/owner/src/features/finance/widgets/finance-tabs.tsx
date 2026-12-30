@@ -3,12 +3,12 @@ import { ROUTES } from '@servd/core'
 import { Tabs } from '@servd/ui'
 
 const LINKS = [
-  { id: ROUTES.OWNER.PAYOUTS.absPath, label: 'Sales', end: true },
-  { id: ROUTES.OWNER.PAYOUT_REQUESTS.absPath, label: 'Payout requests' },
+  { id: ROUTES.OWNER.PAYOUTS.absPath, label: 'Overview', end: true },
+  { id: ROUTES.OWNER.PAYOUT_REQUESTS.absPath, label: 'Payouts' },
   { id: ROUTES.OWNER.PAYOUT_ACCOUNTS.absPath, label: 'Payout accounts' },
 ] as const
 
-/** The finance section switcher (Sales / Payout requests / Payout accounts). Ports `FinanceTabBar`
+/** The finance section switcher (Overview / Payouts / Payout accounts). Ports `FinanceTabBar`
  * (owner-finance-screen.tsx) — one route-driven tab bar across the three finance screens. */
 export function FinanceTabs() {
   const { pathname } = useLocation()

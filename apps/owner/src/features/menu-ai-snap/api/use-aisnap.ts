@@ -46,3 +46,47 @@ export function fetchAiSnapJob(jobId: string): Promise<AiSnapJobView | null> {
 export function publishAiSnapJob(jobId: string, selections: AiSnapSelection[]): Promise<unknown> {
   return apiClient.post(EP.OWNER_AISNAP_JOB_PUBLISH(jobId), { selections })
 }
+
+/* ── Draft photo sessions (C-05): photos are saved as they are added, so a refresh or crash loses nothing ── */
+
+export async function createDraft(opts: { menuName?: string; menuGroupId?: string; branchId?: string } = {}): Promise<AiSnapJobView> {
+  const job = await apiClient.post<AiSnapJobView>(EP.OWNER_AISNAP_DRAFTS, opts)
+  if (!job) throw new Error('Could not start a photo session.')
+  return job
+}
+
+export async function addDraftPage(draftId: string, ref: string): Promise<AiSnapJobView> {
+  const job = await apiClient.post<AiSnapJobView>(EP.OWNER_AISNAP_DRAFT_PAGES(draftId), { ref })
+  if (!job) throw new Error('Could not save that page.')
+  return job
+}
+
+export async function removeDraftPage(draftId: string, index: number): Promise<AiSnapJobView> {
+  const job = await apiClient.delete<AiSnapJobView>(EP.OWNER_AISNAP_DRAFT_PAGE(draftId, index))
+  if (!job) throw new Error('Could not remove that page.')
+  return job
+}
+
+export async function reorderDraftPages(draftId: string, order: number[]): Promise<AiSnapJobView> {
+  const job = await apiClient.put<AiSnapJobView>(EP.OWNER_AISNAP_DRAFT_ORDER(draftId), { order })
+  if (!job) throw new Error('Could not reorder the pages.')
+  return job
+}
+
+/** Send the draft to be read (same async path as a direct job). */
+export async function submitDraft(draftId: string, opts: { menuName?: string; menuGroupId?: string; hint?: string } = {}): Promise<AiSnapJobView> {
+  const job = await apiClient.post<AiSnapJobView>(EP.OWNER_AISNAP_DRAFT_SUBMIT(draftId), opts)
+  if (!job) throw new Error('Could not read those photos.')
+  return job
+}
+
+export function discardDraft(draftId: string): Promise<unknown> {
+  return apiClient.delete(EP.OWNER_AISNAP_DRAFT(draftId))
+}
+
+/** Re-read a FAILED job from its stored pages — no re-upload. */
+export async function retryJob(jobId: string): Promise<AiSnapJobView> {
+  const job = await apiClient.post<AiSnapJobView>(EP.OWNER_AISNAP_JOB_RETRY(jobId), {})
+  if (!job) throw new Error('Could not try again.')
+  return job
+}

@@ -1,11 +1,12 @@
 // @figma-part "Bulk actions" (owner.tables)
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ApiError, resolveError } from '@servd/core'
-import { BulkActionBar, Box, Button, DataTable, Flex, EmptyState, Input, QueryState, Row, Spacer, Stack, Text, useBreakpoint, useToast } from '@servd/ui'
+import { apiClient, EP } from '@servd/api'
+import { BulkActionBar, Box, Button, DataTable, Flex, EmptyState, Input, NumberedPagination, QueryState, Row, Spacer, Stack, Text, useBreakpoint, useToast } from '@servd/ui'
 import type { DataTableColumn, MenuItem } from '@servd/ui'
 import { Plus, Search, QrCode, Copy, Eye, EyeOff, Trash2, ExternalLink, Download, MapPin, PauseCircle, SlidersHorizontal } from '@icons'
-import { useAreas, useBranches, useDeleteTable, useTableMenuGroups, useTables, useToggleTablePause } from './api/use-tables'
-import { useBulkTables } from './api/use-bulk-tables'
+import { useAreas, useBranches, useDeleteTable, useTableMenuGroups, useTablesPage, useToggleTablePause } from './api/use-tables'
+import { useBulkTables, type BulkRequest } from './api/use-bulk-tables'
 import { downloadQrZip } from './helpers/qr-file'
 import { withStyleDefaults } from './helpers/qr-style'
 import { displayLink } from './helpers/qr-link'
@@ -63,6 +64,9 @@ import { tableTag } from './helpers/table-tag'
 export function TablesScreen() {
   const { toast } = useToast()
   const [search, setSearch] = useState('')
+  const [q, setQ] = useState('')
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState<10 | 25 | 50>(10)
   // Backend-supported status + area filter (note-2 #30), driven by the Filter-view popover.
   const [filters, setFilters] = useState<TableFilters>({ status: null, areaId: null })
   const [viewQrId, setViewQrId] = useState<string | null>(null)
@@ -74,19 +78,42 @@ export function TablesScreen() {
   const isPhone = useBreakpoint() === 'base'
 
   // C-02 bulk select: the selected table ids, the open follow-up dialog, and a zip in progress.
+  // `selected` = ids ticked (across pages); `allMatching` = "Select all N tables" — every table matching the
+  // current search + filters, sent to the server as a flag + the filters instead of an id list.
   const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [allMatching, setAllMatching] = useState(false)
   const [bulkDialog, setBulkDialog] = useState<BulkDialog>(null)
   const [zipping, setZipping] = useState(false)
   const bulk = useBulkTables()
   const bulkGroupsQ = useTableMenuGroups()
   const logoUrl = useBusinessProfile().data?.logoUrl ?? null
-  const tablesQ = useTables(filters)
+  const tablesQ = useTablesPage({ ...filters, q, page, pageSize })
   const branchesQ = useBranches()
   const groupsQ = useMenuGroups()
   const togglePause = useToggleTablePause()
   const deleteTable = useDeleteTable()
 
-  const tables = useMemo(() => tablesQ.data ?? [], [tablesQ.data])
+  const tables = useMemo(() => tablesQ.data?.tables ?? [], [tablesQ.data])
+  const total = tablesQ.data?.total ?? 0
+  const pages = Math.max(1, Math.ceil(total / pageSize))
+  const selectedCount = allMatching ? total : selected.size
+  const hasNarrowing = filters.status !== null || filters.areaId !== null || q !== ''
+
+  // Debounce the search box into the server query. Any change to what's listed starts again at page 1 with
+  // nothing selected (a selection of the old list would be a surprise).
+  useEffect(() => {
+    const t = setTimeout(() => setQ(search), 300)
+    return () => clearTimeout(t)
+  }, [search])
+  useEffect(() => {
+    setPage(1)
+    setSelected(new Set())
+    setAllMatching(false)
+  }, [q, filters, pageSize])
+  // Deleting the last rows of the final page leaves it empty — step back to the last page that exists.
+  useEffect(() => {
+    if (page > pages) setPage(pages)
+  }, [page, pages])
   // The branch a new table is created under. Backend requires a valid branchId; resolve the default
   // branch, else the sole branch (every new business has exactly one, "Main"). A branch selector is
   // only warranted for multi-branch businesses — deferred until that exists.
@@ -105,14 +132,6 @@ export function TablesScreen() {
     const names = (t.menuGroupIds ?? []).map((id) => groupName.get(id)).filter(Boolean) as string[]
     return names.length > 0 ? names.join(', ') : 'All menus'
   }
-
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    if (!q) return tables
-    return tables.filter(
-      (t) => t.label.toLowerCase().includes(q) || (areaName.get(t.areaId ?? '') ?? '').toLowerCase().includes(q),
-    )
-  }, [tables, search, areaName])
 
   const viewQrTable = tables.find((t) => t.id === viewQrId) ?? null
   const defaultBranchName = (branchesQ.data ?? []).find((b) => b.id === defaultBranchId)?.name ?? ''
@@ -135,7 +154,18 @@ export function TablesScreen() {
     toast('Table link copied', 'info')
   }
 
-  const selectedTables = tables.filter((t) => selected.has(t.id))
+  /** The filters an "all matching" selection (and "Download all") is evaluated against. */
+  const matchingFilters = {
+    ...(filters.status ? { status: filters.status } : {}),
+    ...(filters.areaId ? { area: filters.areaId } : {}),
+    ...(q ? { q } : {}),
+  }
+  /** The full tables behind the current selection (a download needs every row's QR link, not just this page's). */
+  async function tablesForSelection(): Promise<OwnerTable[]> {
+    const qs = new URLSearchParams(matchingFilters).toString()
+    const all = await apiClient.get<OwnerTable[]>(qs ? `${EP.OWNER_TABLES}?${qs}` : EP.OWNER_TABLES)
+    return allMatching ? all : all.filter((t) => selected.has(t.id))
+  }
 
   function qrCard(t: OwnerTable) {
     const style = withStyleDefaults(t.qrStyle)
@@ -143,10 +173,13 @@ export function TablesScreen() {
     return { value: url, colour: style.colour, logo: style.logo, logoUrl, frame: style.frame, cta: style.cta, caption: style.label || t.label, link: displayLink(url) }
   }
 
-  async function downloadZip(list: ReadonlyArray<OwnerTable>) {
-    if (list.length === 0 || zipping) return
+  async function downloadZip(which: 'selection' | 'all') {
+    if (zipping) return
     setZipping(true)
     try {
+      const qs = new URLSearchParams(matchingFilters).toString()
+      const list = which === 'all' ? await apiClient.get<OwnerTable[]>(qs ? `${EP.OWNER_TABLES}?${qs}` : EP.OWNER_TABLES) : await tablesForSelection()
+      if (list.length === 0) return
       await downloadQrZip(list.map(qrCard), `qr-codes-${list.length}-tables`)
       toast(`Downloaded ${list.length} QR code${list.length === 1 ? '' : 's'}`, 'success')
     } catch {
@@ -156,15 +189,20 @@ export function TablesScreen() {
     }
   }
 
-  function runBulk(op: Parameters<typeof bulk.mutate>[0], done: string) {
-    bulk.mutate(op, {
-      onSuccess: ({ ok, failed }) => {
+  function runBulk(action: BulkRequest['action'], done: string, payload?: BulkRequest['payload']) {
+    const target: BulkRequest['target'] = allMatching ? { all: true, filters: matchingFilters } : { ids: [...selected] }
+    bulk.mutate({ action, target, ...(payload ? { payload } : {}) }, {
+      onSuccess: ({ succeeded, failed, results }) => {
         setBulkDialog(null)
         if (failed === 0) {
-          toast(`${done} (${ok} table${ok === 1 ? '' : 's'})`, 'success')
+          toast(`${done} (${succeeded} table${succeeded === 1 ? '' : 's'})`, 'success')
           setSelected(new Set())
+          setAllMatching(false)
         } else {
-          toast(`${ok} done, ${failed} couldn’t be updated. The failed ones are still selected.`, 'error')
+          // Failed tables stay selected so the owner can retry just those.
+          toast(`${succeeded} done, ${failed} couldn’t be updated. The failed ones are still selected.`, 'error')
+          setSelected(new Set(results.filter((r) => !r.ok).map((r) => r.tableId)))
+          setAllMatching(false)
         }
       },
       onError: (e) => errToast(e, 'Could not update the tables.'),
@@ -183,17 +221,24 @@ export function TablesScreen() {
             // Phone card: a QR glyph in the tile (co-founder, 21 Dec); desktop keeps the short tag ("T8").
             icon={isPhone ? <QrCode size={18} /> : undefined}
           />
-          <Text size="base" weight="medium" truncate>
-            {t.label}
-          </Text>
+          <Stack gap={1}>
+            <Text size="base" weight="medium" truncate>
+              {t.label}
+            </Text>
+            {t.note ? (
+              <Text size="xs" tone="text-muted" truncate>
+                {t.note}
+              </Text>
+            ) : null}
+          </Stack>
         </Row>
       ),
     },
     {
       key: 'area',
       header: 'Area',
-      width: '140px',
-      cell: (t) => <Text size="base">{areaName.get(t.areaId ?? '') ?? '—'}</Text>,
+      width: '120px',
+      cell: (t) => <Text size="base" style={{ whiteSpace: 'nowrap' }}>{areaName.get(t.areaId ?? '') ?? '—'}</Text>,
     },
     { key: 'seats', header: 'Seats', width: '80px', cell: (t) => <Text size="base">{t.seats}</Text> },
     {
@@ -204,7 +249,7 @@ export function TablesScreen() {
         <Row gap={2} align="center">
           <MiniQr />
           <Text size="sm" tone="text-muted" truncate>
-            {t.qrUrl ?? '—'}
+            {t.qrUrl ? displayLink(t.qrUrl) : '—'}
           </Text>
         </Row>
       ),
@@ -219,8 +264,8 @@ export function TablesScreen() {
         </Text>
       ),
     },
-    { key: 'status', header: 'Status', width: '110px', cell: (t) => <TableStatusBadge status={t.status} /> },
-    { key: 'scans', header: 'Scans', width: '80px', cell: (t) => <Text size="base">{t.scansToday ?? '—'}</Text> },
+    { key: 'status', header: 'Status', width: '110px', cell: (t) => <TableStatusBadge status={t.status} occupied={Boolean(t.occupancy)} /> },
+    { key: 'scans', header: 'Scans today', width: '110px', cell: (t) => <Text size="base" tone={t.status === 'paused' ? 'text-muted' : 'text'}>{t.status === 'paused' ? '—' : (t.scansToday ?? '—')}</Text> },
     {
       key: 'view',
       header: '',
@@ -269,7 +314,7 @@ export function TablesScreen() {
         // Phone drops this screen's own inset so the shell's single 16/32 gutter is the only padding
         // layer (note-2 #15, same as the dashboard #4). Desktop keeps the clamp inset.
         width: '100%',
-        paddingInline: isPhone ? 0 : 'clamp(24px, 6vw, 96px)',
+        paddingInline: isPhone ? 0 : 'clamp(24px, 4vw, 64px)',
         paddingTop: isPhone ? 0 : 48,
         paddingBottom: isPhone ? 0 : 48,
       }}
@@ -322,7 +367,7 @@ export function TablesScreen() {
           )
           const filterBtn = <TableFilterMenu value={filters} onChange={setFilters} areas={areas} />
           const downloadBtn = (
-            <Button variant="secondary" leftIcon={<Download size={16} />} loading={zipping} onClick={() => void downloadZip(tables)}>
+            <Button variant="secondary" leftIcon={<Download size={16} />} loading={zipping} onClick={() => void downloadZip('all')}>
               Download all QR codes
             </Button>
           )
@@ -333,7 +378,7 @@ export function TablesScreen() {
               <Row gap={3} align="center">
                 <Box style={{ flexShrink: 0 }}>{filterBtn}</Box>
                 <Box style={{ flex: 1, minWidth: 0 }}>
-                  <Button variant="secondary" leftIcon={<Download size={16} />} fullWidth loading={zipping} onClick={() => void downloadZip(tables)}>
+                  <Button variant="secondary" leftIcon={<Download size={16} />} fullWidth loading={zipping} onClick={() => void downloadZip('all')}>
                     Download all QR codes
                   </Button>
                 </Box>
@@ -355,7 +400,7 @@ export function TablesScreen() {
           // The "no tables yet" CTA only when the business GENUINELY has none — i.e. no status/area
           // filter is narrowing the list (note-2 #30). With a filter active, an empty result means
           // "none match", not "none exist", so fall through to the in-table message instead of the CTA.
-          isEmpty={(rows) => rows.length === 0 && filters.status === null && filters.areaId === null}
+          isEmpty={(d) => d.total === 0 && !hasNarrowing}
           // Genuinely-no-tables-yet gets the full elevated empty state (icon + CTA), same pattern as
           // Orders and Menus — not a bare grey line (note-2 #24). The in-table `emptyState` below is a
           // different case: tables EXIST but the search/filter matched none.
@@ -375,31 +420,59 @@ export function TablesScreen() {
         >
           {() => (
             <Stack gap={3}>
-              {filtered.length > 0 && selected.size >= filtered.length && filtered.length < tables.length && filtered.every((t) => selected.has(t.id)) ? (
+              {allMatching ? (
                 <Box bg="brand-muted" radius="input" px={4} py={3}>
                   <Flex gap={2} justify="center" wrap>
-                    <Text size="sm">{`All ${filtered.length} tables matching your search or filters are selected.`}</Text>
-                    <Button variant="ghost" size="sm" style={{ color: 'var(--color-brand)' }} onClick={() => setSelected(new Set(tables.map((t) => t.id)))}>
-                      {`Select all ${tables.length} tables`}
+                    <Text size="sm">{`All ${total} tables are selected.`}</Text>
+                    <Button variant="ghost" size="sm" style={{ color: 'var(--color-brand)' }} onClick={() => { setAllMatching(false); setSelected(new Set()) }}>
+                      Clear selection
+                    </Button>
+                  </Flex>
+                </Box>
+              ) : tables.length > 0 && tables.every((t) => selected.has(t.id)) && total > tables.length ? (
+                <Box bg="brand-muted" radius="input" px={4} py={3}>
+                  <Flex gap={2} justify="center" wrap>
+                    <Text size="sm">{`All ${tables.length} tables on this page are selected.`}</Text>
+                    <Button variant="ghost" size="sm" style={{ color: 'var(--color-brand)' }} onClick={() => setAllMatching(true)}>
+                      {`Select all ${total} tables`}
                     </Button>
                   </Flex>
                 </Box>
               ) : null}
-            <DataTable
-              columns={columns}
-              rows={filtered}
-              rowKey={(t) => t.id}
-              selectable
-              selectedKeys={selected}
-              onSelectionChange={setSelected}
-              rowActions={rowActions}
-              onRowClick={(t) => setDetailsId(t.id)}
-              emptyState={
-                <Text tone="text-muted" align="center">
-                  No tables match your search or filters.
-                </Text>
-              }
-            />
+              <DataTable
+                columns={columns}
+                rows={tables}
+                rowKey={(t) => t.id}
+                selectable
+                selectedKeys={allMatching ? new Set(tables.map((t) => t.id)) : selected}
+                onSelectionChange={(next) => {
+                  setAllMatching(false)
+                  // Keep ticks made on other pages; this page's rows follow `next`.
+                  const onPage = new Set(tables.map((t) => t.id))
+                  setSelected(new Set([...selected].filter((id) => !onPage.has(id)).concat([...next])))
+                }}
+                rowActions={rowActions}
+                onRowClick={(t) => setDetailsId(t.id)}
+                emptyState={
+                  <Text tone="text-muted" align="center">
+                    No tables match your search or filters.
+                  </Text>
+                }
+              />
+              <NumberedPagination
+                page={page}
+                pages={pages}
+                onPage={setPage}
+                compact={isPhone}
+                summary={
+                  total === 0
+                    ? 'No tables'
+                    : `Showing ${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, total)} of ${total} ${total === 1 ? 'table' : 'tables'}`
+                }
+                arrows
+                rowsLabel="Rows per page"
+                {...(isPhone ? {} : { rows: pageSize, onRows: (n: number) => setPageSize(n === 25 ? 25 : n === 50 ? 50 : 10) })}
+              />
             </Stack>
           )}
         </QueryState>
@@ -411,10 +484,10 @@ export function TablesScreen() {
       </Stack>
 
       <BulkActionBar
-        count={selected.size}
-        onClear={() => setSelected(new Set())}
+        count={selectedCount}
+        onClear={() => { setSelected(new Set()); setAllMatching(false) }}
         actions={[
-          { label: zipping ? 'Preparing…' : 'Download QR codes', icon: <Download size={16} />, disabled: zipping, onSelect: () => void downloadZip(selectedTables) },
+          { label: zipping ? 'Preparing…' : 'Download QR codes', icon: <Download size={16} />, disabled: zipping, onSelect: () => void downloadZip('selection') },
           { label: 'Menu groups', icon: <SlidersHorizontal size={16} />, onSelect: () => setBulkDialog('groups') },
           { label: 'Move to area', icon: <MapPin size={16} />, onSelect: () => setBulkDialog('area') },
           { label: 'Pause ordering', icon: <PauseCircle size={16} />, onSelect: () => setBulkDialog('pause') },
@@ -423,15 +496,15 @@ export function TablesScreen() {
       />
       <BulkTableDialogs
         dialog={bulkDialog}
-        tables={selectedTables}
+        count={selectedCount}
         areas={areas}
         groups={bulkGroupsQ.data ?? []}
         busy={bulk.isPending}
         onClose={() => setBulkDialog(null)}
-        onPause={() => runBulk({ kind: 'pause', tables: selectedTables }, 'Ordering paused')}
-        onDelete={() => runBulk({ kind: 'delete', tables: selectedTables }, 'Tables deleted')}
-        onMoveToArea={(areaId) => runBulk({ kind: 'area', tables: selectedTables, areaId }, 'Moved to the new area')}
-        onSetMenuGroups={(ids) => runBulk({ kind: 'menuGroups', tables: selectedTables, menuGroupIds: ids }, 'Menu groups updated')}
+        onPause={() => runBulk('pause', 'Ordering paused')}
+        onDelete={() => runBulk('delete', 'Tables deleted')}
+        onMoveToArea={(areaId) => runBulk('move-area', 'Moved to the new area', { areaId })}
+        onSetMenuGroups={(ids) => runBulk('menu-groups', 'Menu groups updated', { menuGroupIds: ids })}
       />
       {newOpen ? (
         <NewTableSheet

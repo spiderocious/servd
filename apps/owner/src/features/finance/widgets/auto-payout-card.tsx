@@ -1,83 +1,71 @@
-import { formatMoney } from '@servd/core'
-import { Box, Row, Spacer, Stack, Switch, Text } from '@servd/ui'
-import type { Money } from '@servd/core'
+import { ActionBanner, Button } from '@servd/ui'
+import { RefreshCw } from '@icons'
+import { PinCancelledError, usePinGate } from '../../../app/pin/use-pin-gate'
 import { useAutoPayout, useSetAutoPayout } from '../api/use-payouts'
+import { accountLabel, clockLabel } from '../helpers/format'
 import type { PayoutAccount } from '../types/payout'
 
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+
 /**
- * Automatic-payouts card (sprint 015 §6b / §8a). Mirrors the D-04 Figma control:
- * "Automatic payouts are off — send balance to <bank> …<last4> every day at <time> [Turn on]".
- * Toggling writes scheme.auto_payout on the business `available` wallet (PUT /owner/auto-payout); the
- * worker's daily runAutoPayouts loop then sends the cleared balance to the default account.
- *
- * Needs a default payout account to enable — if none is set yet, the toggle is disabled with a hint
- * (inline, not a toast, per the owner app's error rule).
+ * Automatic payouts banner (Figma Finance › Payouts, D-04): "Automatic payouts are off — Send your available balance
+ * to GTBank •••• 4821 every day at 6:00 am, with no request needed. [Turn on]". Turning it on/off writes
+ * scheme.auto_payout (PUT /owner/auto-payout) behind a fresh PIN reference; the worker then sends the cleared
+ * balance on the Lagos-time schedule. Needs a default payout account (otherwise it says so, inline).
  */
 export function AutoPayoutCard({
   accounts,
-  minHint,
-}: Readonly<{ accounts: PayoutAccount[]; minHint?: Money }>) {
+  bankName,
+}: Readonly<{ accounts: PayoutAccount[]; bankName: (code: string) => string | undefined }>) {
   const autoQ = useAutoPayout()
   const setAuto = useSetAutoPayout()
+  const gate = usePinGate()
 
   const auto = autoQ.data
-  const defaultAccount = accounts.find((a) => a.isDefault) ?? accounts[0] ?? null
+  const target = accounts.find((a) => a.id === auto?.accountId) ?? accounts.find((a) => a.isDefault) ?? accounts[0] ?? null
   const enabled = auto?.enabled ?? false
-  const canToggle = defaultAccount != null && !autoQ.isLoading
 
-  const onToggle = (next: boolean) => {
-    if (!defaultAccount) return
-    setAuto.mutate(
-      next
-        ? { enabled: true, accountId: defaultAccount.id, minAmountMinor: auto?.minAmountMinor ?? 0 }
-        : { enabled: false },
-    )
+  const clock = clockLabel(auto?.time && auto.time !== '' ? auto.time : '06:00')
+  const when =
+    auto?.frequency === 'weekdays'
+      ? `on weekdays at ${clock}`
+      : auto?.frequency === 'weekly'
+        ? `every ${WEEKDAYS[auto.weekday] ?? 'Monday'} at ${clock}`
+        : `every day at ${clock}`
+  const destination = target ? accountLabel(bankName(target.bankCode), target.accountNumber) : null
+
+  const toggle = () => {
+    if (!target) return
+    const keep = auto ? { time: auto.time, frequency: auto.frequency, weekday: auto.weekday, minAmountMinor: auto.minAmountMinor } : {}
+    const body = enabled ? { enabled: false, ...keep } : { enabled: true, accountId: target.id, ...keep }
+    gate
+      .run('payout.auto-settings', (pinRef) => setAuto.mutateAsync({ ...body, ...(pinRef ? { pinRef } : {}) }), {
+        title: enabled ? 'Turn off automatic payouts' : 'Turn on automatic payouts',
+      })
+      .catch((e: unknown) => {
+        if (!(e instanceof PinCancelledError)) setAuto.reset()
+      })
   }
 
-  const destination = defaultAccount
-    ? `${defaultAccount.accountName} ••••${defaultAccount.accountNumber.slice(-4)}`
-    : null
-  const time = auto?.time && auto.time !== '' ? auto.time : '6:00 am'
+  const description = !target
+    ? 'Add a payout account first to turn on automatic payouts.'
+    : enabled
+      ? `Sending your available balance to ${destination} ${when}, with no request needed.`
+      : `Send your available balance to ${destination} ${when}, with no request needed.`
 
   return (
-    <Box border="border" radius="card" p={5} bg="panel">
-      <Stack gap={3}>
-        <Row gap={3} align="center">
-          <Stack gap={1}>
-            <Text as="h2" size="base" weight="medium">
-              Automatic payouts
-            </Text>
-            <Text size="sm" tone="text-muted">
-              {enabled && destination
-                ? `On — sending your balance to ${destination} every day at ${time}.`
-                : destination
-                  ? `Off — turn on to send your balance to ${destination} every day at ${time}.`
-                  : 'Add a payout account first to turn on automatic payouts.'}
-            </Text>
-          </Stack>
-          <Spacer grow />
-          <Switch
-            checked={enabled}
-            onCheckedChange={onToggle}
-            disabled={!canToggle || setAuto.isPending}
-            label="Automatic payouts"
-          />
-        </Row>
-
-        {minHint && Number(minHint.amount) > 0 ? (
-          <Box bg="page" radius="input" p={3}>
-            <Text size="sm" tone="text-muted">
-              Sends once your cleared balance passes {formatMoney(minHint)}.
-            </Text>
-          </Box>
-        ) : null}
-
-        {setAuto.isError ? (
-          <Text size="sm" tone="text-danger">
-            Couldn&apos;t update automatic payouts. Please try again.
-          </Text>
-        ) : null}
-      </Stack>
-    </Box>
+    <>
+      <ActionBanner
+        icon={<RefreshCw size={18} />}
+        title={enabled ? 'Automatic payouts are on' : 'Automatic payouts are off'}
+        description={setAuto.isError ? 'Couldn’t update automatic payouts. Please try again.' : description}
+        action={
+          <Button variant="secondary" onClick={toggle} disabled={!target || autoQ.isLoading} loading={setAuto.isPending}>
+            {enabled ? 'Turn off' : 'Turn on'}
+          </Button>
+        }
+      />
+      {gate.element}
+    </>
   )
 }

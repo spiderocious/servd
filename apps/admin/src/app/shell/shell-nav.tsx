@@ -11,6 +11,7 @@ import {
   ShieldUser,
   SlidersHorizontal,
   Globe,
+  HelpCircle,
 } from '@icons'
 import { useAdminAuth } from '../admin-auth'
 import { ADMIN_PERM } from '../../api/types'
@@ -31,6 +32,7 @@ const NAV: NavEntry[] = [
   { label: 'Money ops', icon: <Banknote size={16} />, path: ROUTES.ADMIN.MONEY.absPath, perm: ADMIN_PERM.MONEY },
   { label: 'Codes', icon: <FileText size={16} />, path: ROUTES.ADMIN.CODES.absPath, perm: ADMIN_PERM.DASHBOARDS, end: true },
   { label: 'Audit log', icon: <Receipt size={16} />, path: ROUTES.ADMIN.AUDIT.absPath, perm: ADMIN_PERM.DASHBOARDS },
+  { label: 'Support inbox', icon: <HelpCircle size={16} />, path: ROUTES.ADMIN.SUPPORT.absPath, perm: ADMIN_PERM.SUPPORT },
   { label: 'Operators', icon: <ShieldUser size={16} />, path: ROUTES.ADMIN.OPERATORS.absPath, perm: ADMIN_PERM.USERS },
   { label: 'Platform config', icon: <SlidersHorizontal size={16} />, path: ROUTES.ADMIN.SETTINGS_CONFIG.absPath, perm: ADMIN_PERM.CONFIG },
   { label: 'Providers', icon: <Globe size={16} />, path: ROUTES.ADMIN.SETTINGS_PROVIDERS.absPath, perm: ADMIN_PERM.PROVIDERS },

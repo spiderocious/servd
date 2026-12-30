@@ -1,13 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiClient, EP } from '@servd/api'
 import { pinHeaders } from '../../../app/pin/use-pin-gate'
-import type { AddAccountChallenge, Bank, NameEnquiry, PayoutAccount, PayoutPinStatus } from '../types/payouts'
+import type { AutoPayoutSetting, AddAccountChallenge, Bank, NameEnquiry, PayoutAccount, PayoutPinStatus } from '../types/payouts'
 
 // Same query keys as the Finance payout screens, so both share one cache.
 export const payoutSettingsKeys = {
   accounts: () => ['owner', 'payout-accounts'] as const,
   banks: () => ['ref', 'banks'] as const,
   pin: () => ['owner', 'payout-pin'] as const,
+  auto: () => ['owner', 'auto-payout'] as const,
 }
 
 export function usePayoutAccounts() {
@@ -84,5 +85,28 @@ export function useSetPayoutPin() {
     mutationFn: ({ pinRef, ...vars }: { newPin: string; pinRef?: string }) =>
       apiClient.put<PayoutPinStatus>(EP.OWNER_PAYOUT_PIN, vars, { headers: pinHeaders(pinRef) }),
     onSuccess: (view) => qc.setQueryData(payoutSettingsKeys.pin(), view),
+  })
+}
+
+/** The automatic-payout scheme (GET /owner/auto-payout) — schedule, minimum, destination, on/off. */
+export function useAutoPayoutSetting() {
+  return useQuery({
+    queryKey: payoutSettingsKeys.auto(),
+    queryFn: () => apiClient.get<AutoPayoutSetting>(EP.OWNER_AUTO_PAYOUT),
+    staleTime: 60 * 1000,
+  })
+}
+
+export interface SaveAutoPayoutVars extends AutoPayoutSetting {
+  pinRef?: string
+}
+
+/** Whole-document save of the scheme; the route needs a fresh PIN reference. */
+export function useSaveAutoPayout() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ pinRef, ...vars }: SaveAutoPayoutVars) =>
+      apiClient.put<AutoPayoutSetting>(EP.OWNER_AUTO_PAYOUT, vars, { headers: pinHeaders(pinRef) }),
+    onSuccess: (view) => qc.setQueryData(payoutSettingsKeys.auto(), view),
   })
 }

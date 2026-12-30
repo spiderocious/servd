@@ -14,6 +14,7 @@ import {
 } from './api/use-menu-list'
 import { GroupThumb } from './widgets/group-thumb'
 import { MenusEmptyState } from './widgets/menus-empty-state'
+import { ResumeAiSnap } from './widgets/resume-ai-snap'
 
 interface ScheduleWindow {
   days?: number[]
@@ -240,6 +241,7 @@ export function MenuListScreen() {
     >
       <Stack gap={6}>
         {header}
+        <ResumeAiSnap />
         <QueryState
           query={groupsQ}
           skeleton={<DataTable columns={columns} rows={[]} rowKey={(g) => g.id} loading />}

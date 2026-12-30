@@ -29,6 +29,14 @@ export class PinCancelledError extends Error {
   }
 }
 
+/** Exchanges the typed PIN for a one-time reference for `purpose` (rejects with the server's message on a wrong PIN or
+ * a lockout). For screens that collect the PIN inside their own step (the Confirm payout screen) instead of the prompt. */
+export async function verifyPayoutPin(pin: string, purpose: PinPurpose): Promise<string> {
+  const res = await apiClient.post<{ pinRef: string }>(EP.OWNER_PAYOUT_PIN_VERIFY, { pin, purpose })
+  if (!res) throw new Error('Could not verify your PIN.')
+  return res.pinRef
+}
+
 interface Pending {
   purpose: PinPurpose
   title: string | undefined

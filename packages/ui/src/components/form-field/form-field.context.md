@@ -11,6 +11,7 @@ props:
   - { name: error, type: string, default: undefined }
   - { name: hint, type: string, default: undefined }
   - { name: required, type: boolean, default: undefined }
+  - { name: labelAction, type: ReactNode, default: undefined }
   - { name: children, type: ReactNode, default: undefined }
 states: [default, with-hint, error, required]
 depends_on: []

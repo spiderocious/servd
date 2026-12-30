@@ -40,7 +40,8 @@ interface PresignView {
   expiresInSeconds: number
 }
 
-type AiSnapJobStatus = 'uploaded' | 'extracting' | 'review' | 'published' | 'failed'
+type AiSnapJobStatus = 'draft' | 'uploaded' | 'extracting' | 'review' | 'published' | 'failed'
+type AiSnapPageOutcome = '' | 'ok' | 'not_menu' | 'no_dishes' | 'unreadable'
 
 interface AiSnapDish {
   name: string
@@ -62,6 +63,9 @@ interface AiSnapJobView {
   publishedItemIds: string[]
   failureReason: string | null
   createdAt: string
+  pages: Array<{ ref: string; outcome?: AiSnapPageOutcome }>
+  menuName?: string
+  expiresAt?: string
 }
 
 interface AiSnapSelection {
@@ -145,6 +149,45 @@ function presignUpload(ctx: MockContext): PresignView {
   }
 }
 
+const pagesOf = (refs: string[]) => refs.map((ref) => ({ ref }))
+
+function draftOr404(id: string): AiSnapJobView {
+  const job = JOBS.get(id)
+  if (!job) throw mockError({ status: 404, code: 'SV-SNAP-ERR-0020', message: 'We couldn’t find that photo set.' })
+  return job
+}
+function draftOnly(id: string): AiSnapJobView {
+  const job = draftOr404(id)
+  if (job.status !== 'draft') throw mockError({ status: 409, code: 'SV-SNAP-ERR-0023', message: 'That photo set has already been sent to be read.' })
+  return job
+}
+const touch = (job: AiSnapJobView) => {
+  job.sourceImageRefs = job.pages.map((p) => p.ref)
+  job.expiresAt = new Date(Date.now() + 7 * 86_400_000).toISOString()
+  return { ...job }
+}
+
+/** The mock reader: a page whose URL contains "blurry" yields no dishes, "dark" is unreadable; the job fails only if EVERY page does. */
+function readPages(job: AiSnapJobView): void {
+  job.pages = job.pages.map((p) => ({ ref: p.ref, outcome: p.ref.includes('dark') ? 'unreadable' : p.ref.includes('blurry') ? 'no_dishes' : 'ok' }))
+  const anyOk = job.pages.some((p) => p.outcome === 'ok')
+  job.status = anyOk ? 'review' : 'failed'
+  job.failureReason = anyOk ? null : 'We couldn’t find any dishes on those pages.'
+  job.extracted = anyOk ? buildExtraction() : []
+  delete job.expiresAt
+}
+
+function createDraft(ctx: MockContext): AiSnapJobView {
+  const body = (ctx.body ?? {}) as { menuName?: string }
+  jobSeq += 1
+  const job: AiSnapJobView = {
+    id: `aisnap_draft_${jobSeq}`, status: 'draft', sourceImageRefs: [], extracted: [], publishedItemIds: [], failureReason: null,
+    createdAt: new Date().toISOString(), pages: [], ...(body.menuName ? { menuName: body.menuName } : {}),
+  }
+  JOBS.set(job.id, job)
+  return touch(job)
+}
+
 function createJob(ctx: MockContext): AiSnapJobView {
   const body = (ctx.body ?? {}) as { imageRefs?: string[] }
   const imageRefs = Array.isArray(body.imageRefs) ? body.imageRefs : []
@@ -158,6 +201,7 @@ function createJob(ctx: MockContext): AiSnapJobView {
     publishedItemIds: [],
     failureReason: null,
     createdAt: new Date().toISOString(),
+    pages: pagesOf(imageRefs),
   }
   JOBS.set(job.id, job)
   return job
@@ -193,6 +237,70 @@ function publishJob(ctx: MockContext): { publishedCount: number; publishedItemId
 }
 
 registerMocks([
+  { method: 'GET', pattern: '/owner/aisnap/jobs', handler: (): AiSnapJobView[] => [...JOBS.values()].map((j) => ({ ...j })) },
+  { method: 'POST', pattern: '/owner/aisnap/drafts', handler: createDraft },
+  {
+    method: 'POST',
+    pattern: '/owner/aisnap/drafts/:id/pages',
+    handler: ({ params, body }: MockContext) => {
+      const job = draftOnly(params.id ?? '')
+      const ref = ((body ?? {}) as { ref?: string }).ref ?? ''
+      if (job.pages.length >= 10) throw mockError({ status: 422, code: 'SV-SNAP-ERR-0004', message: 'You can add up to 10 pages.' })
+      if (!job.pages.some((p) => p.ref === ref)) job.pages.push({ ref })
+      return touch(job)
+    },
+  },
+  {
+    method: 'DELETE',
+    pattern: '/owner/aisnap/drafts/:id/pages/:index',
+    handler: ({ params }: MockContext) => {
+      const job = draftOnly(params.id ?? '')
+      job.pages.splice(Number(params.index), 1)
+      return touch(job)
+    },
+  },
+  {
+    method: 'PUT',
+    pattern: '/owner/aisnap/drafts/:id/order',
+    handler: ({ params, body }: MockContext) => {
+      const job = draftOnly(params.id ?? '')
+      const order = ((body ?? {}) as { order?: number[] }).order ?? []
+      job.pages = order.map((i) => job.pages[i]).filter((p): p is { ref: string } => Boolean(p))
+      return touch(job)
+    },
+  },
+  {
+    method: 'POST',
+    pattern: '/owner/aisnap/drafts/:id/submit',
+    handler: ({ params }: MockContext) => {
+      const job = draftOnly(params.id ?? '')
+      if (job.pages.length === 0) throw mockError({ status: 422, code: 'SV-SNAP-ERR-0002', message: 'Add at least one photo.' })
+      job.sourceImageRefs = job.pages.map((p) => p.ref)
+      readPages(job)
+      return { ...job }
+    },
+  },
+  {
+    method: 'DELETE',
+    pattern: '/owner/aisnap/drafts/:id',
+    handler: ({ params }: MockContext) => {
+      draftOnly(params.id ?? '')
+      JOBS.delete(params.id ?? '')
+      return {}
+    },
+  },
+  {
+    method: 'POST',
+    pattern: '/owner/aisnap/jobs/:id/retry',
+    handler: ({ params }: MockContext) => {
+      const job = draftOr404(params.id ?? '')
+      if (job.status !== 'failed') throw mockError({ status: 409, code: 'SV-SNAP-ERR-0024', message: 'Only a failed read can be retried.' })
+      // A retry re-reads the stored pages (the mock reader treats the retry as a fresh, clean read).
+      job.pages = job.pages.map((p) => ({ ref: p.ref.replace(/dark|blurry/g, 'retry') }))
+      readPages(job)
+      return { ...job }
+    },
+  },
   { method: 'POST', pattern: '/owner/uploads', handler: presignUpload },
   { method: 'POST', pattern: '/owner/aisnap/jobs', handler: createJob },
   { method: 'GET', pattern: '/owner/aisnap/jobs/:id', handler: getJob },

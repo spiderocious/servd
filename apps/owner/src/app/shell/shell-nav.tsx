@@ -1,4 +1,5 @@
 import { openContactSupport } from '../contact-support'
+import { useSupportUnread } from '../support/use-support'
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import type { ReactNode } from 'react'
@@ -109,6 +110,7 @@ export function ShellNav({ onNavigate }: { onNavigate?: () => void }) {
   const navigate = useNavigate()
   const { user } = useAuth()
   const ordersCount = useOrdersCount(user?.homeBranchId)
+  const supportUnread = useSupportUnread()
   // AppShell renders this nav as a collapsed icon rail at tablet (`md`). When collapsed we drop the
   // labels (NavItem handles that), the Reports sub-nav, the restaurant switcher's text and the badges
   // (an icon rail shows no count pills) — icons only, so the rail stays 64px and uncluttered.
@@ -190,6 +192,7 @@ export function ShellNav({ onNavigate }: { onNavigate?: () => void }) {
         href="https://help.servd.app"
         icon={<HelpCircle size={16} />}
         label="Help & support"
+        badge={supportUnread}
         collapsed={collapsed}
         onClick={(e) => {
           e.preventDefault()

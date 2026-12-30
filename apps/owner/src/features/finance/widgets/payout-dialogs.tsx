@@ -1,14 +1,9 @@
-import { useEffect, useState } from 'react'
-import { formatMoney } from '@servd/core'
+import { formatMoneyWhole } from '@servd/core'
 import {
   Box,
   Button,
   Drawer,
-  FormField,
-  Input,
-  Modal,
   Row,
-  Select,
   Spacer,
   Stack,
   Text,
@@ -16,95 +11,10 @@ import {
 } from '@servd/ui'
 import { PayoutStatusBadge } from './payout-status'
 import { PinCancelledError, usePinGate } from '../../../app/pin/use-pin-gate'
-import { useApprovePayout, useRejectPayout, useRequestPayout } from '../api/use-payouts'
+import { useApprovePayout, useRejectPayout } from '../api/use-payouts'
+import { dateTimeLabel } from '../helpers/format'
 import { apiErrorMessage } from '../utils/api-error-message'
-import type { Payout, PayoutAccount, PayoutBalance } from '../types/payout'
-
-const dateLabel = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })
-
-/** Request a payout: choose a verified account and an amount, capped at the available balance. */
-export function RequestPayoutModal({
-  open,
-  onClose,
-  accounts,
-  balance,
-}: Readonly<{
-  open: boolean
-  onClose: () => void
-  accounts: PayoutAccount[]
-  balance: PayoutBalance | null
-}>) {
-  const { toast } = useToast()
-  const requestM = useRequestPayout()
-  const [accountId, setAccountId] = useState('')
-  const [amount, setAmount] = useState('')
-  const gate = usePinGate()
-
-  useEffect(() => {
-    if (open) {
-      setAccountId(accounts.find((a) => a.isDefault)?.id ?? accounts[0]?.id ?? '')
-      setAmount('')
-    }
-  }, [open, accounts])
-
-  async function handleSubmit() {
-    const amountMinor = Math.round(Number(amount) * 100)
-    if (!accountId || !amountMinor || amountMinor <= 0) {
-      toast('Choose an account and enter an amount.', 'error')
-      return
-    }
-    try {
-      await gate.run('payout.request', (pinRef) => requestM.mutateAsync({ accountId, amountMinor, ...(pinRef ? { pinRef } : {}) }), { title: 'Confirm payout request' })
-      toast('Payout requested — it needs your approval next.', 'success')
-      onClose()
-    } catch (e) {
-      if (e instanceof PinCancelledError) return
-      toast(apiErrorMessage(e) ?? 'Could not request the payout.', 'error')
-    }
-  }
-
-  return (
-    <Modal open={open} onClose={onClose} title="Request a payout">
-      <Stack gap={4}>
-        <FormField label="Payout account" htmlFor="payout-account">
-          <Select id="payout-account" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
-            {accounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.accountName} · {a.accountNumber}
-              </option>
-            ))}
-          </Select>
-        </FormField>
-
-        <FormField
-          label="Amount (₦)"
-          htmlFor="payout-amount"
-          hint={balance ? `Available: ${formatMoney(balance.available)}` : undefined}
-        >
-          <Input
-            id="payout-amount"
-            inputMode="decimal"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))}
-            placeholder="0.00"
-          />
-        </FormField>
-
-        <Row gap={3} align="center">
-          <Spacer grow />
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button variant="primary" onClick={handleSubmit} loading={requestM.isPending}>
-            Request payout
-          </Button>
-        </Row>
-      </Stack>
-      {gate.element}
-    </Modal>
-  )
-}
+import type { Payout } from '../types/payout'
 
 function Line({ label, value }: Readonly<{ label: string; value: string }>) {
   return (
@@ -121,8 +31,9 @@ function Line({ label, value }: Readonly<{ label: string; value: string }>) {
 /** The payout detail drawer: amount + detail lines, with Approve / Reject for a requested payout. */
 export function PayoutDrawer({
   payout,
+  toAccount,
   onClose,
-}: Readonly<{ payout: Payout | null; onClose: () => void }>) {
+}: Readonly<{ payout: Payout | null; toAccount: string; onClose: () => void }>) {
   const { toast } = useToast()
   const approveM = useApprovePayout()
   const rejectM = useRejectPayout()
@@ -164,14 +75,18 @@ export function PayoutDrawer({
               Amount
             </Text>
             <Text size="2xl" weight="medium">
-              {formatMoney(payout.amount)}
+              {formatMoneyWhole(payout.amount)}
             </Text>
           </Stack>
 
           <Box radius="card" p={4} bg="page">
             <Stack gap={2}>
-              <Line label="Requested" value={dateLabel(payout.createdAt)} />
-              <Line label="Completed" value={payout.completedAt ? dateLabel(payout.completedAt) : '—'} />
+              <Line label="Reference" value={payout.reference} />
+              <Line label="To account" value={toAccount} />
+              <Line label="Requested by" value={payout.requestedBy?.name ?? 'Automatic'} />
+              <Line label="Requested" value={dateTimeLabel(payout.createdAt)} />
+              {payout.note ? <Line label="Note" value={payout.note} /> : null}
+              <Line label="Completed" value={payout.completedAt ? dateTimeLabel(payout.completedAt) : '—'} />
               <Line label="Provider reference" value={payout.providerRef ?? '—'} />
               {payout.failureReason ? <Line label="Failure reason" value={payout.failureReason} /> : null}
             </Stack>

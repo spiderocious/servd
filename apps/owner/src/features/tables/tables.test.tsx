@@ -38,8 +38,22 @@ describe('TablesScreen (mock mode)', () => {
     renderScreen()
     await screen.findByText('Table 1')
     await userEvent.type(screen.getByRole('textbox', { name: /Search tables/ }), 'takeaway')
-    expect(screen.getByText('Takeaway counter')).toBeInTheDocument()
-    expect(screen.queryByText('Table 1')).not.toBeInTheDocument()
+    // Search runs on the server (debounced), so the list narrows once the query settles.
+    expect(await screen.findByText('Takeaway counter')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText('Table 1')).not.toBeInTheDocument())
+  })
+
+  it('pages server-side: 10 per page with a total, and "Select all N" spans every page', async () => {
+    renderScreen()
+    expect(await screen.findByText('Showing 1–10 of 19 tables')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Page 2' })).toBeInTheDocument()
+    // Tick the header checkbox → the banner offers every table matching, not just this page.
+    await userEvent.click(screen.getAllByRole('checkbox')[0] as HTMLElement)
+    await userEvent.click(await screen.findByRole('button', { name: 'Select all 19 tables' }))
+    expect(await screen.findByText('All 19 tables are selected.')).toBeInTheDocument()
+    expect(screen.getByLabelText('19 selected')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Page 2' }))
+    expect(await screen.findByText('Showing 11–19 of 19 tables')).toBeInTheDocument()
   })
 
   it('opens the New table sheet at step 1', async () => {

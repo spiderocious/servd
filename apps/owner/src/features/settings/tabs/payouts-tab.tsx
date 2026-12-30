@@ -4,18 +4,23 @@ import { Box, Button, Divider, EmptyState, Row, Select, Spinner, Stack, Switch, 
 import { Banknote, Plus, Shield } from '@icons'
 import { PinCancelledError, usePinGate } from '../../../app/pin/use-pin-gate'
 import { usePreferences } from '../api/use-business'
-import { useBanks, usePayoutAccounts, usePayoutPin, useSetDefaultAccount } from '../api/use-payout-settings'
+import { useAutoPayoutSetting, useBanks, usePayoutAccounts, usePayoutPin, useSaveAutoPayout, useSetDefaultAccount } from '../api/use-payout-settings'
+import type { AutoPayoutSetting } from '../types/payouts'
 import { formatDate } from '../helpers/format-payout-date'
 import { SettingsHeader } from '../widgets/settings-chrome'
 import { AddPayoutAccountModal } from '../widgets/add-payout-account-modal'
 import { ChangePayoutPinModal } from '../widgets/change-payout-pin-modal'
 import { PayoutAccountsTable } from '../widgets/payout-accounts-table'
 
-const SCHEDULES = [
-  { value: 'daily_6am', label: 'Every day at 6:00 am' },
-  { value: 'weekdays_6am', label: 'Weekdays at 6:00 am' },
-  { value: 'weekly_mon_6am', label: 'Every Monday at 6:00 am' },
+// Schedule presets → the server scheme (frequency + weekday). Times are Lagos time (the scheme's `time`).
+const SCHEDULES: ReadonlyArray<{ value: string; label: string; frequency: AutoPayoutSetting['frequency']; weekday: number }> = [
+  { value: 'daily', label: 'Every day at 6:00 am', frequency: 'daily', weekday: 1 },
+  { value: 'weekdays', label: 'Weekdays at 6:00 am', frequency: 'weekdays', weekday: 1 },
+  { value: 'weekly_mon', label: 'Every Monday at 6:00 am', frequency: 'weekly', weekday: 1 },
 ]
+const scheduleValue = (a: AutoPayoutSetting) =>
+  a.frequency === 'weekly' ? 'weekly_mon' : a.frequency === 'weekdays' ? 'weekdays' : 'daily'
+const NO_AUTO: AutoPayoutSetting = { enabled: false, accountId: '', minAmountMinor: 0, time: '06:00', frequency: 'daily', weekday: 1 }
 const MINIMUMS = [1000, 2000, 5000, 10000, 20000, 50000]
 const APPROVERS = [
   { value: 'owners_only', label: 'Owners only' },
@@ -60,12 +65,35 @@ export function PayoutsTab() {
   const setDefaultM = useSetDefaultAccount()
   const gate = usePinGate()
   const { prefs, isLoading, savePatch } = usePreferences()
+  const autoQ = useAutoPayoutSetting()
+  const saveAuto = useSaveAutoPayout()
   const [addOpen, setAddOpen] = useState(false)
   const [pinOpen, setPinOpen] = useState(false)
 
   const accounts = accountsQ.data ?? []
   const save = (patch: Parameters<typeof savePatch>[0]) =>
     savePatch(patch, { onError: () => toast('Could not save that change.', 'error') })
+
+  const auto = autoQ.data ?? NO_AUTO
+  const defaultAccount = accounts.find((a) => a.isDefault) ?? accounts[0]
+  // Whole-document save behind a fresh PIN reference (the server requires it for every change here).
+  const saveAutoSetting = (next: AutoPayoutSetting, title: string) =>
+    gate
+      .run('payout.auto-settings', (pinRef) => saveAuto.mutateAsync({ ...next, ...(pinRef ? { pinRef } : {}) }), { title })
+      .then(() => toast('Payout settings saved', 'success'))
+      .catch((e: unknown) => {
+        if (!(e instanceof PinCancelledError)) toast('Could not save payout settings.', 'error')
+      })
+  const toggleAuto = (on: boolean) => {
+    if (on && !pinQ.data?.isSet) return toast('Set a payout PIN first — automatic payouts need one.', 'error')
+    if (on && !defaultAccount) return toast('Add a payout account first.', 'error')
+    return saveAutoSetting(
+      { ...auto, enabled: on, accountId: on ? (auto.accountId || defaultAccount?.id || '') : auto.accountId },
+      on ? 'Turn on automatic payouts' : 'Turn off automatic payouts',
+    )
+  }
+  const minNaira = auto.minAmountMinor / 100
+  const minOptions = MINIMUMS.includes(minNaira) || minNaira === 0 ? MINIMUMS : [...MINIMUMS, minNaira].sort((a, b) => a - b)
 
   if (isLoading) {
     return (
@@ -122,14 +150,21 @@ export function PayoutsTab() {
           <SettingRow
             title="Automatic payouts"
             description="Send your available balance to the default account on a schedule, with no request needed."
-            control={<Switch checked={prefs.autoPayouts} onCheckedChange={(v) => save({ autoPayouts: v })} aria-label="Automatic payouts" />}
+            control={<Switch checked={auto.enabled} onCheckedChange={toggleAuto} disabled={saveAuto.isPending} aria-label="Automatic payouts" />}
           />
           <Divider />
           <SettingRow
             title="Payout schedule"
-            description="When automatic payouts run. Weekends and public holidays move to the next working day."
+            description="When automatic payouts run, in Lagos time. Each schedule sends once per day or week."
             control={
-              <Select value={prefs.payoutSchedule} onChange={(e) => save({ payoutSchedule: e.target.value })} aria-label="Payout schedule">
+              <Select
+                value={scheduleValue(auto)}
+                onChange={(e) => {
+                  const p = SCHEDULES.find((x) => x.value === e.target.value)
+                  if (p) void saveAutoSetting({ ...auto, frequency: p.frequency, weekday: p.weekday }, 'Change payout schedule')
+                }}
+                aria-label="Payout schedule"
+              >
                 {SCHEDULES.map((s) => (
                   <option key={s.value} value={s.value}>
                     {s.label}
@@ -143,8 +178,12 @@ export function PayoutsTab() {
             title="Minimum payout"
             description="Automatic and manual payouts below this amount wait until the balance is higher."
             control={
-              <Select value={String(prefs.minPayout)} onChange={(e) => save({ minPayout: Number(e.target.value) })} aria-label="Minimum payout">
-                {MINIMUMS.map((m) => (
+              <Select
+                value={String(minNaira)}
+                onChange={(e) => void saveAutoSetting({ ...auto, minAmountMinor: Number(e.target.value) * 100 }, 'Change minimum payout')}
+                aria-label="Minimum payout"
+              >
+                {minOptions.map((m) => (
                   <option key={m} value={m}>
                     {naira(m)}
                   </option>

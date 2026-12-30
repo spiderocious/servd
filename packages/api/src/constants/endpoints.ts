@@ -69,6 +69,14 @@ export const EP = {
   REF_BANKS: '/ref/banks',
   /** Contact support (C-07): public POST, rate-limited per IP. */
   SUPPORT_REQUESTS: '/support/requests',
+  /** C-07 tickets (signed-in users: their OWN conversations only). */
+  SUPPORT_TICKETS: '/support/tickets',
+  SUPPORT_TICKET: (id: string) => `/support/tickets/${id}`,
+  SUPPORT_TICKET_MESSAGES: (id: string) => `/support/tickets/${id}/messages`,
+  SUPPORT_TICKET_RESOLVE: (id: string) => `/support/tickets/${id}/resolve`,
+  SUPPORT_TICKET_REOPEN: (id: string) => `/support/tickets/${id}/reopen`,
+  SUPPORT_UNREAD: '/support/unread',
+  SUPPORT_PREFILL: '/support/prefill',
 
   /* Tax */
   OWNER_TAXES: '/owner/taxes',
@@ -212,6 +220,8 @@ export const EP = {
 
   /* Table — tables & QR + scan analytics */
   OWNER_TABLES: '/owner/tables',
+  /** C-02 bulk actions (pause|resume|delete|move-area|menu-groups) with per-table results. */
+  OWNER_TABLES_BULK: '/owner/table-bulk',
   OWNER_TABLE: (id: string) => `/owner/tables/${id}`,
   OWNER_TABLE_PAUSE: (id: string) => `/owner/tables/${id}/pause`,
   OWNER_TABLE_RESUME: (id: string) => `/owner/tables/${id}/resume`,
@@ -236,6 +246,14 @@ export const EP = {
   OWNER_AISNAP_JOBS: '/owner/aisnap/jobs',
   OWNER_AISNAP_JOB: (id: string) => `/owner/aisnap/jobs/${id}`,
   OWNER_AISNAP_JOB_PUBLISH: (id: string) => `/owner/aisnap/jobs/${id}/publish`,
+  OWNER_AISNAP_JOB_RETRY: (id: string) => `/owner/aisnap/jobs/${id}/retry`,
+  /** C-05 draft photo sessions: add pages as they're taken, resume later, submit to read. */
+  OWNER_AISNAP_DRAFTS: '/owner/aisnap/drafts',
+  OWNER_AISNAP_DRAFT: (id: string) => `/owner/aisnap/drafts/${id}`,
+  OWNER_AISNAP_DRAFT_PAGES: (id: string) => `/owner/aisnap/drafts/${id}/pages`,
+  OWNER_AISNAP_DRAFT_PAGE: (id: string, index: number) => `/owner/aisnap/drafts/${id}/pages/${index}`,
+  OWNER_AISNAP_DRAFT_ORDER: (id: string) => `/owner/aisnap/drafts/${id}/order`,
+  OWNER_AISNAP_DRAFT_SUBMIT: (id: string) => `/owner/aisnap/drafts/${id}/submit`,
 
   /* Owner audit log (#14) + its PDF export (note-01 #11). POST enqueues a render job (202 + job id);
    * poll the export GET until status==='ready'. `?action=&since=&limit=` carry the same filters. */

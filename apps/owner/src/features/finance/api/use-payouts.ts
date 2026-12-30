@@ -48,12 +48,21 @@ export function useAutoPayout() {
   })
 }
 
-/** Toggle/configure automatic payouts. Enabling needs a destination account id. */
+export interface AutoPayoutInput {
+  enabled: boolean
+  accountId?: string
+  minAmountMinor?: number
+  time?: string
+  frequency?: AutoPayout['frequency']
+  weekday?: number
+}
+
+/** Toggle/configure automatic payouts (PIN-gated: pass the pinRef). Enabling needs a destination account id. */
 export function useSetAutoPayout() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (vars: { enabled: boolean; accountId?: string; minAmountMinor?: number; time?: string }) =>
-      apiClient.put<AutoPayout>(EP.OWNER_AUTO_PAYOUT, vars),
+    mutationFn: ({ pinRef, ...vars }: AutoPayoutInput & { pinRef?: string }) =>
+      apiClient.put<AutoPayout>(EP.OWNER_AUTO_PAYOUT, vars, { headers: pinHeaders(pinRef) }),
     onSuccess: () => qc.invalidateQueries({ queryKey: payoutKeys.autoPayout() }),
   })
 }
@@ -90,7 +99,7 @@ export function useResolveAccount(bankCode: string, accountNumber: string) {
 export function useRequestPayout() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ pinRef, ...vars }: { accountId: string; amountMinor: number; pinRef?: string }) =>
+    mutationFn: ({ pinRef, ...vars }: { accountId: string; amountMinor: number; note?: string; pinRef?: string }) =>
       apiClient.post<Payout>(EP.OWNER_PAYOUTS, vars, { idempotencyKey: crypto.randomUUID(), headers: pinHeaders(pinRef) }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: payoutKeys.payouts() })

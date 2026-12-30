@@ -18,6 +18,8 @@ export interface SupportRequestResult {
   /** The human reference, e.g. `SV-2481`. */
   ref: string
   name: string
+  /** The ticket id when the sender is signed in (the panel opens its thread). */
+  id?: string
 }
 
 /** Sends a contact-support request (public endpoint, so it works signed out). Throws an `ApiError`

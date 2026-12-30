@@ -6,16 +6,29 @@ const SOURCE_APP = 'owner'
 
 type Opener = (context?: string) => void
 let opener: Opener | null = null
+/** The signed-in Help & support panel (mounted inside the shell, where the query client lives). */
+let panelOpener: Opener | null = null
+
+/** Registers the panel host; returns the unregister function (for effect cleanup). */
+export function registerPanelOpener(fn: Opener): () => void {
+  panelOpener = fn
+  return () => {
+    if (panelOpener === fn) panelOpener = null
+  }
+}
 
 /** Opens the Contact support dialog (C-07) from anywhere — the 404 page, the error page, a "Help" row.
  * Falls back to the support mailbox if the host isn't mounted yet. */
 export function openContactSupport(context?: string): void {
-  if (opener) opener(context)
+  // Signed in + the panel is mounted (inside the shell): the full Help & support (conversations). Otherwise the plain
+  // dialog (signed out, a crash above the providers, the 404 page).
+  if (panelOpener && tokenStore.getAccessToken() !== null) panelOpener(context)
+  else if (opener) opener(context)
   else window.location.assign('mailto:team@getservd.io')
 }
 
 /** One-line details attached to every request: where it happened, the browser and the time. */
-function describeContext(extra?: string): string {
+export function describeContext(extra?: string): string {
   const when = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
   const parts = [extra, `${window.location.host}${window.location.pathname}`, describeBrowser(), when]
   return parts.filter(Boolean).join(' · ')

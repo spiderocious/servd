@@ -1,4 +1,5 @@
 import { openContactSupport } from '../../app/contact-support'
+import { useSupportUnread } from '../../app/support/use-support'
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
@@ -49,6 +50,7 @@ export function MoreScreen() {
   const navigate = useNavigate()
   const { user, logout } = useAuth()
   const { theme, toggleTheme } = useTheme()
+  const supportUnread = useSupportUnread()
   const { data: business } = useBusinessProfile()
   const { data: branch } = useBranch(user?.homeBranchId)
 
@@ -128,6 +130,7 @@ export function MoreScreen() {
         <ListRow
           leading={<MutedIcon><HelpCircle size={20} /></MutedIcon>}
           title="Help & support"
+          {...(supportUnread > 0 ? { status: <Badge variant="brand">{supportUnread}</Badge> } : {})}
           onClick={() => openContactSupport()}
         />
       </Group>

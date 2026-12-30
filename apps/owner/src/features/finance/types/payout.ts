@@ -17,10 +17,17 @@ export interface PayoutAccount {
   verified: boolean
   isDefault: boolean
   createdAt: string
+  /** A new account can receive payouts from this time (24h cooldown); null once usable. */
+  readyAt?: string | null
 }
 
 export interface Payout {
   id: string
+  /** Human reference, e.g. "PO-1042". */
+  reference: string
+  note: string | null
+  /** Who asked; null for an automatic payout. */
+  requestedBy: { id: string; name: string } | null
   accountId: string | null
   amount: Money
   status: PayoutStatus
@@ -63,6 +70,9 @@ export interface AutoPayout {
   accountId: string
   minAmountMinor: number
   time: string
+  /** Lagos-time schedule: daily | weekdays | weekly (on `weekday`, 0=Sun…6=Sat). */
+  frequency: 'daily' | 'weekdays' | 'weekly'
+  weekday: number
 }
 
 export interface Bank {

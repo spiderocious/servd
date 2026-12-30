@@ -7,6 +7,11 @@
  */
 export const EP_ADMIN = {
   /* Auth (public — no admin token) */
+  /* Support inbox (C-07, permission admin:support) */
+  SUPPORT_TICKETS: '/admin/support/tickets',
+  SUPPORT_TICKET: (id: string) => `/admin/support/tickets/${id}`,
+  SUPPORT_REPLY: (id: string) => `/admin/support/tickets/${id}/reply`,
+  SUPPORT_NOTES: (id: string) => `/admin/support/tickets/${id}/notes`,
   AUTH_LOGIN: '/admin/auth/login',
   AUTH_VERIFY: '/admin/auth/verify',
   ME: '/admin/me',

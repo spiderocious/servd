@@ -39,6 +39,19 @@ describe('Finance · Sales (mock mode)', () => {
     expect(await screen.findByText('#SV-2486')).toBeInTheDocument()
   })
 
+  it('pages the history server-side with real tab totals and the new columns', async () => {
+    const user = userEvent.setup()
+    renderAt(<FinanceSalesScreen />, '/owner/payouts')
+    expect(await screen.findByText('Showing 8 of 24 sales')).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Items' })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'VAT' })).toBeInTheDocument()
+    // Tab totals come from the counts endpoint, not the loaded page (24 total).
+    expect(await screen.findByRole('radio', { name: /All\s+24/ })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Page 2' }))
+    expect(await screen.findByText('#SV-2478')).toBeInTheDocument()
+    expect(screen.queryByText('#SV-2486')).not.toBeInTheDocument()
+  })
+
   it('opens a sale drawer with the breakdown', async () => {
     renderAt(<FinanceSalesScreen />, '/owner/payouts')
     await userEvent.click(await screen.findByText('#SV-2485'))
@@ -52,15 +65,37 @@ describe('Finance · Sales (mock mode)', () => {
 describe('Finance · Payout requests (mock mode)', () => {
   it('shows the balance and the payouts table', async () => {
     renderAt(<PayoutRequestsScreen />, '/owner/payouts/requests')
-    expect(await screen.findByRole('heading', { name: 'Payout requests' })).toBeInTheDocument()
-    expect(await screen.findByText('Available balance')).toBeInTheDocument()
-    expect(await screen.findByRole('table', { name: 'Payout requests' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Finance', level: 1 })).toBeInTheDocument()
+    expect(await screen.findByText('Available to withdraw')).toBeInTheDocument()
+    expect(await screen.findByRole('table', { name: 'Payout history' })).toBeInTheDocument()
+    // The Figma columns + status chips, with the status tabs counting the month's payouts.
+    expect(screen.getByRole('columnheader', { name: 'Reference' })).toBeInTheDocument()
+    expect(await screen.findByText('PO-1042')).toBeInTheDocument()
+    expect(screen.getAllByText('Tunde Bello').length).toBeGreaterThan(0)
+  })
+
+  it('walks Request payout → Confirm with PIN → Payout on its way', async () => {
+    const user = userEvent.setup()
+    renderAt(<PayoutRequestsScreen />, '/owner/payouts/requests')
+    await screen.findByText('PO-1042')
+    await user.click(screen.getAllByRole('button', { name: 'Request payout' })[0] as HTMLElement)
+    const dialog = await screen.findByRole('dialog', {}, { timeout: 4000 })
+    // Wait for the accounts to load and the default one to be chosen before continuing.
+    await within(dialog).findByRole('radio', { checked: true }, { timeout: 4000 })
+    await user.type(within(dialog).getByRole('textbox', { name: 'Amount' }), '5000')
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }))
+    expect(await screen.findByText('Confirm payout', {}, { timeout: 4000 })).toBeInTheDocument()
+    await user.click(screen.getByLabelText('Digit 1 of 4'))
+    await user.paste('4821')
+    await user.click(screen.getByRole('button', { name: /^Send/ }))
+    expect(await screen.findByText('Payout on its way', {}, { timeout: 4000 })).toBeInTheDocument()
+    expect(screen.getByText(/Reference PO-/)).toBeInTheDocument()
   })
 
   it('deep-links a payout into the drawer', async () => {
     renderAt(
       <PayoutRequestsScreen />,
-      '/owner/payouts/requests/po_03',
+      '/owner/payouts/requests/po_1041',
       '/owner/payouts/requests/:payoutId',
     )
     const dialog = await screen.findByRole('dialog')
@@ -72,7 +107,7 @@ describe('Finance · Payout requests (mock mode)', () => {
 describe('Finance · Payout accounts (mock mode)', () => {
   async function openAndFill(number: string) {
     renderAt(<PayoutAccountsScreen />, '/owner/payouts/accounts')
-    expect(await screen.findByRole('heading', { name: 'Payout accounts' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Finance', level: 1 })).toBeInTheDocument()
     expect(await screen.findByText('••••4417')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: /Add account/ }))

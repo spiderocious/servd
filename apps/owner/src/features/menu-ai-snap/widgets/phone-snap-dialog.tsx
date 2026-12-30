@@ -7,11 +7,13 @@ export interface PhoneSnapDialogProps {
   onClose: () => void
   /** Called with every photo URL the phone sent when the owner presses "Done". */
   onDone: (urls: string[]) => void
+  /** Makes sure a draft exists (creating it if needed) and returns its id, so the phone's photos land in it. */
+  ensureDraft?: () => Promise<string>
 }
 
 /** "Snap with your phone" (Figma 6060:30685): a QR code for a 10-minute, one-purpose link; photos taken on the
  * phone show up here straight away. "Done, see N photos" adds them to the AI-Snap page list. */
-export function PhoneSnapDialog({ open, onClose, onDone }: Readonly<PhoneSnapDialogProps>) {
+export function PhoneSnapDialog({ open, onClose, onDone, ensureDraft }: Readonly<PhoneSnapDialogProps>) {
   const create = useCreatePhoneSession()
   const [session, setSession] = useState<PhoneSession | null>(null)
   const live = usePhoneSession(open ? session?.token : undefined).data
@@ -21,7 +23,15 @@ export function PhoneSnapDialog({ open, onClose, onDone }: Readonly<PhoneSnapDia
       setSession(null)
       return
     }
-    create.mutate(undefined, { onSuccess: (s) => s && setSession(s) })
+    let cancelled = false
+    void (async () => {
+      const draftId = ensureDraft ? await ensureDraft().catch(() => null) : null
+      if (cancelled) return
+      create.mutate(draftId, { onSuccess: (s) => s && !cancelled && setSession(s) })
+    })()
+    return () => {
+      cancelled = true
+    }
   }, [open])
 
   const photos = live?.photos ?? []

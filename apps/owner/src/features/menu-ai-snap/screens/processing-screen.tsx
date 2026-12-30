@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
 import { Box, Row, ServdMark, Spinner, Stack, Text } from '@servd/ui'
 import { Camera, Check, CheckCircle2, Clock, Eye, Pencil } from '@icons'
-import { useAiSnapJob } from '../api/use-aisnap'
+import { retryJob, useAiSnapJob } from '../api/use-aisnap'
 import { ReadFailedView, type ReadFailureKind } from '../widgets/read-failed-view'
 
 type StepStatus = 'done' | 'running' | 'pending'
@@ -60,6 +60,7 @@ export function AiSnapProcessingScreen() {
   const [tip, setTip] = useState(0)
   const navigatedRef = useRef(false)
   const [failure, setFailure] = useState<ReadFailureKind | null>(null)
+  const [retrying, setRetrying] = useState(false)
 
   const jobQ = useAiSnapJob(jobId, true)
   const job = jobQ.data ?? null
@@ -77,7 +78,9 @@ export function AiSnapProcessingScreen() {
       navigate(ROUTES.OWNER.MENU_AI_SNAP_REVIEW.absPath, { state: { menuName, groupId, jobId: job.id }, replace: true })
     } else if (job.status === 'failed') {
       navigatedRef.current = true
-      setFailure(job.failureReason?.includes('not a menu') || job.failureReason?.includes('no dishes') ? 'no-dishes' : 'interrupted')
+      const outcomes = job.pages.map((p) => p.outcome)
+      const nothingFound = outcomes.length > 0 && outcomes.every((o) => o === 'no_dishes' || o === 'not_menu')
+      setFailure(nothingFound || job.failureReason?.includes('not a menu') || job.failureReason?.includes('no dishes') ? 'no-dishes' : 'interrupted')
     }
   }, [job, menuName, groupId, navigate])
 
@@ -99,10 +102,27 @@ export function AiSnapProcessingScreen() {
       <ReadFailedView
         kind={failure}
         menuName={menuName}
-        pageRefs={job?.sourceImageRefs ?? []}
+        pages={job?.pages ?? []}
         onClose={back}
         onEnterManually={() => navigate(ROUTES.OWNER.MENU_ADD_MANUAL.absPath, { state: { menuName } })}
         onRetry={back}
+        retrying={retrying}
+        onTryAgain={async () => {
+          if (!jobId || retrying) return
+          setRetrying(true)
+          try {
+            // Re-read the SAME saved pages (no re-upload); the screen goes back to polling the job.
+            await retryJob(jobId)
+            await jobQ.refetch()
+            navigatedRef.current = false
+            setFailure(null)
+            setCurrent(0)
+          } catch {
+            back()
+          } finally {
+            setRetrying(false)
+          }
+        }}
         onFinishLater={() => navigate(ROUTES.OWNER.MENU.absPath)}
       />
     )

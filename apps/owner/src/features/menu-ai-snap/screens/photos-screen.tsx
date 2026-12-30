@@ -3,27 +3,16 @@
 // @figma-part "Photos" (owner.aisnap-photos)
 // @figma-part "Tips" (owner.aisnap-photos)
 // @figma-part "Viewfinder" (owner.aisnap-photos)
-import { useRef, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useCallback, useRef, useState } from 'react'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
-import { Box, Button, Flex, Grid, Row, SnapTipsCard, Spacer, Stack, Text, useToast } from '@servd/ui'
+import { Box, Button, Flex, Grid, Row, SnapTipsCard, Spacer, Stack, Text, useBreakpoint, useToast } from '@servd/ui'
 import { Camera, ImageIcon, Sparkles, Trash2, X, XCircle } from '@icons'
-import { MAX_FILES, isPdf, sizeLabel, validateSourceFiles, type RejectedFile } from '../helpers/validate-source-files'
-import { isBlurry } from '../helpers/blur-check'
+import { MAX_FILES, sizeLabel, validateSourceFiles, type RejectedFile } from '../helpers/validate-source-files'
 import { PhoneSnapDialog } from '../widgets/phone-snap-dialog'
 import { SnapStepper } from '../widgets/snap-stepper'
-import { analysePhotos } from '../api/use-aisnap'
-
-interface Photo {
-  id: string
-  /** The picked file, or null for a photo the phone already uploaded (then `remoteUrl` is set). */
-  file: File | null
-  remoteUrl?: string
-  /** Advisory sharpness result: true = looks blurry, null/undefined = unknown or fine. */
-  blurry?: boolean | null
-  /** Object URL for a photo thumbnail; null for a PDF (shown as a file tile). */
-  previewUrl: string | null
-}
+import { PhonePhotosFlow } from '../widgets/phone-photos-flow'
+import { useDraftSession } from '../api/use-draft-session'
 
 const TIPS = [
   'Lay the menu flat in good light, with no glare',
@@ -63,7 +52,21 @@ export function AiSnapPhotosScreen() {
     else navigate(ROUTES.OWNER.MENU_ADD.absPath)
   }
 
-  const [photos, setPhotos] = useState<Photo[]>([])
+  // The photo session is a DRAFT on the server: the first photo creates it, every photo uploads as it is added, and the
+  // draft id lives in the URL so a refresh (or "Resume" from the Menus list) picks up where the owner left off.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const onDraftCreated = useCallback(
+    (id: string) => setSearchParams((p) => { const n = new URLSearchParams(p); n.set('draft', id); return n }, { replace: true }),
+    [setSearchParams],
+  )
+  const session = useDraftSession({
+    initialDraftId: searchParams.get('draft'),
+    ...(state?.menuName ? { menuName: state.menuName } : {}),
+    ...(groupId ? { menuGroupId: groupId } : {}),
+    onDraftCreated,
+  })
+  const { photos } = session
+  const isPhone = useBreakpoint() === 'base'
   const [busy, setBusy] = useState(false)
   const [rejected, setRejected] = useState<RejectedFile[]>([])
   const [dragOver, setDragOver] = useState(false)
@@ -74,46 +77,28 @@ export function AiSnapPhotosScreen() {
     if (!files) return
     const { accepted, rejected: bad } = validateSourceFiles(Array.from(files), MAX_FILES - photos.length)
     setRejected(bad)
-    if (accepted.length === 0) return
-    const next = accepted.map((file) => ({
-      id: `${file.name}-${file.size}-${Date.now()}-${Math.random()}`,
-      file,
-      previewUrl: isPdf(file) ? null : URL.createObjectURL(file),
-    }))
-    setPhotos((prev) => [...prev, ...next])
-    // Advisory blur check, off the click path; a tile gets its warning when the result lands.
-    next.forEach((p) => {
-      if (p.file) void isBlurry(p.file).then((b) => setPhotos((prev) => prev.map((x) => (x.id === p.id ? { ...x, blurry: b } : x))))
-    })
+    if (accepted.length > 0) session.addFiles(accepted)
   }
 
   /** Drag a page tile onto another to reorder (the order is the page order the AI reads). */
   const [dragId, setDragId] = useState<string | null>(null)
   function movePhoto(fromId: string, toId: string) {
-    if (fromId === toId) return
-    setPhotos((prev) => {
-      const from = prev.findIndex((p) => p.id === fromId)
-      const to = prev.findIndex((p) => p.id === toId)
-      if (from < 0 || to < 0) return prev
-      const next = [...prev]
-      const [moved] = next.splice(from, 1)
-      if (moved) next.splice(to, 0, moved)
-      return next
-    })
+    if (fromId === toId || session.uploading) return
+    const ids = photos.map((p) => p.id)
+    const from = ids.indexOf(fromId)
+    const to = ids.indexOf(toId)
+    if (from < 0 || to < 0) return
+    ids.splice(to, 0, ids.splice(from, 1)[0] as string)
+    void session.reorder(ids)
   }
 
-  function removePhoto(id: string) {
-    setPhotos((prev) => prev.filter((p) => p.id !== id))
-  }
+  const removePhoto = (id: string) => void session.remove(id)
 
   async function readPhotos() {
     if (photos.length === 0 || busy) return
     setBusy(true)
     try {
-      const job = await analysePhotos(
-        photos.map((p) => p.file ?? (p.remoteUrl as string)),
-        { menuGroupId: groupId, ...(state?.menuName ? { menuName: state.menuName } : {}) },
-      )
+      const job = await session.submit()
       navigate(ROUTES.OWNER.MENU_AI_SNAP_PROCESSING.absPath, {
         state: { menuName, groupId, jobId: job.id, photoCount: photos.length },
       })
@@ -121,6 +106,26 @@ export function AiSnapPhotosScreen() {
       toast('Could not read those photos. Check your connection and try again.', 'error')
       setBusy(false)
     }
+  }
+
+  /** "Save and finish later": the draft is already saved on the server — just go back to Menus (it can be resumed there). */
+  const saveForLater = () => {
+    toast('Saved. Pick up where you left off from Menus.', 'success')
+    navigate(ROUTES.OWNER.MENU.absPath)
+  }
+
+  if (isPhone) {
+    return (
+      <PhonePhotosFlow
+        session={session}
+        menuName={menuName}
+        onRead={() => void readPhotos()}
+        readBusy={busy}
+        onSaveLater={saveForLater}
+        onClose={goBack}
+        onManual={() => navigate(ROUTES.OWNER.MENU_ADD_MANUAL.absPath, { state: { menuName } })}
+      />
+    )
   }
 
   return (
@@ -162,7 +167,10 @@ export function AiSnapPhotosScreen() {
         <Button variant="secondary" size="sm" onClick={() => navigate(ROUTES.OWNER.MENU_ADD_MANUAL.absPath, { state: { menuName } })}>
           Enter manually instead
         </Button>
-        <Button size="sm" leftIcon={<Sparkles size={16} />} loading={busy} disabled={photos.length === 0} onClick={() => void readPhotos()}>
+        <Button variant="secondary" size="sm" disabled={photos.length === 0 || session.uploading} onClick={saveForLater}>
+          Save and finish later
+        </Button>
+        <Button size="sm" leftIcon={<Sparkles size={16} />} loading={busy} disabled={photos.length === 0 || session.uploading || session.failed} onClick={() => void readPhotos()}>
           {photos.length > 0 ? `Read ${photos.length} ${photos.length === 1 ? 'photo' : 'photos'}` : 'Read photos'}
         </Button>
       </Box>
@@ -303,7 +311,7 @@ export function AiSnapPhotosScreen() {
                           aspectRatio: '3 / 4',
                           borderRadius: 12,
                           overflow: 'hidden',
-                          border: photo.blurry ? '2px solid var(--color-warning)' : '1px solid var(--color-border)',
+                          border: photo.state === 'blurry' ? '2px solid var(--color-warning)' : photo.state === 'error' ? '2px solid var(--color-negative)' : '1px solid var(--color-border)',
                           background: 'var(--color-badge-bg)',
                         }}
                       >
@@ -317,6 +325,11 @@ export function AiSnapPhotosScreen() {
                             </Text>
                           </Stack>
                         )}
+                        {photo.state === 'uploading' ? (
+                          <Box style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 5, background: 'rgba(0,0,0,0.2)' }}>
+                            <Box style={{ height: '100%', width: `${Math.round(photo.progress * 100)}%`, background: 'var(--color-brand)' }} />
+                          </Box>
+                        ) : null}
                         <Box style={{ position: 'absolute', top: 8, left: 8, padding: '2px 8px', borderRadius: 999, background: 'var(--color-panel-bg)', fontSize: 12, fontWeight: 600 }}>
                           {`Page ${i + 1}`}
                         </Box>
@@ -329,7 +342,21 @@ export function AiSnapPhotosScreen() {
                           <Trash2 size={15} />
                         </Box>
                       </Box>
-                      {photo.blurry ? (
+                      {photo.state === 'uploading' ? (
+                        <Text size="xs" tone="text-muted">{`Uploading ${Math.round(photo.progress * 100)}%`}</Text>
+                      ) : photo.state === 'error' ? (
+                        <Text size="xs" weight="semibold" style={{ color: 'var(--color-negative)' }}>
+                          Upload failed.{' '}
+                          <Box as="button" onClick={() => session.retryUpload(photo.id)} style={{ cursor: 'pointer', color: 'var(--color-brand)', background: 'none', border: 0, padding: 0, fontSize: 'inherit', fontWeight: 600 }}>
+                            Try again
+                          </Box>
+                        </Text>
+                      ) : photo.state === 'good' ? (
+                        <Text size="xs" weight="semibold" style={{ color: 'var(--color-positive)' }}>
+                          Looks good
+                        </Text>
+                      ) : null}
+                      {photo.state === 'blurry' ? (
                         <Stack>
                           <Text size="xs" weight="semibold" style={{ color: 'var(--color-warning)' }}>
                             Looks blurry
@@ -374,10 +401,10 @@ export function AiSnapPhotosScreen() {
       <PhoneSnapDialog
         open={phoneOpen}
         onClose={() => setPhoneOpen(false)}
-        onDone={(urls) => {
-          const have = new Set(photos.map((p) => p.remoteUrl).filter(Boolean))
-          const fresh = urls.filter((u) => !have.has(u)).slice(0, MAX_FILES - photos.length)
-          setPhotos((prev) => [...prev, ...fresh.map((u) => ({ id: `phone-${u}`, file: null, remoteUrl: u, previewUrl: null }))])
+        ensureDraft={session.ensureDraft}
+        onDone={() => {
+          // The phone's photos were added straight into the draft — just refresh from it.
+          void session.syncFromServer()
           setPhoneOpen(false)
         }}
       />

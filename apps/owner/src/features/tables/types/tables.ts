@@ -15,6 +15,8 @@ export interface OwnerTable {
   createdAt: string
   qrUrl?: string
   scansToday?: number
+  /** The table's live open session (guests seated), null when free. */
+  occupancy?: { sessionId: string; seatedCount: number | null; openedAt: string } | null
   /** Only on GET /owner/tables/:id (single table); omitted on the list view. */
   menuGroupIds?: string[]
   /** note-2 #42: the readable short-link code printed under the QR; null = only the random QR code. */

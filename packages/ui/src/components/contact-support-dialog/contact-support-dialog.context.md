@@ -8,10 +8,12 @@ since: 0.4.0
 props:
   - { name: open, type: boolean, default: undefined }
   - { name: onClose, type: "() => void", default: undefined }
-  - { name: onSubmit, type: "(values: ContactSupportValues) => Promise<{ ref: string }>", default: undefined }
+  - { name: onSubmit, type: "(values: ContactSupportValues) => Promise<{ ref: string; id?: string }>", default: undefined }
   - { name: onUpload, type: "(file: File) => Promise<string>", default: undefined }
   - { name: defaultName, type: string, default: "''" }
   - { name: defaultContact, type: string, default: "''" }
+  - { name: repliesInApp, type: boolean, default: "false" }
+  - { name: onViewConversation, type: "(ticketId: string) => void", default: undefined }
   - { name: contextLine, type: string, default: undefined }
   - { name: topics, type: "ReadonlyArray<SupportTopic>", default: DEFAULT_SUPPORT_TOPICS }
 states: [form, sending, error, sent]

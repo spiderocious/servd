@@ -14,6 +14,7 @@ export const ADMIN_PERM = {
   MONEY: 'admin:money',
   DASHBOARDS: 'admin:dashboards',
   CALL_REASONS: 'admin:call-reasons',
+  SUPPORT: 'admin:support',
 } as const
 export type AdminPerm = (typeof ADMIN_PERM)[keyof typeof ADMIN_PERM]
 

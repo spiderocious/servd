@@ -13,7 +13,10 @@ export interface PhoneSession {
 
 /** Owner side: start a phone session (returns the link to show as a QR). */
 export function useCreatePhoneSession() {
-  return useMutation({ mutationFn: () => apiClient.post<PhoneSession>(EP.OWNER_AISNAP_PHONE_SESSIONS, {}) })
+  return useMutation({
+    // With a draft id, photos the phone sends land IN the owner's draft job (one page list for desktop + phone).
+    mutationFn: (draftId?: string | null) => apiClient.post<PhoneSession>(EP.OWNER_AISNAP_PHONE_SESSIONS, draftId ? { draftId } : {}),
+  })
 }
 
 /** Owner side: poll the session for photos the phone has added. */

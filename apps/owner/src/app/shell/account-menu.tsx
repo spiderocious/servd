@@ -5,6 +5,8 @@ import { useAuth } from '@servd/api'
 import { Avatar, Button, Menu, Stack, Text } from '@servd/ui'
 import type { MenuItem } from '@servd/ui'
 import { Settings, HelpCircle, FileText } from '@icons'
+import { openContactSupport } from '../contact-support'
+import { useSupportUnread } from '../support/use-support'
 
 /**
  * The account dropdown behind the top-bar avatar. Uses the shared `Menu` with a `header` (avatar +
@@ -15,6 +17,7 @@ export function AccountMenu() {
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()
   const { user, logout } = useAuth()
+  const supportUnread = useSupportUnread()
 
   const items: MenuItem[] = [
     {
@@ -22,7 +25,11 @@ export function AccountMenu() {
       icon: <Settings size={16} />,
       onSelect: () => navigate(ROUTES.OWNER.SETTINGS.absPath),
     },
-    { label: 'Support', icon: <HelpCircle size={16} />, onSelect: () => {} },
+    {
+      label: supportUnread > 0 ? `Support (${supportUnread})` : 'Support',
+      icon: <HelpCircle size={16} />,
+      onSelect: () => openContactSupport(),
+    },
     { label: 'Terms and Conditions', icon: <FileText size={16} />, onSelect: () => {} },
     { label: 'Privacy Policy', icon: <FileText size={16} />, onSelect: () => {} },
   ]

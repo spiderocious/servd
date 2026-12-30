@@ -29,7 +29,7 @@ export interface ContactSupportDialogProps {
   open: boolean
   onClose: () => void
   /** Sends the request; resolves with the reference to show. Throw an `Error` (its message is shown) to fail. */
-  onSubmit: (values: ContactSupportValues) => Promise<{ ref: string }>
+  onSubmit: (values: ContactSupportValues) => Promise<{ ref: string; id?: string }>
   /** Uploads one screenshot and resolves with its URL. Omit when the sender is signed out → no attachments. */
   onUpload?: (file: File) => Promise<string>
   /** Prefill (signed-in senders). */
@@ -38,6 +38,11 @@ export interface ContactSupportDialogProps {
   /** The auto-attached details line, e.g. "Error 404 · getservd.io/menu/x · Chrome on Android · 7:52 PM". */
   contextLine?: string
   topics?: ReadonlyArray<SupportTopic>
+  /** Signed-in senders get replies inside Help & support (and by email): the confirmation says so, and a
+   * "View conversation" button appears when the request returned a ticket id. */
+  repliesInApp?: boolean
+  /** Called with the ticket id when the sender picks "View conversation" after sending. */
+  onViewConversation?: (ticketId: string) => void
 }
 
 export const DEFAULT_SUPPORT_TOPICS: ReadonlyArray<SupportTopic> = [
@@ -88,6 +93,8 @@ export function ContactSupportDialog({
   defaultContact = '',
   contextLine,
   topics = DEFAULT_SUPPORT_TOPICS,
+  repliesInApp = false,
+  onViewConversation,
 }: Readonly<ContactSupportDialogProps>) {
   const isMobile = useIsMobile()
   const fileRef = useRef<HTMLInputElement>(null)
@@ -98,7 +105,7 @@ export function ContactSupportDialog({
   const [files, setFiles] = useState<Attachment[]>([])
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | undefined>()
-  const [sent, setSent] = useState<{ ref: string; name: string; contact: string; withShot: boolean } | null>(null)
+  const [sent, setSent] = useState<{ ref: string; id?: string; name: string; contact: string; withShot: boolean } | null>(null)
 
   const uploading = files.some((f) => f.status === 'uploading')
   const valid = name.trim() !== '' && contact.trim().length >= 3 && message.trim().length >= 10 && !uploading
@@ -142,7 +149,7 @@ export function ContactSupportDialog({
     try {
       const attachments = files.filter((f) => f.status === 'done' && f.url).map((f) => f.url as string)
       const res = await onSubmit({ name: name.trim(), contact: contact.trim(), topic, message: message.trim(), attachments })
-      setSent({ ref: res.ref, name: name.trim(), contact: contact.trim(), withShot: attachments.length > 0 })
+      setSent({ ref: res.ref, ...(res.id ? { id: res.id } : {}), name: name.trim(), contact: contact.trim(), withShot: attachments.length > 0 })
     } catch (e) {
       setError(e instanceof Error ? e.message : 'We couldn’t send that. Please try again.')
     } finally {
@@ -175,11 +182,32 @@ export function ContactSupportDialog({
       <h2 className="mt-4 text-[22px] leading-7 font-semibold text-text">Message sent</h2>
       <p className="mt-2 text-[15px] leading-[22px] text-text-muted">
         {`Thanks, ${sent.name.split(/\s+/)[0] ?? sent.name}. We’ve got your message${sent.withShot ? ' and screenshot' : ''}, and we’ll reply ${
-          looksLikePhone(sent.contact) ? `on WhatsApp at ${sent.contact}` : `to ${sent.contact}`
+          repliesInApp
+            ? looksLikePhone(sent.contact)
+              ? 'here in Help & support'
+              : `here in Help & support and by email to ${sent.contact}`
+            : looksLikePhone(sent.contact)
+              ? `on ${sent.contact}`
+              : `to ${sent.contact}`
         } as soon as we can.`}
       </p>
       <span className="mt-4 rounded-pill bg-page px-4 py-2 text-[13px] leading-[18px] font-medium text-text">{`Reference: ${sent.ref}`}</span>
-      <Button className="mt-6" variant="primary" size="lg" fullWidth onClick={close}>
+      {sent.id && onViewConversation ? (
+        <Button
+          className="mt-6"
+          variant="secondary"
+          size="lg"
+          fullWidth
+          onClick={() => {
+            const id = sent.id
+            close()
+            if (id) onViewConversation(id)
+          }}
+        >
+          View conversation
+        </Button>
+      ) : null}
+      <Button className={sent.id && onViewConversation ? 'mt-3' : 'mt-6'} variant="primary" size="lg" fullWidth onClick={close}>
         Done
       </Button>
     </div>

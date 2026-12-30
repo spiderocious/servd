@@ -1,4 +1,4 @@
-import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiClient, EP } from '@servd/api'
 import type { OwnerArea, OwnerBranch, OwnerTable, SlugCheck, TableInput, TableQrInfo, TableUpdate } from '../types/tables'
 
@@ -11,7 +11,24 @@ export interface TablesFilter {
   areaId?: string | null
 }
 
+export interface TablesPageArgs extends TablesFilter {
+  /** Search over the table label or its area name (server-side). */
+  q?: string
+  page: number
+  pageSize: 10 | 25 | 50
+}
+
+/** One numbered page of the owner list (`GET /owner/tables?page=`), with the total across all pages. */
+export interface TablesPage {
+  tables: OwnerTable[]
+  total: number
+  page: number
+  pageSize: number
+}
+
 export const tablesKeys = {
+  /** A numbered page. Under the `tablesPrefix`, so every mutation's invalidation refreshes it too. */
+  page: (a: TablesPageArgs) => ['owner', 'tables', 'page', a.status ?? 'all', a.areaId ?? 'all', a.q ?? '', a.page, a.pageSize] as const,
   // The filter is part of the key so each status/area combination caches + refetches independently.
   tables: (f: TablesFilter = {}) =>
     ['owner', 'tables', f.status ?? 'all', f.areaId ?? 'all'] as const,
@@ -41,6 +58,22 @@ export function useTables(filter: TablesFilter = {}) {
       return apiClient.get<OwnerTable[]>(q ? `${EP.OWNER_TABLES}?${q}` : EP.OWNER_TABLES)
     },
     staleTime: 2 * 60 * 1000,
+  })
+}
+
+/** The paged, server-filtered owner list (C-02). The previous page stays on screen while the next loads. */
+export function useTablesPage(a: TablesPageArgs) {
+  return useQuery({
+    queryKey: tablesKeys.page(a),
+    queryFn: () => {
+      const qs = new URLSearchParams({ page: String(a.page), pageSize: String(a.pageSize) })
+      if (a.status) qs.set('status', a.status)
+      if (a.areaId) qs.set('area', a.areaId)
+      if (a.q?.trim()) qs.set('q', a.q.trim())
+      return apiClient.get<TablesPage>(`${EP.OWNER_TABLES}?${qs.toString()}`)
+    },
+    placeholderData: keepPreviousData,
+    staleTime: 30 * 1000,
   })
 }
 

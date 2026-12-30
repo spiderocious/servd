@@ -90,6 +90,9 @@ interface PaymentView {
 
 interface Payout {
   id: string
+  reference: string
+  note: string | null
+  requestedBy: { id: string; name: string } | null
   accountId: string | null
   amount: Money
   status: PayoutStatus
@@ -142,10 +145,31 @@ const ARCHIVE: ArchiveOrderView[] = Array.from({ length: 24 }, (_, i) => {
     paymentState: STATES[i % STATES.length] ?? 'paid',
     total: ngn(totalMinor),
     placedAt: hoursAgo(i * 3 + 1),
+    items: 1 + (i % 5),
+    paymentMethod: ['card', 'transfer', 'cash', 'ussd'][i % 4] ?? 'card',
+    gross: ngn(Math.round(totalMinor / 1.075)),
+    vat: ngn(totalMinor - Math.round(totalMinor / 1.075)),
   }
 })
 
 const PAGE = 8
+
+/** The archive rows under the query's filters (state/q/amount/table); `withState: false` ignores the state filter (tab totals). */
+function archiveFilter(sp: URLSearchParams, withState: boolean): ArchiveOrderView[] {
+  const states = sp.getAll('state').flatMap((v) => v.split(','))
+  const q = (sp.get('q') ?? '').trim().toLowerCase()
+  const min = sp.get('amountMin')
+  const max = sp.get('amountMax')
+  const tables = sp.getAll('table')
+  return ARCHIVE.filter((a) => {
+    if (withState && states.length > 0 && !states.includes(a.paymentState)) return false
+    if (q && !a.ref.toLowerCase().includes(q)) return false
+    if (min !== null && Number(a.total.amount) < Number(min)) return false
+    if (max !== null && Number(a.total.amount) > Number(max)) return false
+    if (tables.length > 0 && !(a.tableId && tables.includes(a.tableId))) return false
+    return true
+  })
+}
 
 // ── Sale detail + payments (keyed by archive id) ──────────────────────────────────────────────────
 
@@ -194,7 +218,7 @@ const BALANCE = { available: ngn(12_480_000) } // ₦124,800.00
 
 // Sprint 015 §8a: the restaurant's automatic-payout setting (mutable so the toggle round-trips in mock
 // mode). Starts OFF, matching the D-04 "Automatic payouts are off" default.
-let AUTO_PAYOUT = { enabled: false, accountId: '', minAmountMinor: 0, time: '06:00' }
+let AUTO_PAYOUT = { enabled: false, accountId: '', minAmountMinor: 0, time: '06:00', frequency: 'daily', weekday: 1 }
 
 const BANKS = [
   { code: '058', name: 'Guaranty Trust Bank' },
@@ -240,11 +264,18 @@ function requirePinRef(ctx: MockContext, purpose: string): void {
   PIN_REFS.delete(ref) // single-use
 }
 
-let payoutSeq = 3
+let payoutSeq = 1042
+const OWNER = { id: 'usr_owner', name: 'Adaeze Okafor' }
+const MANAGER = { id: 'usr_mgr', name: 'Tunde Bello' }
 const PAYOUTS: Payout[] = [
-  { id: 'po_01', accountId: 'pa_01', amount: ngn(5_000_000), status: 'completed', providerRef: 'PSG-PO-9001', receiptPdf: null, failureReason: null, createdAt: daysAgo(7), completedAt: daysAgo(7) },
-  { id: 'po_02', accountId: 'pa_01', amount: ngn(3_200_000), status: 'processing', providerRef: 'PSG-PO-9002', receiptPdf: null, failureReason: null, createdAt: daysAgo(2), completedAt: null },
-  { id: 'po_03', accountId: 'pa_02', amount: ngn(1_500_000), status: 'requested', providerRef: null, receiptPdf: null, failureReason: null, createdAt: hoursAgo(5), completedAt: null },
+  { id: 'po_1042', reference: 'PO-1042', note: 'Weekly payout', requestedBy: OWNER, accountId: 'pa_01', amount: ngn(85_000_000), status: 'processing', providerRef: 'PSG-PO-9042', receiptPdf: null, failureReason: null, createdAt: hoursAgo(3), completedAt: null },
+  { id: 'po_1041', reference: 'PO-1041', note: null, requestedBy: MANAGER, accountId: 'pa_02', amount: ngn(42_000_000), status: 'requested', providerRef: null, receiptPdf: null, failureReason: null, createdAt: hoursAgo(26), completedAt: null },
+  { id: 'po_1040', reference: 'PO-1040', note: null, requestedBy: OWNER, accountId: 'pa_01', amount: ngn(120_000_000), status: 'completed', providerRef: 'PSG-PO-9040', receiptPdf: null, failureReason: null, createdAt: daysAgo(3), completedAt: daysAgo(3) },
+  { id: 'po_1039', reference: 'PO-1039', note: null, requestedBy: OWNER, accountId: 'pa_01', amount: ngn(64_000_000), status: 'completed', providerRef: 'PSG-PO-9039', receiptPdf: null, failureReason: null, createdAt: daysAgo(6), completedAt: daysAgo(6) },
+  { id: 'po_1038', reference: 'PO-1038', note: null, requestedBy: MANAGER, accountId: 'pa_02', amount: ngn(31_000_000), status: 'failed', providerRef: 'PSG-PO-9038', receiptPdf: null, failureReason: 'the bank was unavailable', createdAt: daysAgo(8), completedAt: null },
+  { id: 'po_1037', reference: 'PO-1037', note: null, requestedBy: null, accountId: 'pa_01', amount: ngn(98_000_000), status: 'completed', providerRef: 'PSG-PO-9037', receiptPdf: null, failureReason: null, createdAt: daysAgo(10), completedAt: daysAgo(10) },
+  { id: 'po_1036', reference: 'PO-1036', note: null, requestedBy: OWNER, accountId: 'pa_01', amount: ngn(76_000_000), status: 'completed', providerRef: 'PSG-PO-9036', receiptPdf: null, failureReason: null, createdAt: daysAgo(14), completedAt: daysAgo(14) },
+  { id: 'po_1035', reference: 'PO-1035', note: null, requestedBy: OWNER, accountId: 'pa_02', amount: ngn(38_000_000), status: 'completed', providerRef: 'PSG-PO-9035', receiptPdf: null, failureReason: null, createdAt: daysAgo(18), completedAt: daysAgo(18) },
 ]
 
 function payoutOr404(id: string): Payout {
@@ -258,12 +289,30 @@ function payoutOr404(id: string): Payout {
 registerMocks([
   {
     method: 'GET',
+    pattern: '/owner/orders/counts',
+    handler: ({ path }: MockContext) => {
+      const rows = archiveFilter(new URL(`http://x${path}`).searchParams, false)
+      const n = (st: PaymentState) => rows.filter((a) => a.paymentState === st).length
+      return { all: rows.length, paid: n('paid'), refunded: n('refunded'), partial: n('partial'), unpaid: n('unpaid'), cancelled: 0 }
+    },
+  },
+  {
+    method: 'GET',
     pattern: '/owner/orders',
     handler: ({ path }: MockContext) => {
-      const cursor = new URL(`http://x${path}`).searchParams.get('cursor')
+      const sp = new URL(`http://x${path}`).searchParams
+      const rows = archiveFilter(sp, true)
+      const size = Number(sp.get('limit')) || PAGE
+      const pageParam = sp.get('page')
+      if (pageParam) {
+        const page = Math.max(1, Number(pageParam) || 1)
+        const slice = rows.slice((page - 1) * size, page * size)
+        return { orders: slice.map((o) => ({ ...o })), nextCursor: '', total: rows.length }
+      }
+      const cursor = sp.get('cursor')
       const start = cursor ? Number(cursor) : 0
-      const slice = ARCHIVE.slice(start, start + PAGE)
-      const next = start + PAGE < ARCHIVE.length ? String(start + PAGE) : ''
+      const slice = rows.slice(start, start + size)
+      const next = start + size < rows.length ? String(start + size) : ''
       return { orders: slice.map((o) => ({ ...o })), nextCursor: next }
     },
   },
@@ -323,13 +372,17 @@ registerMocks([
   {
     method: 'PUT',
     pattern: '/owner/auto-payout',
-    handler: ({ body }: MockContext) => {
-      const b = (body ?? {}) as { enabled?: boolean; accountId?: string; minAmountMinor?: number; time?: string }
+    handler: (ctx: MockContext) => {
+      const b = (ctx.body ?? {}) as { enabled?: boolean; accountId?: string; minAmountMinor?: number; time?: string; frequency?: string; weekday?: number }
+      if (b.enabled && !PIN) throw mockError({ status: 409, code: 'SV-PIN-ERR-0004', message: 'Set a payout PIN first.' })
+      requirePinRef(ctx, 'payout.auto-settings')
       AUTO_PAYOUT = {
         enabled: Boolean(b.enabled),
         accountId: b.enabled ? (b.accountId ?? AUTO_PAYOUT.accountId) : '',
         minAmountMinor: b.minAmountMinor ?? AUTO_PAYOUT.minAmountMinor,
         time: b.time && b.time !== '' ? b.time : AUTO_PAYOUT.time,
+        frequency: b.frequency ?? AUTO_PAYOUT.frequency,
+        weekday: b.weekday ?? AUTO_PAYOUT.weekday,
       }
       return { ...AUTO_PAYOUT }
     },
@@ -344,11 +397,16 @@ registerMocks([
     pattern: '/owner/payouts',
     handler: (ctx: MockContext): Payout => {
       requirePinRef(ctx, 'payout.request')
-      const b = ctx.body as { accountId?: string; amountMinor?: number } | null
+      const b = ctx.body as { accountId?: string; amountMinor?: number; note?: string } | null
+      if (AUTO_PAYOUT.minAmountMinor > 0 && Number(b?.amountMinor ?? 0) < AUTO_PAYOUT.minAmountMinor) {
+        throw mockError({ status: 422, code: 'SV-PO-ERR-0033', message: 'That is below your minimum payout amount. Lower the minimum in Settings, or request a larger amount.' })
+      }
       payoutSeq += 1
+      // The owner's own request is approved in the same call (they are the approver), so it goes straight to Processing.
       const payout: Payout = {
-        id: `po_0${payoutSeq}`, accountId: b?.accountId ?? null, amount: ngn(Number(b?.amountMinor ?? 0)),
-        status: 'requested', providerRef: null, receiptPdf: null, failureReason: null,
+        id: `po_${payoutSeq}`, reference: `PO-${payoutSeq}`, note: b?.note?.trim() || null, requestedBy: OWNER,
+        accountId: b?.accountId ?? null, amount: ngn(Number(b?.amountMinor ?? 0)),
+        status: 'processing', providerRef: `PSG-PO-${payoutSeq}`, receiptPdf: null, failureReason: null,
         createdAt: new Date().toISOString(), completedAt: null,
       }
       PAYOUTS.unshift(payout)

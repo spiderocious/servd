@@ -14,12 +14,29 @@ export interface ArchiveOrderView {
   paymentState: PaymentState
   total: Money
   placedAt: string
+  /** C-03 columns: total quantity, settling method (card|transfer|ussd|cash; '' = unpaid), menu subtotal, VAT. */
+  items: number
+  paymentMethod: string
+  gross: Money
+  vat: Money
 }
 
 export interface ArchiveView {
   orders: ArchiveOrderView[]
   /** Opaque token for the next page's `?cursor=`; empty string = last page. */
   nextCursor: string
+  /** Rows matching the filters — present with numbered paging (`?page=`). */
+  total?: number
+}
+
+/** `GET /owner/orders/counts` — tab totals under the active filters (the state filter itself excluded). */
+export interface ArchiveCounts {
+  all: number
+  paid: number
+  refunded: number
+  partial: number
+  unpaid: number
+  cancelled: number
 }
 
 export interface TaxLine {
