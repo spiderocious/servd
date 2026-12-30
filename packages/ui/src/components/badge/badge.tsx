@@ -4,6 +4,8 @@ import type { HTMLAttributes } from 'react'
 export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   variant?: 'default' | 'positive' | 'warning' | 'negative' | 'info' | 'brand'
   size?: 'sm' | 'md'
+  /** A small leading status dot in the variant's colour (e.g. "● Verified"). */
+  dot?: boolean
 }
 
 /**
@@ -14,6 +16,7 @@ export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 export function Badge({
   variant = 'default',
   size = 'md',
+  dot = false,
   className,
   children,
   ...rest
@@ -34,6 +37,7 @@ export function Badge({
       )}
       {...rest}
     >
+      {dot ? <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" /> : null}
       {children}
     </span>
   )

@@ -5,6 +5,7 @@ import { Box, Button, Center, Flex, Row, Spinner, Stack, Text, useBreakpoint, us
 import { Camera, Check, ChevronDown, ChevronRight, Clock, Plus, X } from '@icons'
 import { fetchAiSnapJob, publishAiSnapJob } from '../api/use-aisnap'
 import type { AiSnapJobView, AiSnapSelection } from '../types/aisnap'
+import { NeedsCheckDialog } from '../widgets/needs-check-dialog'
 import { SourcePhotoTile } from '../widgets/source-photo-tile'
 
 /* ── Local editable mirror of the real extracted tree ──────────────── */
@@ -333,6 +334,7 @@ export function AiSnapReviewScreen() {
   const [categories, setCategories] = useState<Category[]>([])
   const [loading, setLoading] = useState(true)
   const [publishing, setPublishing] = useState(false)
+  const [checkOpen, setCheckOpen] = useState(false)
   const loadedJobId = useRef<string | null>(null)
 
   useEffect(() => {
@@ -374,8 +376,15 @@ export function AiSnapReviewScreen() {
   const included = dishes.filter((d) => d.included)
   const flaggedCount = included.filter((d) => d.flags.length > 0).length
 
+  /** Publish asks first when flagged dishes are still included ("N dishes still need a quick check"). */
+  function requestPublish() {
+    if (flaggedCount > 0) setCheckOpen(true)
+    else void publish()
+  }
+
   async function publish() {
     if (!job || included.length === 0 || publishing) return
+    setCheckOpen(false)
     setPublishing(true)
     try {
       const selections: AiSnapSelection[] = included.map((d) => ({
@@ -434,7 +443,7 @@ export function AiSnapReviewScreen() {
         <Button variant="secondary" size="sm" onClick={() => navigate(ROUTES.OWNER.MENU.absPath)}>
           Save as draft
         </Button>
-        <Button size="sm" loading={publishing} disabled={included.length === 0} onClick={() => void publish()}>
+        <Button size="sm" loading={publishing} disabled={included.length === 0} onClick={requestPublish}>
           Publish {included.length} {included.length === 1 ? 'dish' : 'dishes'} to {menuName}
         </Button>
       </Box>
@@ -566,6 +575,15 @@ export function AiSnapReviewScreen() {
           </Text>
         </Box>
       </Box>
+      <NeedsCheckDialog
+        open={checkOpen}
+        publishing={publishing}
+        items={included
+          .filter((d) => d.flags.length > 0)
+          .map((d) => ({ key: `${d.categoryIndex}-${d.dishIndex}`, name: d.name, reason: FLAG_LABEL[d.flags[0] ?? ''] ?? 'Double-check this one' }))}
+        onPublishAnyway={() => void publish()}
+        onCheck={() => setCheckOpen(false)}
+      />
     </Box>
   )
 }

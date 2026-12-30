@@ -67,6 +67,8 @@ export const EP = {
   OWNER_CALL_REASONS: '/owner/call-reasons',
   OWNER_CALL_REASON: (id: string) => `/owner/call-reasons/${id}`,
   REF_BANKS: '/ref/banks',
+  /** Contact support (C-07): public POST, rate-limited per IP. */
+  SUPPORT_REQUESTS: '/support/requests',
 
   /* Tax */
   OWNER_TAXES: '/owner/taxes',
@@ -187,6 +189,14 @@ export const EP = {
   /** Step 2 of adding a payout account: confirm the emailed code → the account is saved. */
   OWNER_PAYOUT_ACCOUNTS_CONFIRM: '/owner/payout-accounts/confirm',
   OWNER_PAYOUT_ACCOUNTS_RESEND: '/owner/payout-accounts/resend',
+  /** The owner's payout PIN: GET = status (isSet/changedAt), PUT = set or change (never returns the PIN). */
+  /** AI-Snap "Snap with your phone": owner creates + polls a session; the phone uses the public /snap/phone/:token routes. */
+  OWNER_AISNAP_PHONE_SESSIONS: '/owner/aisnap/phone-sessions',
+  OWNER_AISNAP_PHONE_SESSION: (token: string) => `/owner/aisnap/phone-sessions/${token}`,
+  SNAP_PHONE: (token: string) => `/snap/phone/${token}`,
+  SNAP_PHONE_PRESIGN: (token: string) => `/snap/phone/${token}/presign`,
+  SNAP_PHONE_PHOTOS: (token: string) => `/snap/phone/${token}/photos`,
+  OWNER_PAYOUT_PIN: '/owner/payout-pin',
   OWNER_PAYOUT_ACCOUNT_DEFAULT: (id: string) => `/owner/payout-accounts/${id}/default`,
   OWNER_RESOLVE_ACCOUNT: '/owner/resolve-account',
 

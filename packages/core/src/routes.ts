@@ -33,6 +33,8 @@ export const ROUTES = {
   // under an app base), so it's the same literal in every app and matches what the guards send as
   // redirect_uri (`${window.location.origin}/auth/callback`). Rendered OUTSIDE the app's auth guard.
   AUTH_CALLBACK: route("auth/callback"),
+  /** AI-Snap phone handoff page (C-05): opened from a QR code, no login — the token is the credential. */
+  SNAP_PHONE: route("snap/:token"),
 
   // The shared accounts app (accounts.getservd.io) — the cross-app sign-in / sign-up front door that
   // owner, kitchen and waiter redirect to when they have no session. Top-level paths (accounts owns
@@ -71,6 +73,7 @@ export const ROUTES = {
     SETTINGS_PREFERENCES: route("settings/preferences", OWNER_BASE),
     SETTINGS_TAXES: route("settings/taxes", OWNER_BASE),
     SETTINGS_BILLING: route("settings/billing", OWNER_BASE),
+    SETTINGS_PAYOUTS: route("settings/payouts", OWNER_BASE),
     SETTINGS_STAFF: route("settings/staff", OWNER_BASE),
     SETTINGS_SECURITY: route("settings/security", OWNER_BASE),
     SETTINGS_AUDIT: route("settings/audit-log", OWNER_BASE),

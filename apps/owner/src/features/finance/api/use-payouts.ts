@@ -54,10 +54,19 @@ export function useResolveAccount(bankCode: string, accountNumber: string) {
   })
 }
 
+/** Whether the business has a payout PIN (same cache key as Settings › Payouts). */
+export function usePayoutPinStatus() {
+  return useQuery({
+    queryKey: ['owner', 'payout-pin'] as const,
+    queryFn: () => apiClient.get<{ isSet: boolean; changedAt: string | null }>(EP.OWNER_PAYOUT_PIN),
+    staleTime: 60 * 1000,
+  })
+}
+
 export function useRequestPayout() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (vars: { accountId: string; amountMinor: number }) =>
+    mutationFn: (vars: { accountId: string; amountMinor: number; pin?: string }) =>
       apiClient.post<Payout>(EP.OWNER_PAYOUTS, vars, { idempotencyKey: crypto.randomUUID() }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: payoutKeys.payouts() })
@@ -69,7 +78,7 @@ export function useRequestPayout() {
 export function useApprovePayout() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (id: string) => apiClient.post<Payout>(EP.OWNER_PAYOUT_APPROVE(id), {}),
+    mutationFn: ({ id, pin }: { id: string; pin?: string }) => apiClient.post<Payout>(EP.OWNER_PAYOUT_APPROVE(id), pin ? { pin } : {}),
     onSuccess: () => qc.invalidateQueries({ queryKey: payoutKeys.payouts() }),
   })
 }

@@ -5,6 +5,7 @@ import {
   SlidersHorizontal,
   Receipt,
   CreditCard,
+  Banknote,
   Users,
   ShieldUser,
   Lock,
@@ -62,6 +63,13 @@ export const SETTINGS_SECTIONS: SettingsSectionLink[] = [
     label: 'Billing',
     subtitle: 'Plan, payment and invoices',
     icon: <CreditCard size={20} />,
+  },
+  {
+    id: R.SETTINGS_PAYOUTS.absPath,
+    tabId: R.SETTINGS_PAYOUTS.absPath,
+    label: 'Payouts',
+    subtitle: 'Bank accounts and payout rules',
+    icon: <Banknote size={20} />,
   },
   {
     id: R.SETTINGS_STAFF.absPath,

@@ -25,6 +25,8 @@ export interface DrawerProps {
   children: ReactNode
   className?: string
   contentClassName?: string
+  /** No header chrome (title row, hairline, close X). A bottom sheet shows a drag handle instead; the caller renders its own heading. */
+  bare?: boolean
 }
 
 const RIGHT_WIDTH: Record<DrawerSize, string> = {
@@ -63,6 +65,7 @@ export function Drawer({
   children,
   className,
   contentClassName,
+  bare = false,
 }: Readonly<DrawerProps>) {
   const panelRef = useRef<HTMLDivElement>(null)
   // Responsive default (no explicit `direction`): bottom sheet on phone, right drawer at md+. An
@@ -92,7 +95,7 @@ export function Drawer({
 
   return (
     <div
-      className={cn('fixed inset-0 z-50', className)}
+      className={cn('fixed inset-0 z-[60]', className)}
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -116,7 +119,12 @@ export function Drawer({
         )}
         style={panelStyle}
       >
-        {title || onClose ? (
+        {bare && effectiveDirection === 'bottom' ? (
+          <div className="flex shrink-0 justify-center pt-3" aria-hidden="true">
+            <span className="h-1 w-9 rounded-full bg-border" />
+          </div>
+        ) : null}
+        {!bare && (title || onClose) ? (
           <div className="flex shrink-0 items-center justify-between border-b border-border px-5 pt-5 pb-4">
             {title ? (
               <h2 className="text-[17px] font-semibold leading-6 text-text">{title}</h2>
@@ -133,7 +141,7 @@ export function Drawer({
             ) : null}
           </div>
         ) : null}
-        <div className="flex-1 overflow-y-auto p-5">{children}</div>
+        <div className={cn('flex-1 overflow-y-auto', bare ? 'px-4 pt-[13px] pb-7' : 'p-5')}>{children}</div>
       </div>
     </div>
   )

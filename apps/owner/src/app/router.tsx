@@ -5,6 +5,7 @@ import { Center, Spinner } from '@servd/ui'
 import { OwnerShell } from './shell/owner-shell'
 import { RequireAuth } from './guards'
 import { AuthCallbackScreen } from './auth-callback-screen'
+import { NotFoundScreen } from './not-found-screen'
 
 const MenuGroupScreen = lazy(() =>
   import('../features/menu-group').then((m) => ({ default: m.MenuGroupScreen })),
@@ -17,6 +18,9 @@ const MenuAddScreen = lazy(() =>
 )
 const MenuAddManualScreen = lazy(() =>
   import('../features/menu-add-manual').then((m) => ({ default: m.MenuAddManualScreen })),
+)
+const PhoneSnapScreen = lazy(() =>
+  import('../features/menu-ai-snap').then((m) => ({ default: m.PhoneSnapScreen })),
 )
 const AiSnapPhotosScreen = lazy(() =>
   import('../features/menu-ai-snap').then((m) => ({ default: m.AiSnapPhotosScreen })),
@@ -87,6 +91,9 @@ const SettingsRolesScreen = lazy(() =>
 const SettingsSecurityScreen = lazy(() =>
   import('../features/settings').then((m) => ({ default: m.SettingsSecurityScreen })),
 )
+const SettingsPayoutsScreen = lazy(() =>
+  import('../features/settings').then((m) => ({ default: m.SettingsPayoutsScreen })),
+)
 const SettingsAuditScreen = lazy(() =>
   import('../features/settings').then((m) => ({ default: m.SettingsAuditScreen })),
 )
@@ -130,6 +137,8 @@ export function OwnerRouter() {
       <Routes>
         {/* Handoff return leg — exchanges the one-time code for a session. OUTSIDE the guard. */}
         <Route path={ROUTES.AUTH_CALLBACK.absPath} element={<AuthCallbackScreen />} />
+        {/* AI-Snap phone handoff: public, token-scoped (no login) — OUTSIDE the guard. */}
+        <Route path={ROUTES.SNAP_PHONE.absPath} element={<PhoneSnapScreen />} />
         {/* Pathless layout route: guards everything below without consuming a URL segment, so the
             child routes keep their absolute paths. */}
         <Route
@@ -173,6 +182,7 @@ export function OwnerRouter() {
             <Route path={R.SETTINGS_ROLE.relativePath} element={<RoleDetailScreen />} />
             <Route path={R.SETTINGS_PREFERENCES.relativePath} element={<SettingsPreferencesScreen />} />
             <Route path={R.SETTINGS_TAXES.relativePath} element={<SettingsTaxesScreen />} />
+            <Route path={R.SETTINGS_PAYOUTS.relativePath} element={<SettingsPayoutsScreen />} />
             <Route path={R.SETTINGS_BILLING.relativePath} element={<SettingsBillingScreen />} />
             <Route path={R.SETTINGS_STAFF.relativePath} element={<SettingsStaffScreen />} />
             <Route path={R.SETTINGS_ROLES.relativePath} element={<SettingsRolesScreen />} />
@@ -181,7 +191,8 @@ export function OwnerRouter() {
             <Route path={R.SETTINGS_PROFILE.relativePath} element={<SettingsProfileDetailScreen />} />
             <Route path={R.SETTINGS.relativePath} element={<SettingsProfileScreen />} />
           </Route>
-          <Route path="*" element={<Navigate to={R.DASHBOARD.absPath} replace />} />
+          <Route path="/" element={<Navigate to={R.DASHBOARD.absPath} replace />} />
+          <Route path="*" element={<NotFoundScreen />} />
         </Route>
       </Routes>
     </Suspense>

@@ -4,6 +4,7 @@ import { ROUTES } from '@servd/core'
 import { Center, Spinner } from '@servd/ui'
 import { RequireAuth } from './guards'
 import { AuthCallbackScreen } from './auth-callback-screen'
+import { NotFoundScreen } from './not-found-screen'
 
 const KitchenBoardScreen = lazy(() =>
   import('../features/kitchen-board').then((m) => ({ default: m.KitchenBoardScreen })),
@@ -51,7 +52,9 @@ export function KitchenRouter() {
           <Route path={ROUTES.KITCHEN.ORDERS.absPath} element={<KitchenOrdersScreen />} />
           <Route path={ROUTES.KITCHEN.MENU.absPath} element={<KitchenMenuScreen />} />
           <Route path={ROUTES.KITCHEN.DASHBOARD.absPath} element={<KitchenDashboardScreen />} />
-          <Route path="*" element={<Navigate to={ROUTES.KITCHEN.DISPLAY.absPath} replace />} />
+          <Route path="/" element={<Navigate to={ROUTES.KITCHEN.DISPLAY.absPath} replace />} />
+          <Route path={ROUTES.KITCHEN.ROOT.absPath} element={<Navigate to={ROUTES.KITCHEN.DISPLAY.absPath} replace />} />
+          <Route path="*" element={<NotFoundScreen />} />
         </Route>
       </Routes>
     </Suspense>

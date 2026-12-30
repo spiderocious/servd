@@ -1,7 +1,7 @@
 import { cn } from '@servd/core'
 
 export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost'
-export type ButtonSize = 'md' | 'sm'
+export type ButtonSize = 'lg' | 'md' | 'sm'
 /** Text weight. `semibold` is the Servd default; `medium` absorbs the old `PillButton` (45 call sites). */
 export type ButtonWeight = 'semibold' | 'medium'
 
@@ -35,6 +35,8 @@ export function buttonClasses({
     'disabled:opacity-50 disabled:cursor-not-allowed',
     weight === 'semibold' ? 'font-semibold' : 'font-medium',
     // Height + text come from size; icon-only drops horizontal padding and squares the box.
+    // lg (44px, 15/20) is the full-page state size (404 / error screens).
+    size === 'lg' && (iconOnly ? 'h-11 w-11 text-[15px] leading-5' : 'h-11 px-[22px] text-[15px] leading-5'),
     size === 'md' && (iconOnly ? 'h-[38px] w-[38px] text-sm leading-5' : 'h-[38px] px-4 text-sm leading-5'),
     size === 'sm' && (iconOnly ? 'h-8 w-8 text-[13px] leading-[18px]' : 'h-8 px-3 text-[13px] leading-[18px]'),
     variant === 'primary' && ['bg-brand text-white', 'hover:bg-brand-hover active:bg-brand-hover'],

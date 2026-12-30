@@ -4,6 +4,7 @@ export {
   SettingsPreferencesScreen,
   SettingsTaxesScreen,
   SettingsBillingScreen,
+  SettingsPayoutsScreen,
   SettingsStaffScreen,
   SettingsRolesScreen,
   SettingsSecurityScreen,

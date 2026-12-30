@@ -1,11 +1,7 @@
 import { Component } from 'react'
 import type { ErrorInfo, ReactNode } from 'react'
-import { AlertCircle, RefreshCw } from '@icons'
-import { Button } from '../../primitives/button'
-import { Box } from '../../primitives/layout/box'
-import { Center } from '../../primitives/layout/center'
-import { Stack } from '../../primitives/layout/stack'
 import { Text } from '../../primitives/text'
+import { ErrorPage } from '../error-page'
 
 export interface ErrorBoundaryProps {
   children: ReactNode
@@ -18,6 +14,8 @@ export interface ErrorBoundaryProps {
   fallback?: ReactNode | ((error: Error, reset: () => void) => ReactNode)
   /** Called when an error is caught — wire app-level logging/telemetry here. */
   onError?: (error: Error, info: ErrorInfo) => void
+  /** The default error screen's "Contact support" link. Omit for a mailto fallback. */
+  onContactSupport?: () => void
 }
 
 interface ErrorBoundaryState {
@@ -79,57 +77,31 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     if (typeof fallback === 'function') return fallback(error, this.reset)
     if (fallback !== undefined) return fallback
 
-    return <DefaultErrorScreen error={error} />
+    return <DefaultErrorScreen error={error} onContactSupport={this.props.onContactSupport} />
   }
 }
 
 /**
- * The built-in full-page fallback: a centered error screen with a reload action. Self-contained (uses
- * only tokens + layout primitives, no context), so it renders even when the thing that threw was a
- * provider. Shows the error message only in dev — users get a calm, generic line.
+ * The built-in full-page fallback: the Figma "Something went wrong" page (`ErrorPage`). Self-contained
+ * (no context), so it renders even when the thing that threw was a provider. "Try again" reloads the
+ * document (the safe default after a render crash); "Go to home" returns to the app root. The error
+ * message is shown only in dev.
  */
-function DefaultErrorScreen({ error }: { error: Error }): ReactNode {
+function DefaultErrorScreen({ error, onContactSupport }: { error: Error; onContactSupport: (() => void) | undefined }): ReactNode {
   const dev = isDev()
   return (
-    <Center as="main" style={{ minHeight: '100dvh', paddingInline: 24 }}>
-      <Stack gap={4} align="center" style={{ maxWidth: 420 }}>
-        <Box
-          className="bg-page text-text-muted"
-          style={{
-            width: 56,
-            height: 56,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            borderRadius: 14,
-          }}
-        >
-          <AlertCircle size={24} aria-hidden="true" />
-        </Box>
-        <Stack gap={1} align="center">
-          <Text as="h1" size="lg" weight="semibold" align="center">
-            Something went wrong
+    <ErrorPage
+      variant="error"
+      onPrimary={() => window.location.reload()}
+      onSecondary={() => window.location.assign('/')}
+      onContactSupport={onContactSupport ?? (() => window.location.assign('mailto:team@getservd.io'))}
+      detail={
+        dev && error.message ? (
+          <Text as="pre" size="xs" tone="text-muted" style={{ whiteSpace: 'pre-wrap', margin: 0 }}>
+            {error.message}
           </Text>
-          <Text tone="text-muted" align="center">
-            An unexpected error stopped this page from loading. Reloading usually fixes it.
-          </Text>
-        </Stack>
-        {dev && error.message && (
-          <Box
-            bg="page"
-            border="border"
-            radius="card"
-            style={{ maxWidth: '100%', overflowX: 'auto', paddingInline: 12, paddingBlock: 8 }}
-          >
-            <Text as="pre" size="xs" tone="text-muted" style={{ whiteSpace: 'pre-wrap', margin: 0 }}>
-              {error.message}
-            </Text>
-          </Box>
-        )}
-        <Button variant="primary" leftIcon={<RefreshCw size={16} />} onClick={() => window.location.reload()}>
-          Reload page
-        </Button>
-      </Stack>
-    </Center>
+        ) : undefined
+      }
+    />
   )
 }

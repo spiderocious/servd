@@ -9,12 +9,13 @@ import type { AiSnapJobView, AiSnapSelection } from '../types/aisnap'
  * (`@servd/api`), the same helper the settings logo upload uses.
  */
 export async function analysePhotos(
-  files: File[],
+  files: Array<File | string>,
   opts: { menuGroupId?: string; branchId?: string; menuName?: string } = {},
 ): Promise<AiSnapJobView> {
   const imageRefs: string[] = []
   for (const file of files) {
-    imageRefs.push(await presignAndUpload(file, 'aisnap'))
+    // A string is already-uploaded (a photo the phone sent); a File is uploaded now.
+    imageRefs.push(typeof file === 'string' ? file : await presignAndUpload(file, 'aisnap'))
   }
   const job = await apiClient.post<AiSnapJobView>(EP.OWNER_AISNAP_JOBS, {
     imageRefs,

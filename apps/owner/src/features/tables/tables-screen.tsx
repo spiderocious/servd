@@ -1,9 +1,15 @@
 import { useMemo, useState } from 'react'
 import { ApiError, resolveError } from '@servd/core'
-import { Box, Button, DataTable, EmptyState, Input, QueryState, Row, Spacer, Stack, Text, useBreakpoint, useToast } from '@servd/ui'
+import { BulkActionBar, Box, Button, DataTable, Flex, EmptyState, Input, QueryState, Row, Spacer, Stack, Text, useBreakpoint, useToast } from '@servd/ui'
 import type { DataTableColumn, MenuItem } from '@servd/ui'
-import { Plus, Search, QrCode, Copy, Eye, EyeOff, Trash2, ExternalLink, Download } from '@icons'
-import { useAreas, useBranches, useDeleteTable, useTables, useToggleTablePause } from './api/use-tables'
+import { Plus, Search, QrCode, Copy, Eye, EyeOff, Trash2, ExternalLink, Download, MapPin, PauseCircle, SlidersHorizontal } from '@icons'
+import { useAreas, useBranches, useDeleteTable, useTableMenuGroups, useTables, useToggleTablePause } from './api/use-tables'
+import { useBulkTables } from './api/use-bulk-tables'
+import { downloadQrZip } from './helpers/qr-file'
+import { withStyleDefaults } from './helpers/qr-style'
+import { displayLink } from './helpers/qr-link'
+import { useBusinessProfile } from '../../app/shell/api/use-business'
+import { BulkTableDialogs, type BulkDialog } from './widgets/bulk-table-dialogs'
 import { TableFilterMenu } from './widgets/table-filter-menu'
 import type { TableFilters } from './widgets/table-filter-menu'
 import { useMenuGroups } from '../menu-group/api/use-menu-group'
@@ -41,6 +47,13 @@ export function TablesScreen() {
   // Phone stacks the toolbar (search full-width, then the two actions split a row) — same as Menus.
   const isPhone = useBreakpoint() === 'base'
 
+  // C-02 bulk select: the selected table ids, the open follow-up dialog, and a zip in progress.
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [bulkDialog, setBulkDialog] = useState<BulkDialog>(null)
+  const [zipping, setZipping] = useState(false)
+  const bulk = useBulkTables()
+  const bulkGroupsQ = useTableMenuGroups()
+  const logoUrl = useBusinessProfile().data?.logoUrl ?? null
   const tablesQ = useTables(filters)
   const branchesQ = useBranches()
   const groupsQ = useMenuGroups()
@@ -94,6 +107,42 @@ export function TablesScreen() {
   function copyLink(t: OwnerTable) {
     void navigator.clipboard?.writeText(t.qrUrl ?? '')
     toast('Table link copied', 'info')
+  }
+
+  const selectedTables = tables.filter((t) => selected.has(t.id))
+
+  function qrCard(t: OwnerTable) {
+    const style = withStyleDefaults(t.qrStyle)
+    const url = t.qrUrl ?? ''
+    return { value: url, colour: style.colour, logo: style.logo, logoUrl, frame: style.frame, cta: style.cta, caption: style.label || t.label, link: displayLink(url) }
+  }
+
+  async function downloadZip(list: ReadonlyArray<OwnerTable>) {
+    if (list.length === 0 || zipping) return
+    setZipping(true)
+    try {
+      await downloadQrZip(list.map(qrCard), `qr-codes-${list.length}-tables`)
+      toast(`Downloaded ${list.length} QR code${list.length === 1 ? '' : 's'}`, 'success')
+    } catch {
+      toast('Could not create the QR codes. Please try again.', 'error')
+    } finally {
+      setZipping(false)
+    }
+  }
+
+  function runBulk(op: Parameters<typeof bulk.mutate>[0], done: string) {
+    bulk.mutate(op, {
+      onSuccess: ({ ok, failed }) => {
+        setBulkDialog(null)
+        if (failed === 0) {
+          toast(`${done} (${ok} table${ok === 1 ? '' : 's'})`, 'success')
+          setSelected(new Set())
+        } else {
+          toast(`${ok} done, ${failed} couldn’t be updated. The failed ones are still selected.`, 'error')
+        }
+      },
+      onError: (e) => errToast(e, 'Could not update the tables.'),
+    })
   }
 
   const columns: DataTableColumn<OwnerTable>[] = [
@@ -247,7 +296,7 @@ export function TablesScreen() {
           )
           const filterBtn = <TableFilterMenu value={filters} onChange={setFilters} areas={areas} />
           const downloadBtn = (
-            <Button variant="secondary" leftIcon={<Download size={16} />}>
+            <Button variant="secondary" leftIcon={<Download size={16} />} loading={zipping} onClick={() => void downloadZip(tables)}>
               Download all QR codes
             </Button>
           )
@@ -258,7 +307,7 @@ export function TablesScreen() {
               <Row gap={3} align="center">
                 <Box style={{ flexShrink: 0 }}>{filterBtn}</Box>
                 <Box style={{ flex: 1, minWidth: 0 }}>
-                  <Button variant="secondary" leftIcon={<Download size={16} />} fullWidth>
+                  <Button variant="secondary" leftIcon={<Download size={16} />} fullWidth loading={zipping} onClick={() => void downloadZip(tables)}>
                     Download all QR codes
                   </Button>
                 </Box>
@@ -299,10 +348,24 @@ export function TablesScreen() {
           }
         >
           {() => (
+            <Stack gap={3}>
+              {filtered.length > 0 && selected.size >= filtered.length && filtered.length < tables.length && filtered.every((t) => selected.has(t.id)) ? (
+                <Box bg="brand-muted" radius="input" px={4} py={3}>
+                  <Flex gap={2} justify="center" wrap>
+                    <Text size="sm">{`All ${filtered.length} tables matching your search or filters are selected.`}</Text>
+                    <Button variant="ghost" size="sm" style={{ color: 'var(--color-brand)' }} onClick={() => setSelected(new Set(tables.map((t) => t.id)))}>
+                      {`Select all ${tables.length} tables`}
+                    </Button>
+                  </Flex>
+                </Box>
+              ) : null}
             <DataTable
               columns={columns}
               rows={filtered}
               rowKey={(t) => t.id}
+              selectable
+              selectedKeys={selected}
+              onSelectionChange={setSelected}
               rowActions={rowActions}
               onRowClick={(t) => setDetailsId(t.id)}
               emptyState={
@@ -311,6 +374,7 @@ export function TablesScreen() {
                 </Text>
               }
             />
+            </Stack>
           )}
         </QueryState>
 
@@ -320,6 +384,29 @@ export function TablesScreen() {
         </Text>
       </Stack>
 
+      <BulkActionBar
+        count={selected.size}
+        onClear={() => setSelected(new Set())}
+        actions={[
+          { label: zipping ? 'Preparing…' : 'Download QR codes', icon: <Download size={16} />, disabled: zipping, onSelect: () => void downloadZip(selectedTables) },
+          { label: 'Menu groups', icon: <SlidersHorizontal size={16} />, onSelect: () => setBulkDialog('groups') },
+          { label: 'Move to area', icon: <MapPin size={16} />, onSelect: () => setBulkDialog('area') },
+          { label: 'Pause ordering', icon: <PauseCircle size={16} />, onSelect: () => setBulkDialog('pause') },
+          { label: 'Delete', icon: <Trash2 size={16} />, destructive: true, onSelect: () => setBulkDialog('delete') },
+        ]}
+      />
+      <BulkTableDialogs
+        dialog={bulkDialog}
+        tables={selectedTables}
+        areas={areas}
+        groups={bulkGroupsQ.data ?? []}
+        busy={bulk.isPending}
+        onClose={() => setBulkDialog(null)}
+        onPause={() => runBulk({ kind: 'pause', tables: selectedTables }, 'Ordering paused')}
+        onDelete={() => runBulk({ kind: 'delete', tables: selectedTables }, 'Tables deleted')}
+        onMoveToArea={(areaId) => runBulk({ kind: 'area', tables: selectedTables, areaId }, 'Moved to the new area')}
+        onSetMenuGroups={(ids) => runBulk({ kind: 'menuGroups', tables: selectedTables, menuGroupIds: ids }, 'Menu groups updated')}
+      />
       {newOpen ? (
         <NewTableSheet
           areas={areas}

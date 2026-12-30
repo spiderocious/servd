@@ -7,7 +7,7 @@ figma: TBD
 since: 0.1.0
 props:
   - { name: variant, type: "'primary' | 'secondary' | 'danger' | 'ghost'", default: "primary" }
-  - { name: size, type: "'md' | 'sm'", default: "md" }
+  - { name: size, type: "'lg' | 'md' | 'sm'", default: "md" }
   - { name: weight, type: "'semibold' | 'medium'", default: "semibold" }
   - { name: loading, type: boolean, default: false }
   - { name: leftIcon, type: ReactNode, default: undefined }
@@ -52,7 +52,7 @@ against the `@servd/ui` theme (`bg-brand`, not `bg-[var(--color-brand-primary)]`
 | Prop | Type | Default | Notes |
 |---|---|---|---|
 | `variant` | `'primary' \| 'secondary' \| 'danger' \| 'ghost'` | `primary` | `primary` = brand CTA; `secondary` = outlined; `danger` = destructive; `ghost` = low-emphasis. |
-| `size` | `'md' \| 'sm'` | `md` | `md` = 38px tall; `sm` = 32px for dense rows/toolbars. |
+| `size` | `'lg' \| 'md' \| 'sm'` | `md` | `lg` = 44px (full-page states); `md` = 38px tall; `sm` = 32px for dense rows/toolbars. |
 | `weight` | `'semibold' \| 'medium'` | `semibold` | **(RFC #4)** `medium` matches the old `PillButton` (45 call sites, e.g. `features/owner/screen/settings/shared.tsx:195`). The shape is already a pill, so weight was the real gap. |
 | `loading` | `boolean` | `false` | Shows a spinner, sets `aria-busy`, and disables the button. |
 | `leftIcon` / `rightIcon` | `ReactNode` | — | Icons flanking the label; hidden while `loading`. |

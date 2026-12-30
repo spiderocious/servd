@@ -71,6 +71,7 @@ export {
   /* Kitchen */
   RiFireLine as ChefHat,
   /* Roles */
+  RiShieldLine as Shield,
   RiShieldUserLine as ShieldUser,
   RiUserSettingsLine as UserSettings,
   RiWallet3Line as Wallet,

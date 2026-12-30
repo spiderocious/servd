@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
 import { Center, Spinner } from '@servd/ui'
+import { NotFoundScreen } from './not-found-screen'
 
 const LoginScreen = lazy(() =>
   import('../features/login').then((m) => ({ default: m.LoginScreen })),
@@ -30,7 +31,8 @@ export function AccountsRouter() {
       <Routes>
         <Route path={ROUTES.ACCOUNTS.LOGIN.absPath} element={<LoginScreen />} />
         <Route path={ROUTES.ACCOUNTS.SIGN_UP.absPath} element={<SignupScreen />} />
-        <Route path="*" element={<Navigate to={ROUTES.ACCOUNTS.LOGIN.absPath} replace />} />
+        <Route path="/" element={<Navigate to={ROUTES.ACCOUNTS.LOGIN.absPath} replace />} />
+        <Route path="*" element={<NotFoundScreen />} />
       </Routes>
     </Suspense>
   )

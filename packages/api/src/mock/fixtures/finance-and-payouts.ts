@@ -108,6 +108,8 @@ interface PayoutAccount {
   verified: boolean
   isDefault: boolean
   createdAt: string
+  /** When a newly added account can first receive a payout; null once usable. */
+  readyAt: string | null
 }
 
 const BRANCH_ID = 'br_victoria_island_01'
@@ -212,9 +214,13 @@ interface AddAccountChallenge {
 /** Step-1 accounts parked until their code is confirmed (nothing is "saved" before then). */
 const PENDING = new Map<string, { bankCode: string; number: string; makeDefault: boolean }>()
 const ACCOUNTS: PayoutAccount[] = [
-  { id: 'pa_01', bankCode: '058', accountNumber: '••••4417', accountName: 'Your Restaurant Ltd', verified: true, isDefault: true, createdAt: daysAgo(90) },
-  { id: 'pa_02', bankCode: '044', accountNumber: '••••0921', accountName: 'Your Restaurant Ltd', verified: true, isDefault: false, createdAt: daysAgo(40) },
+  { id: 'pa_01', bankCode: '058', accountNumber: '••••4417', accountName: 'Your Restaurant Ltd', verified: true, isDefault: true, createdAt: daysAgo(90), readyAt: null },
+  { id: 'pa_02', bankCode: '044', accountNumber: '••••0921', accountName: 'Your Restaurant Ltd', verified: true, isDefault: false, createdAt: daysAgo(40), readyAt: null },
+  { id: 'pa_03', bankCode: '057', accountNumber: '••••2276', accountName: 'Your Restaurant Ltd', verified: true, isDefault: false, createdAt: hoursAgo(20), readyAt: new Date(Date.now() + 4 * 3_600_000).toISOString() },
 ]
+
+/** The payout PIN (mock): status only; a change needs the current PIN once one is set. */
+let PIN: { value: string; changedAt: string } | null = { value: '4821', changedAt: daysAgo(80) }
 
 let payoutSeq = 3
 const PAYOUTS: Payout[] = [
@@ -343,6 +349,26 @@ registerMocks([
     },
   },
   {
+    method: 'GET',
+    pattern: '/owner/payout-pin',
+    handler: (): { isSet: boolean; changedAt: string | null } => ({ isSet: PIN !== null, changedAt: PIN?.changedAt ?? null }),
+  },
+  {
+    method: 'PUT',
+    pattern: '/owner/payout-pin',
+    handler: ({ body }: MockContext): { isSet: boolean; changedAt: string } => {
+      const b = body as { currentPin?: string; newPin?: string } | null
+      if (!/^\d{4}$/.test(b?.newPin ?? '')) {
+        throw mockError({ status: 422, code: 'SV-PO-ERR-0003', message: 'The PIN must be exactly 4 digits.' })
+      }
+      if (PIN && b?.currentPin !== PIN.value) {
+        throw mockError({ status: 409, code: 'SV-PO-ERR-0031', message: 'That current PIN is incorrect.' })
+      }
+      PIN = { value: b?.newPin ?? '', changedAt: new Date().toISOString() }
+      return { isSet: true, changedAt: PIN.changedAt }
+    },
+  },
+  {
     // Step 2 — the right code (123456) saves; a wrong one rejects and saves nothing.
     method: 'POST',
     pattern: '/owner/payout-accounts/confirm',
@@ -361,6 +387,7 @@ registerMocks([
         id: `pa_0${accountSeq}`, bankCode: pending.bankCode, accountNumber: `••••${pending.number.slice(-4)}`,
         accountName: 'Your Restaurant Ltd', verified: true, isDefault: pending.makeDefault,
         createdAt: new Date().toISOString(),
+        readyAt: new Date(Date.now() + 24 * 3_600_000).toISOString(),
       }
       if (account.isDefault) ACCOUNTS.forEach((a) => (a.isDefault = false))
       ACCOUNTS.push(account)

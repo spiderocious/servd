@@ -35,6 +35,10 @@ export type { MenuPreviewLink, OpenMenuPreview } from './menu-preview/use-menu-p
 export { useImageUpload } from './uploads/use-image-upload'
 export type { ImageUpload, ImageUploadKind } from './uploads/use-image-upload'
 
+// ── Contact support (C-07): plain async call (no react-query) so it works inside an ErrorBoundary fallback
+export { submitSupportRequest } from './support/submit-support-request'
+export type { SupportRequestInput, SupportRequestResult } from './support/submit-support-request'
+
 // ── Auth context + JWT audience decode
 export { AuthProvider, useAuth } from './context/auth-context'
 export { decodeAudience } from './auth/decode-audience'

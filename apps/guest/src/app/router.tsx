@@ -1,7 +1,8 @@
 import { lazy, Suspense } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Route, Routes } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
 import { Center, Spinner } from '@servd/ui'
+import { NotFoundScreen } from './not-found-screen'
 
 const EntryScreen = lazy(() => import('../features/entry').then((m) => ({ default: m.EntryScreen })))
 const MenuScreen = lazy(() => import('../features/menu').then((m) => ({ default: m.MenuScreen })))
@@ -37,7 +38,7 @@ export function GuestRouter() {
         <Route path={ROUTES.MOCK_CHECKOUT.absPath} element={<MockCheckoutScreen />} />
         <Route path={ROUTES.CUSTOMER.PREVIEW.absPath} element={<PreviewScreen />} />
         <Route path={ROUTES.CUSTOMER.MENU.absPath} element={<MenuScreen />} />
-        <Route path="*" element={<Navigate to={ROUTES.CUSTOMER.LANDING.absPath} replace />} />
+        <Route path="*" element={<NotFoundScreen />} />
       </Routes>
     </Suspense>
   )

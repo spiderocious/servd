@@ -11,6 +11,8 @@ props:
   - { name: onClose, type: "() => void", default: undefined }
   - { name: children, type: ReactNode, default: undefined }
   - { name: contentClassName, type: string, default: undefined }
+  - { name: bare, type: boolean, default: false }
+  - { name: width, type: number, default: 448 }
 states: [open, closed, titled]
 depends_on: []
 tokens:
@@ -43,6 +45,8 @@ scroll while open and closes on scrim click. Renders nothing when `open` is fals
 | `onClose` | `() => void` | — | Scrim click + close button; omit for a non-dismissable modal. |
 | `children` | `ReactNode` | — | Body content. |
 | `contentClassName` | `string` | — | Extra classes on the panel (e.g. a wider `max-w-*`). |
+| `bare` | `boolean` | `false` | No header chrome (title row, hairline, close X); the caller renders its own heading. Scrim click + Escape still close. |
+| `width` | `number` | `448` | Max panel width in px (e.g. `520` for the payout-account dialogs). |
 
 ## States
 

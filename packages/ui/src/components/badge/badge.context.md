@@ -7,6 +7,7 @@ figma: TBD
 since: 0.1.0
 props:
   - { name: variant, type: "'default'|'positive'|'warning'|'negative'|'info'|'brand'", default: "default" }
+  - { name: dot, type: boolean, default: false }
   - { name: size, type: "'sm' | 'md'", default: "md" }
 states: [default, positive, warning, negative, info, brand]
 depends_on: []
@@ -47,6 +48,7 @@ A small pill that labels a status or category — "Paid", "Preparing", "New". Si
 |---|---|---|---|
 | `variant` | `default\|positive\|warning\|negative\|info\|brand` | `default` | Color scheme (fg/bg/border tinted together). |
 | `size` | `'sm' \| 'md'` | `md` | `md` = 12px text; `sm` = 11px. |
+| `dot` | `boolean` | `false` | Leading status dot in the variant's colour. |
 
 Plus native `<span>` attributes via `...rest`.
 

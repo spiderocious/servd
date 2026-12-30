@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react'
+import type { BreakCover } from '@servd/ui'
 import {
   Avatar,
   Badge,
+  BreakDialog,
   Box,
   Button,
   Center,
@@ -18,6 +20,7 @@ import {
 } from '@servd/ui'
 import { ApiError, resolveError } from '@servd/core'
 import { useAuth } from '@servd/api'
+import { openContactSupport } from '../../app/contact-support'
 import { WaiterShell } from '../../app/shell/waiter-shell'
 import { useTheme } from '../../app/theme/theme-provider'
 import {
@@ -88,6 +91,10 @@ export function WaiterMeScreen() {
   const orders = ordersQ.data ?? []
   const roster = rosterQ.data ?? []
   const colleagues = roster.filter((r) => r.userId !== ME)
+  const tableCounts = (floorQ.data ?? []).reduce<Record<string, number>>((acc, f) => {
+    if (f.ownerUserId) acc[f.ownerUserId] = (acc[f.ownerUserId] ?? 0) + 1
+    return acc
+  }, {})
   const myOpenSessions = (floorQ.data ?? []).filter((f) => f.ownerUserId === ME).map((f) => f.sessionId)
 
   // The signed-in waiter's real name, so the profile avatar/initials match the top-bar avatar
@@ -243,7 +250,7 @@ export function WaiterMeScreen() {
             onClick={toggleTheme}
           />
           <ListRow title="Branch" onClick={() => toast('Your branch is set by your manager.', 'info')} />
-          <ListRow title="Help & report a problem" onClick={() => toast('Help centre coming soon', 'info')} />
+          <ListRow title="Help & report a problem" onClick={() => openContactSupport()} />
           <ListRow
             title="End shift"
             value={<Text size="body-sm" tone="text-danger">End</Text>}
@@ -302,7 +309,13 @@ export function WaiterMeScreen() {
         {settings}
       </Stack>
 
-      <BreakDialog open={breakOpen} onClose={() => setBreakOpen(false)} onStart={startBreak} colleagues={colleagues} />
+      <BreakDialog
+        open={breakOpen}
+        onClose={() => setBreakOpen(false)}
+        onStart={startBreak}
+        covers={colleagues.map((c) => coverFor(c, tableCounts[c.userId] ?? 0))}
+        pending={actions.startBreak.isPending}
+      />
       <EndShiftDialog
         open={endOpen}
         onClose={() => setEndOpen(false)}
@@ -401,74 +414,11 @@ function BreakPanel({
   )
 }
 
-const BREAK_MINUTE_OPTIONS = [10, 15, 30]
-
-function BreakDialog({
-  open,
-  onClose,
-  onStart,
-  colleagues,
-}: Readonly<{
-  open: boolean
-  onClose: () => void
-  onStart: (coverUserId: string | null, minutes: number | null) => void
-  colleagues: RosterEntryView[]
-}>) {
-  const [coverUserId, setCoverUserId] = useState('')
-  const [minutes, setMinutes] = useState<number | null>(15)
-  return (
-    <Modal open={open} onClose={onClose} title="Take a break">
-      <Stack gap={4}>
-        <Text size="body-sm" tone="text-muted">
-          New calls from your tables go to the floor while you&rsquo;re away. Your open orders stay with you.
-        </Text>
-        <Stack gap={2}>
-          <Text size="body-sm" weight="medium">
-            How long?
-          </Text>
-          <Row gap={2}>
-            {BREAK_MINUTE_OPTIONS.map((m) => (
-              <Button key={m} variant={minutes === m ? 'primary' : 'secondary'} size="sm" fullWidth onClick={() => setMinutes(m)}>
-                {m} min
-              </Button>
-            ))}
-            <Button variant={minutes === null ? 'primary' : 'secondary'} size="sm" fullWidth onClick={() => setMinutes(null)}>
-              Open-ended
-            </Button>
-          </Row>
-        </Stack>
-        <Stack gap={2}>
-          <Text size="body-sm" weight="medium">
-            Who&rsquo;s covering?
-          </Text>
-          {colleagues.length === 0 ? (
-            <Box bg="page" radius="input" px={4} py={3}>
-              <Text size="body-sm" tone="text-muted">
-                No one else is on shift right now — your manager will see you&rsquo;re on break.
-              </Text>
-            </Box>
-          ) : (
-            <Select value={coverUserId} onChange={(e) => setCoverUserId(e.target.value)}>
-              <option value="">No one in particular</option>
-              {colleagues.map((c) => (
-                <option key={c.userId} value={c.userId}>
-                  {c.name}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Stack>
-        <Row gap={2} justify="end">
-          <Button variant="secondary" size="md" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button variant="primary" size="md" onClick={() => onStart(coverUserId || null, minutes)}>
-            Start break
-          </Button>
-        </Row>
-      </Stack>
-    </Modal>
-  )
+/** Maps a roster entry to the BreakDialog's cover row: "Main hall · 2 tables · available". */
+function coverFor(c: RosterEntryView, tables: number): BreakCover {
+  const area = c.areasTonight[0] ?? 'Floor'
+  const count = `${tables} ${tables === 1 ? 'table' : 'tables'}`
+  return { id: c.userId, name: c.name, meta: `${area} · ${count} · ${c.state === 'on' ? 'available' : 'on break'}` }
 }
 
 function EndShiftDialog({

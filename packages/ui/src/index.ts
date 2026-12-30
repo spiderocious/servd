@@ -142,6 +142,29 @@ export { ErrorBoundary } from './components/error-boundary'
 export type { ErrorBoundaryProps } from './components/error-boundary'
 export { Badge } from './components/badge'
 export type { BadgeProps } from './components/badge'
+export { ContactSupportDialog, DEFAULT_SUPPORT_TOPICS, describeBrowser } from './components/contact-support-dialog'
+export type {
+  ContactSupportDialogProps,
+  ContactSupportValues,
+  SupportTopic,
+} from './components/contact-support-dialog'
+export { FilterPanel, FilterChecklist } from './components/filter-panel'
+export type {
+  FilterPanelProps,
+  FilterSection,
+  FilterChecklistProps,
+  FilterChecklistOption,
+} from './components/filter-panel'
+export { BulkActionBar } from './components/bulk-action-bar'
+export type { BulkActionBarProps, BulkAction } from './components/bulk-action-bar'
+export { SnapTipsCard } from './components/snap-tips-card'
+export type { SnapTipsCardProps } from './components/snap-tips-card'
+export { BankMark } from './components/bank-mark'
+export type { BankMarkProps } from './components/bank-mark'
+export { BreakDialog } from './components/break-dialog'
+export type { BreakDialogProps, BreakCover } from './components/break-dialog'
+export { ErrorPage } from './components/error-page'
+export type { ErrorPageProps, ErrorPageVariant } from './components/error-page'
 export { ServdMark } from './components/servd-mark'
 export type { ServdMarkProps } from './components/servd-mark'
 export { Banner } from './components/banner'

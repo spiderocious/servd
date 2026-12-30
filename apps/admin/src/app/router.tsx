@@ -5,6 +5,7 @@ import { Center, Spinner } from '@servd/ui'
 import { AdminShell } from './shell/admin-shell'
 import { RequireAuth, RequirePerm } from './guards'
 import { ADMIN_PERM } from '../api/types'
+import { NotFoundScreen } from './not-found-screen'
 
 const LoginScreen = lazy(() => import('../features/auth').then((m) => ({ default: m.LoginScreen })))
 const VerifyScreen = lazy(() => import('../features/auth').then((m) => ({ default: m.VerifyScreen })))
@@ -109,7 +110,8 @@ export function AdminRouter() {
             element={<Guarded perm={ADMIN_PERM.PROVIDERS}><ProvidersScreen /></Guarded>}
           />
         </Route>
-        <Route path="*" element={<Navigate to={R.DASHBOARD.absPath} replace />} />
+        <Route path="/" element={<Navigate to={R.DASHBOARD.absPath} replace />} />
+        <Route path="*" element={<NotFoundScreen />} />
       </Routes>
     </Suspense>
   )

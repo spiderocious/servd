@@ -13,6 +13,7 @@ props:
   - { name: onClose, type: "() => void", default: undefined }
   - { name: children, type: ReactNode, default: undefined }
   - { name: contentClassName, type: string, default: undefined }
+  - { name: bare, type: boolean, default: false }
 states: [responsive (bottom<md / right>=md), right, bottom, titled, closed]
 depends_on: [Responsive]
 tokens:
@@ -54,6 +55,7 @@ pin the anchor at every width.
 | `onClose` | `() => void` | — | Scrim click + close button. |
 | `children` | `ReactNode` | — | Body (scrolls). |
 | `contentClassName` | `string` | — | Extra classes on the panel. |
+| `bare` | `boolean` | `false` | No header chrome; a bottom sheet shows a drag handle instead and the caller renders its own heading. |
 
 ## States
 

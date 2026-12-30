@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
-import { Box, Row, ServdMark, Spinner, Stack, Text, useToast } from '@servd/ui'
+import { Box, Row, ServdMark, Spinner, Stack, Text } from '@servd/ui'
 import { Camera, Check, CheckCircle2, Clock, Eye, Pencil } from '@icons'
 import { useAiSnapJob } from '../api/use-aisnap'
+import { ReadFailedView, type ReadFailureKind } from '../widgets/read-failed-view'
 
 type StepStatus = 'done' | 'running' | 'pending'
 
@@ -33,7 +34,6 @@ const TIP_MS = 4000
 export function AiSnapProcessingScreen() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { toast } = useToast()
   const state = location.state as { menuName?: string; groupId?: string; jobId?: string; photoCount?: number } | null
   const menuName = state?.menuName ?? 'Lunch menu'
   const groupId = state?.groupId
@@ -52,6 +52,7 @@ export function AiSnapProcessingScreen() {
   const [current, setCurrent] = useState(0)
   const [tip, setTip] = useState(0)
   const navigatedRef = useRef(false)
+  const [failure, setFailure] = useState<ReadFailureKind | null>(null)
 
   const jobQ = useAiSnapJob(jobId, true)
   const job = jobQ.data ?? null
@@ -69,15 +70,9 @@ export function AiSnapProcessingScreen() {
       navigate(ROUTES.OWNER.MENU_AI_SNAP_REVIEW.absPath, { state: { menuName, groupId, jobId: job.id }, replace: true })
     } else if (job.status === 'failed') {
       navigatedRef.current = true
-      toast(
-        job.failureReason?.includes('not a menu')
-          ? 'That photo doesn’t look like a menu. Try a clear photo of your printed menu.'
-          : 'Couldn’t read that menu. Try again with clearer, well-lit photos.',
-        'error',
-      )
-      navigate(ROUTES.OWNER.MENU_AI_SNAP.absPath, { state: { menuName, groupId }, replace: true })
+      setFailure(job.failureReason?.includes('not a menu') || job.failureReason?.includes('no dishes') ? 'no-dishes' : 'interrupted')
     }
-  }, [job, menuName, groupId, navigate, toast])
+  }, [job, menuName, groupId, navigate])
 
   // Step animation holds on the last step until the job actually resolves.
   useEffect(() => {
@@ -90,6 +85,21 @@ export function AiSnapProcessingScreen() {
     const i = setInterval(() => setTip((t) => (t + 1) % TIPS.length), TIP_MS)
     return () => clearInterval(i)
   }, [])
+
+  if (failure) {
+    const back = () => navigate(ROUTES.OWNER.MENU_AI_SNAP.absPath, { state: { menuName, groupId }, replace: true })
+    return (
+      <ReadFailedView
+        kind={failure}
+        menuName={menuName}
+        pageRefs={job?.sourceImageRefs ?? []}
+        onClose={back}
+        onEnterManually={() => navigate(ROUTES.OWNER.MENU_ADD_MANUAL.absPath, { state: { menuName } })}
+        onRetry={back}
+        onFinishLater={() => navigate(ROUTES.OWNER.MENU.absPath)}
+      />
+    )
+  }
 
   const statusOf = (i: number): StepStatus => (i < current ? 'done' : i === current ? 'running' : 'pending')
   const progress = Math.min(current + 1, labels.length) / labels.length

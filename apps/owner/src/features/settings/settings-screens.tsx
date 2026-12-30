@@ -6,6 +6,7 @@ import { ProfileTab } from './tabs/profile-tab'
 import { PreferencesTab } from './tabs/preferences-tab'
 import { TaxesTab } from './tabs/taxes-tab'
 import { BillingTab } from './tabs/billing-tab'
+import { PayoutsTab } from './tabs/payouts-tab'
 import { StaffTab } from './tabs/staff-tab'
 import { RolesTab } from './tabs/roles-tab'
 import { SecurityTab } from './tabs/security-tab'
@@ -20,6 +21,7 @@ const PROFILE = SECTION['Profile']!
 const PREFERENCES = SECTION['Preferences']!
 const TAXES = SECTION['Taxes']!
 const BILLING = SECTION['Billing']!
+const PAYOUTS = SECTION['Payouts']!
 const STAFF = SECTION['Staff']!
 const ROLES = SECTION['Roles & Permissions']!
 const SECURITY = SECTION['Security']!
@@ -60,6 +62,11 @@ export const SettingsTaxesScreen = () => (
 export const SettingsBillingScreen = () => (
   <SettingsLayout section={BILLING}>
     <BillingTab />
+  </SettingsLayout>
+)
+export const SettingsPayoutsScreen = () => (
+  <SettingsLayout section={PAYOUTS}>
+    <PayoutsTab />
   </SettingsLayout>
 )
 export const SettingsStaffScreen = () => (

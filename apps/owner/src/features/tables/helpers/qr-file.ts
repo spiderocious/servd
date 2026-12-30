@@ -1,5 +1,6 @@
 import { buildQrCardSvg } from '@servd/ui'
 import type { QrCardOptions } from '@servd/ui'
+import { makeZip, type ZipEntry } from './qr-zip'
 
 export type QrFormat = 'png' | 'svg'
 
@@ -77,6 +78,22 @@ export async function downloadQr(input: QrCardOptions, format: QrFormat): Promis
     return
   }
   save(await toPng(svg, width, height, 4), `${base}.png`)
+}
+
+/** Download many tables' QR cards as one ZIP of PNGs (named `qr-<table>.png`, de-duplicated). */
+export async function downloadQrZip(cards: ReadonlyArray<QrCardOptions>, zipName = 'qr-codes'): Promise<void> {
+  const logo = await inlineLogo(cards[0]?.logoUrl)
+  const used = new Map<string, number>()
+  const entries: ZipEntry[] = []
+  for (const card of cards) {
+    const { svg, width, height } = buildQrCardSvg({ ...card, logoUrl: logo })
+    const png = await toPng(svg, width, height, 4)
+    const base = `qr-${fileSafe(card.caption)}`
+    const n = (used.get(base) ?? 0) + 1
+    used.set(base, n)
+    entries.push({ name: `${n > 1 ? `${base}-${n}` : base}.png`, data: new Uint8Array(await png.arrayBuffer()) })
+  }
+  save(makeZip(entries), `${zipName}.zip`)
 }
 
 /** Print a table's QR card: opens a minimal print window containing just the vector artwork. Returns

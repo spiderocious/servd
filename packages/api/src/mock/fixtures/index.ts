@@ -23,5 +23,6 @@ import './owner-settings'
 import './owner-account'
 import './owner-exports'
 import './guest-preview'
+import './support'
 
 export {}

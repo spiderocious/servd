@@ -34,6 +34,13 @@ export interface OwnerPrefs {
   managerApprovalForRefunds: boolean
   lockRegisterWhenIdle: boolean
   newDeviceAlerts: boolean
+  // Payout settings (C-08) — stored; scheduler / approver gating are a backend fast-follow
+  autoPayouts: boolean
+  payoutSchedule: string // daily_6am | weekdays_6am | weekly_mon_6am
+  minPayout: number // naira
+  managersCanRequestPayouts: boolean
+  payoutApprover: string // owners_only | owners_and_managers
+  payoutAlerts: boolean
   // Tax display (#29) — business-wide (rendered on the Taxes tab)
   showPricesWithTaxIncluded: boolean
   roundTaxToNearestNaira: boolean
@@ -57,6 +64,12 @@ export const DEFAULT_PREFS: OwnerPrefs = {
   managerApprovalForRefunds: false,
   lockRegisterWhenIdle: false,
   newDeviceAlerts: false,
+  autoPayouts: true,
+  payoutSchedule: 'daily_6am',
+  minPayout: 5000,
+  managersCanRequestPayouts: true,
+  payoutApprover: 'owners_only',
+  payoutAlerts: true,
   showPricesWithTaxIncluded: false,
   roundTaxToNearestNaira: false,
   printTaxNumbersOnReceipts: false,

@@ -15,7 +15,8 @@ import {
   useToast,
 } from '@servd/ui'
 import { PayoutStatusBadge } from './payout-status'
-import { useApprovePayout, useRejectPayout, useRequestPayout } from '../api/use-payouts'
+import { useApprovePayout, usePayoutPinStatus, useRejectPayout, useRequestPayout } from '../api/use-payouts'
+import { apiErrorMessage } from '../utils/api-error-message'
 import type { Payout, PayoutAccount, PayoutBalance } from '../types/payout'
 
 const dateLabel = (iso: string) =>
@@ -37,11 +38,14 @@ export function RequestPayoutModal({
   const requestM = useRequestPayout()
   const [accountId, setAccountId] = useState('')
   const [amount, setAmount] = useState('')
+  const [pin, setPin] = useState('')
+  const hasPin = usePayoutPinStatus().data?.isSet === true
 
   useEffect(() => {
     if (open) {
       setAccountId(accounts.find((a) => a.isDefault)?.id ?? accounts[0]?.id ?? '')
       setAmount('')
+      setPin('')
     }
   }, [open, accounts])
 
@@ -52,11 +56,11 @@ export function RequestPayoutModal({
       return
     }
     try {
-      await requestM.mutateAsync({ accountId, amountMinor })
+      await requestM.mutateAsync({ accountId, amountMinor, ...(hasPin ? { pin } : {}) })
       toast('Payout requested — it needs your approval next.', 'success')
       onClose()
-    } catch {
-      toast('Could not request the payout.', 'error')
+    } catch (e) {
+      toast(apiErrorMessage(e) ?? 'Could not request the payout.', 'error')
     }
   }
 
@@ -87,12 +91,18 @@ export function RequestPayoutModal({
           />
         </FormField>
 
+        {hasPin ? (
+          <FormField label="Payout PIN" htmlFor="payout-pin" hint="The 4-digit PIN you set in Settings › Payouts.">
+            <Input id="payout-pin" type="password" inputMode="numeric" autoComplete="off" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))} />
+          </FormField>
+        ) : null}
+
         <Row gap={3} align="center">
           <Spacer grow />
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={handleSubmit} loading={requestM.isPending}>
+          <Button variant="primary" onClick={handleSubmit} loading={requestM.isPending} disabled={hasPin && pin.length !== 4}>
             Request payout
           </Button>
         </Row>
@@ -122,15 +132,18 @@ export function PayoutDrawer({
   const approveM = useApprovePayout()
   const rejectM = useRejectPayout()
   const busy = approveM.isPending || rejectM.isPending
+  const [pin, setPin] = useState('')
+  const hasPin = usePayoutPinStatus().data?.isSet === true
 
   async function approve() {
     if (!payout) return
     try {
-      await approveM.mutateAsync(payout.id)
+      await approveM.mutateAsync({ id: payout.id, ...(hasPin ? { pin } : {}) })
       toast('Payout approved and queued for transfer', 'success')
+      setPin('')
       onClose()
-    } catch {
-      toast('Could not approve the payout.', 'error')
+    } catch (e) {
+      toast(apiErrorMessage(e) ?? 'Could not approve the payout.', 'error')
     }
   }
   async function reject() {
@@ -170,13 +183,19 @@ export function PayoutDrawer({
             </Stack>
           </Box>
 
+          {payout.status === 'requested' && hasPin ? (
+            <FormField label="Payout PIN" htmlFor="approve-pin" hint="Needed to approve a payout.">
+              <Input id="approve-pin" type="password" inputMode="numeric" autoComplete="off" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))} />
+            </FormField>
+          ) : null}
+
           {payout.status === 'requested' ? (
             <Row gap={3} align="center">
               <Button variant="danger" onClick={reject} loading={rejectM.isPending} disabled={busy}>
                 Reject
               </Button>
               <Spacer grow />
-              <Button variant="primary" onClick={approve} loading={approveM.isPending} disabled={busy}>
+              <Button variant="primary" onClick={approve} loading={approveM.isPending} disabled={busy || (hasPin && pin.length !== 4)}>
                 Approve
               </Button>
             </Row>

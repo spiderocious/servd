@@ -1,3 +1,4 @@
+import { openContactSupport } from '../contact-support'
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import type { ReactNode } from 'react'
@@ -188,10 +189,12 @@ export function ShellNav({ onNavigate }: { onNavigate?: () => void }) {
         as="a"
         href="https://help.servd.app"
         icon={<HelpCircle size={16} />}
-        label="Help centre"
+        label="Help & support"
         collapsed={collapsed}
-        badge={collapsed ? undefined : 3}
-        onClick={(e) => e.preventDefault()}
+        onClick={(e) => {
+          e.preventDefault()
+          openContactSupport()
+        }}
       />
     </>
   )

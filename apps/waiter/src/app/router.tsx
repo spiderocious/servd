@@ -4,6 +4,7 @@ import { ROUTES } from '@servd/core'
 import { Center, Spinner } from '@servd/ui'
 import { RequireAuth } from './guards'
 import { AuthCallbackScreen } from './auth-callback-screen'
+import { NotFoundScreen } from './not-found-screen'
 
 const WaiterCallsScreen = lazy(() =>
   import('../features/waiter-calls').then((m) => ({ default: m.WaiterCallsScreen })),
@@ -86,7 +87,9 @@ export function WaiterRouter() {
             </RequireAuth>
           }
         />
-        <Route path="*" element={<Navigate to={ROUTES.WAITER.CALLS.absPath} replace />} />
+        <Route path="/" element={<Navigate to={ROUTES.WAITER.CALLS.absPath} replace />} />
+        <Route path={ROUTES.WAITER.ROOT.absPath} element={<Navigate to={ROUTES.WAITER.CALLS.absPath} replace />} />
+        <Route path="*" element={<NotFoundScreen />} />
       </Routes>
     </Suspense>
   )

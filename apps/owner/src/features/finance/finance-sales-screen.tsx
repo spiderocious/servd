@@ -7,6 +7,9 @@ import {
   DataTable,
   DateRangePicker,
   EmptyState,
+  FilterButton,
+  FilterChecklist,
+  FilterPanel,
   Grid,
   Input,
   MetricCard,
@@ -21,6 +24,14 @@ import {
 import type { BadgeProps, DataTableColumn, DateRangeOption } from '@servd/ui'
 import { Download, Search, Wallet } from '@icons'
 import { useTables } from '../tables/api/use-tables'
+import { useAllMenuItems } from './api/use-sales-filter-options'
+import {
+  DATE_OPTIONS,
+  NO_FILTERS,
+  STATE_OPTIONS,
+  activeFilterCount,
+  type SalesFilters,
+} from './helpers/sales-filters'
 import { useFinanceExport } from './api/use-finance-export'
 import { FinanceTabs } from './widgets/finance-tabs'
 import { PaymentMixCard } from './widgets/payment-mix-card'
@@ -80,7 +91,12 @@ export function FinanceSalesScreen() {
   const isPhone = useBreakpoint() === 'base'
 
   const { start: startExport, busy: exportBusy } = useFinanceExport(range)
-  const archiveQ = useSalesArchive()
+  const [filters, setFilters] = useState<SalesFilters>(NO_FILTERS)
+  const [draft, setDraft] = useState<SalesFilters>(NO_FILTERS)
+  const [filterOpen, setFilterOpen] = useState(false)
+  const filterCount = activeFilterCount(filters)
+  const archiveQ = useSalesArchive(filters)
+  const menuItemsQ = useAllMenuItems(filterOpen)
   const summaryQ = useFinanceSummary()
   const compareQ = useFinanceCompare()
   const methodsQ = usePaymentMix()
@@ -264,16 +280,121 @@ export function FinanceSalesScreen() {
                   />
                 </Box>
               )
+              const filterTrigger = (
+                <Box style={{ position: 'relative' }}>
+                  <FilterButton
+                    state={filterOpen ? 'open' : filterCount > 0 ? 'applied' : 'default'}
+                    count={filterCount}
+                    onClick={() => {
+                      setDraft(filters)
+                      setFilterOpen((o) => !o)
+                    }}
+                  />
+                  <FilterPanel
+                    open={filterOpen}
+                    onClose={() => setFilterOpen(false)}
+                    onClear={() => setDraft(NO_FILTERS)}
+                    onApply={() => {
+                      setFilters(draft)
+                      setFilterOpen(false)
+                    }}
+                    sections={[
+                      {
+                        id: 'date',
+                        label: 'Date',
+                        count: draft.date ? 1 : 0,
+                        pane: (
+                          <FilterChecklist
+                            options={DATE_OPTIONS}
+                            value={new Set(draft.date ? [draft.date] : [])}
+                            onChange={(next) => setDraft((d) => ({ ...d, date: [...next].filter((v) => v !== d.date)[0] ?? null }))}
+                          />
+                        ),
+                      },
+                      {
+                        id: 'status',
+                        label: 'Status',
+                        count: draft.states.length,
+                        pane: (
+                          <FilterChecklist
+                            options={STATE_OPTIONS}
+                            value={new Set(draft.states)}
+                            onChange={(next) => setDraft((d) => ({ ...d, states: [...next] }))}
+                          />
+                        ),
+                      },
+                      {
+                        id: 'amount',
+                        label: 'Amount',
+                        count: draft.amountMin !== '' || draft.amountMax !== '' ? 1 : 0,
+                        pane: (
+                          <Stack gap={4} style={{ paddingTop: 8 }}>
+                            <Text size="body-sm" tone="text-muted">
+                              Show sales with a total between these amounts (₦).
+                            </Text>
+                            <Row gap={3}>
+                              <Input
+                                aria-label="Minimum amount"
+                                inputMode="numeric"
+                                placeholder="Min"
+                                value={draft.amountMin}
+                                onChange={(e) => setDraft((d) => ({ ...d, amountMin: e.target.value.replace(/[^\d]/g, '') }))}
+                              />
+                              <Input
+                                aria-label="Maximum amount"
+                                inputMode="numeric"
+                                placeholder="Max"
+                                value={draft.amountMax}
+                                onChange={(e) => setDraft((d) => ({ ...d, amountMax: e.target.value.replace(/[^\d]/g, '') }))}
+                              />
+                            </Row>
+                          </Stack>
+                        ),
+                      },
+                      {
+                        id: 'tables',
+                        label: 'Tables',
+                        count: draft.tables.length,
+                        pane: (
+                          <FilterChecklist
+                            options={(tablesQ.data ?? []).map((t) => ({ value: t.id, label: t.label }))}
+                            value={new Set(draft.tables)}
+                            onChange={(next) => setDraft((d) => ({ ...d, tables: [...next] }))}
+                            empty="No tables yet."
+                          />
+                        ),
+                      },
+                      {
+                        id: 'items',
+                        label: 'Menu items',
+                        count: draft.items.length,
+                        pane: (
+                          <FilterChecklist
+                            options={menuItemsQ.items.map((i) => ({ value: i.id, label: i.name }))}
+                            value={new Set(draft.items)}
+                            onChange={(next) => setDraft((d) => ({ ...d, items: [...next] }))}
+                            empty={menuItemsQ.isLoading ? 'Loading menu items…' : 'No menu items yet.'}
+                          />
+                        ),
+                      },
+                    ]}
+                  />
+                </Box>
+              )
               return isPhone ? (
-                // Phone: the segment control on its own row, then search below (Figma mobile 2061:8514).
+                // Phone: the segment control on its own row, then search + filters below (Figma mobile 2061:8514).
                 <Stack gap={3}>
                   {segmented}
-                  {searchField}
+                  <Row gap={3}>
+                    {searchField}
+                    {filterTrigger}
+                  </Row>
                 </Stack>
               ) : (
                 <Row gap={4} align="center">
                   {segmented}
                   {searchField}
+                  {filterTrigger}
                 </Row>
               )
             })()}
@@ -285,11 +406,23 @@ export function FinanceSalesScreen() {
               rowKey={(s) => s.id}
               onRowClick={(s) => setSaleId(s.id)}
               emptyState={
-                <Box py={8}>
-                  <Text tone="text-muted" align="center">
-                    No sales match. Try an order number like SV-2476 or a table name.
-                  </Text>
-                </Box>
+                filterCount > 0 ? (
+                  <EmptyState
+                    title="No sales match these filters"
+                    message="Try widening the date, amount or status, or clear the filters to see every sale."
+                    action={
+                      <Button variant="secondary" onClick={() => setFilters(NO_FILTERS)}>
+                        Clear filters
+                      </Button>
+                    }
+                  />
+                ) : (
+                  <Box py={8}>
+                    <Text tone="text-muted" align="center">
+                      No sales match. Try an order number like SV-2476 or a table name.
+                    </Text>
+                  </Box>
+                )
               }
             />
 

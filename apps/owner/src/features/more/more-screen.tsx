@@ -1,3 +1,4 @@
+import { openContactSupport } from '../../app/contact-support'
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
@@ -122,8 +123,8 @@ export function MoreScreen() {
         />
         <ListRow
           leading={<MutedIcon><HelpCircle size={20} /></MutedIcon>}
-          title="Help centre"
-          onClick={() => {}}
+          title="Help & support"
+          onClick={() => openContactSupport()}
         />
       </Group>
 

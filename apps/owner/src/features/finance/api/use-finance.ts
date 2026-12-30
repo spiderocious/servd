@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiClient, EP } from '@servd/api'
+import { NO_FILTERS, salesFilterParams, type SalesFilters } from '../helpers/sales-filters'
 import type {
   ArchiveView,
   OrderView,
@@ -10,7 +11,9 @@ import type {
 } from '../types/finance'
 
 export const financeKeys = {
-  archive: () => ['owner', 'orders', 'archive'] as const,
+  /** Prefix of every archive query (any filter set) — use for invalidation. */
+  archiveAll: () => ['owner', 'orders', 'archive'] as const,
+  archive: (qs = '') => ['owner', 'orders', 'archive', qs] as const,
   sale: (id: string) => ['staff', 'orders', id] as const,
   salePayments: (id: string) => ['staff', 'orders', id, 'payments'] as const,
   summary: () => ['owner', 'reports', 'summary', '7d'] as const,
@@ -19,13 +22,17 @@ export const financeKeys = {
 }
 
 /** The cross-branch sales archive, cursor-paginated. `nextCursor` is '' on the last page. */
-export function useSalesArchive() {
+export function useSalesArchive(filters: SalesFilters = NO_FILTERS) {
+  const base = salesFilterParams(filters)
+  const qs = base.toString()
   return useInfiniteQuery({
-    queryKey: financeKeys.archive(),
-    queryFn: ({ pageParam }) =>
-      apiClient.get<ArchiveView>(
-        pageParam ? `${EP.OWNER_ORDERS}?cursor=${encodeURIComponent(pageParam)}` : EP.OWNER_ORDERS,
-      ),
+    queryKey: financeKeys.archive(qs),
+    queryFn: ({ pageParam }) => {
+      const p = new URLSearchParams(base)
+      if (pageParam) p.set('cursor', pageParam)
+      const q = p.toString()
+      return apiClient.get<ArchiveView>(q ? `${EP.OWNER_ORDERS}?${q}` : EP.OWNER_ORDERS)
+    },
     initialPageParam: '',
     getNextPageParam: (last) => (last.nextCursor ? last.nextCursor : undefined),
     staleTime: 60 * 1000,
@@ -90,7 +97,7 @@ export function useRefundPayment() {
         { idempotencyKey: crypto.randomUUID() },
       ),
     onSuccess: (_data, _vars, _ctx) => {
-      qc.invalidateQueries({ queryKey: financeKeys.archive() })
+      qc.invalidateQueries({ queryKey: financeKeys.archiveAll() })
       qc.invalidateQueries({ queryKey: ['staff', 'orders'] })
     },
   })

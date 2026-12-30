@@ -18,6 +18,8 @@ interface SourcePhotoTileProps {
  */
 export function SourcePhotoTile({ src, page, width }: Readonly<SourcePhotoTileProps>) {
   const [failed, setFailed] = useState(false)
+  // A PDF source can't be shown as an <img>; render a labelled file tile instead (C-05).
+  const pdf = /\.pdf(\?|#|$)/i.test(src)
   return (
     <Stack gap={1} style={width ? { width, flexShrink: 0 } : undefined}>
       <a
@@ -37,8 +39,15 @@ export function SourcePhotoTile({ src, page, width }: Readonly<SourcePhotoTilePr
           color: 'var(--color-text-muted)',
         }}
       >
-        {failed ? (
-          <Camera size={20} />
+        {failed || pdf ? (
+          <Stack gap={1} align="center">
+            <Camera size={20} />
+            {pdf ? (
+              <Text size="xs" weight="semibold">
+                PDF
+              </Text>
+            ) : null}
+          </Stack>
         ) : (
           <img
             src={src}

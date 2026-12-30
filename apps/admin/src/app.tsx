@@ -1,5 +1,6 @@
 import { ErrorBoundary } from '@servd/ui'
 import { AppProviders } from './app/providers'
+import { ContactSupportHost, openContactSupport } from './app/contact-support'
 import { AdminRouter } from './app/router'
 
 /**
@@ -10,10 +11,13 @@ import { AdminRouter } from './app/router'
  */
 export function App() {
   return (
-    <ErrorBoundary>
-      <AppProviders>
-        <AdminRouter />
-      </AppProviders>
-    </ErrorBoundary>
+    <>
+      <ErrorBoundary onContactSupport={() => openContactSupport('Error SV-500')}>
+        <AppProviders>
+          <AdminRouter />
+        </AppProviders>
+      </ErrorBoundary>
+      <ContactSupportHost />
+    </>
   )
 }

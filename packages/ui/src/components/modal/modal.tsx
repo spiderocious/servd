@@ -10,6 +10,10 @@ export interface ModalProps {
   children: ReactNode
   className?: string
   contentClassName?: string
+  /** No header chrome (title row, hairline, close X) — the caller renders its own heading. Scrim click + Escape still close. */
+  bare?: boolean
+  /** Max panel width in px. Default 448 (`max-w-md`). */
+  width?: number
 }
 
 /**
@@ -30,6 +34,8 @@ export function Modal({
   children,
   className,
   contentClassName,
+  bare = false,
+  width,
 }: Readonly<ModalProps>) {
   const panelRef = useRef<HTMLDivElement>(null)
 
@@ -64,7 +70,7 @@ export function Modal({
 
   return (
     <div
-      className={cn('fixed inset-0 z-50 flex items-center justify-center p-4', className)}
+      className={cn('fixed inset-0 z-[60] flex items-center justify-center p-4', className)}
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -78,8 +84,9 @@ export function Modal({
           'relative z-10 w-full max-w-md rounded-card bg-panel shadow-modal focus:outline-none',
           contentClassName,
         )}
+        style={width !== undefined ? { maxWidth: width } : undefined}
       >
-        {title || onClose ? (
+        {!bare && (title || onClose) ? (
           <div className="flex items-center justify-between border-b border-border px-5 pt-5 pb-4">
             {title ? (
               <h2 className="text-[17px] font-semibold leading-6 text-text">{title}</h2>

@@ -8,6 +8,7 @@ since: 0.3.4
 props:
   - { name: children, type: ReactNode, default: undefined }
   - { name: fallback, type: "ReactNode | ((error: Error, reset: () => void) => ReactNode)", default: undefined }
+  - { name: onContactSupport, type: "() => void", default: undefined }
   - { name: onError, type: "(error: Error, info: ErrorInfo) => void", default: undefined }
 states: [default, error]
 depends_on: [Button, Box, Center, Stack, Text]
