@@ -7,6 +7,8 @@ export interface OtpInputProps {
   onChange: (value: string) => void
   disabled?: boolean
   error?: string
+  /** Mask the digits (a PIN, not a one-time code): password boxes, no one-time-code autofill. */
+  mask?: boolean
   className?: string
 }
 
@@ -23,6 +25,7 @@ export function OtpInput({
   onChange,
   disabled = false,
   error,
+  mask = false,
   className,
 }: Readonly<OtpInputProps>) {
   const inputsRef = useRef<(HTMLInputElement | null)[]>([])
@@ -74,24 +77,27 @@ export function OtpInput({
 
   return (
     <div role="group" aria-label="One-time code" className={cn('flex w-full gap-[8px] md:gap-[10px]', className)}>
-      <input
-        type="text"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        value={value}
-        onChange={() => undefined}
-        className="sr-only"
-        aria-hidden="true"
-        tabIndex={-1}
-      />
+      {mask ? null : (
+        <input
+          type="text"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          value={value}
+          onChange={() => undefined}
+          className="sr-only"
+          aria-hidden="true"
+          tabIndex={-1}
+        />
+      )}
       {digits.map((digit, i) => (
         <input
           key={i}
           ref={(el) => {
             inputsRef.current[i] = el
           }}
-          type="text"
+          type={mask ? 'password' : 'text'}
           inputMode="numeric"
+          autoComplete={mask ? 'off' : undefined}
           pattern="[0-9]*"
           maxLength={1}
           value={digit.trim()}

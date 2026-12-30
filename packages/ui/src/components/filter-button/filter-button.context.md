@@ -3,7 +3,7 @@ name: FilterButton
 kind: component
 status: stable
 audience: [owner, waiter, guest, kitchen, admin]
-figma: TBD
+figma: "Filter button" (3 variants · 213:5659, 213:5663, 213:5655) — figma-sync
 since: 0.1.0
 props:
   - { name: state, type: "'default' | 'open' | 'applied'", default: "default" }

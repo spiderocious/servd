@@ -3,7 +3,7 @@ name: NavItem
 kind: component
 status: stable
 audience: [owner, waiter, kitchen, admin]
-figma: TBD
+figma: "Nav item" (10 variants · 159:6292, 159:6308, 159:6326 …) — figma-sync
 since: 0.1.0
 props:
   - { name: icon, type: ReactNode, default: undefined }

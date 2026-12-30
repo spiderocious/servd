@@ -3,7 +3,7 @@ name: Menu
 kind: component
 status: stable
 audience: [owner, kitchen, waiter, admin]
-figma: TBD
+figma: "Menu item" (3 variants · 4084:32649, 4084:32641, 4084:32645) — figma-sync
 since: 0.2.0
 props:
   - { name: open, type: boolean, default: undefined }

@@ -35,6 +35,36 @@ export interface PayoutBalance {
   available: Money
 }
 
+/** The restaurant's wallet balances (sprint 015). `available` is withdrawable; `pending` is card money
+ * still clearing — the honest "In settlement" figure. `wallets` is the full list for a breakdown. */
+export interface OwnerWallet {
+  id: string
+  accountNo: string
+  ownerType: string
+  ownerId: string | null
+  kind: string
+  type: string
+  balance: Money
+  status: string
+  band: string
+  createdAt: string
+}
+
+export interface OwnerWallets {
+  available: Money
+  pending: Money
+  wallets: OwnerWallet[]
+}
+
+/** The restaurant's automatic-payout setting (sprint 015 §8a). When `enabled`, the worker sends the
+ * cleared balance to `accountId` daily at `time` once it clears `minAmountMinor`. */
+export interface AutoPayout {
+  enabled: boolean
+  accountId: string
+  minAmountMinor: number
+  time: string
+}
+
 export interface Bank {
   code: string
   name: string

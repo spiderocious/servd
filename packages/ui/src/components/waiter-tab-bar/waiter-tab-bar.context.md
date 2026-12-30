@@ -3,7 +3,7 @@ name: WaiterTabBar
 kind: component
 status: stable
 audience: [waiter]
-figma: TBD
+figma: "Waiter tab bar" (4 variants · 6006:2116, 6006:2097, 6006:2059 …) — figma-sync
 since: 0.1.0
 props:
   - { name: tabs, type: "WaiterTabItem[]", default: undefined }

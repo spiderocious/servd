@@ -27,6 +27,13 @@ export const EP_ADMIN = {
   MONEY_REFUND: '/admin/money/refund',
   MONEY_PAYOUT_RETRY: '/admin/money/payout-retry',
 
+  /* Wallet console (sprint 015) — admin:money. Servd's own balances, a wallet by its 10-digit
+   * servd_account_number + its journal feed, an audited top-up from platform_funding, and freeze. */
+  MONEY_OVERVIEW: '/admin/money/overview',
+  MONEY_TOP_UP: '/admin/money/top-up',
+  MONEY_WALLET: (accountNo: string) => `/admin/money/wallets/${accountNo}`,
+  MONEY_WALLET_FREEZE: (accountNo: string) => `/admin/money/wallets/${accountNo}/freeze`,
+
   /* Dashboards / trace-a-code / audit — admin:dashboards */
   OPS_DASHBOARD: '/admin/ops/dashboard',
   CODES: '/admin/codes',

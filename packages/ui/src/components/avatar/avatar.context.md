@@ -3,7 +3,7 @@ name: Avatar
 kind: component
 status: stable
 audience: [owner, waiter, admin]
-figma: TBD
+figma: "Branch avatar" (4 variants · 159:6289, 159:6287, 159:6283 …) — figma-sync
 since: 0.3.0
 props:
   - { name: name, type: string, default: undefined }

@@ -1,3 +1,4 @@
+// @figma-part "Preview panel" (owner.menu-add)
 import { Box, Stack, Text } from '@servd/ui'
 
 const PREVIEW_GRADIENT =

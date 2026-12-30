@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button, FormField, Input, Modal, Row, Stack, Text, useToast } from '@servd/ui'
 import { useSetPayoutPin } from '../api/use-payout-settings'
+import { PinCancelledError, usePinGate } from '../../../app/pin/use-pin-gate'
 import { apiErrorMessage } from '../helpers/api-error-message'
 
 const isPin = (v: string) => /^\d{4}$/.test(v)
@@ -10,31 +11,32 @@ const isPin = (v: string) => /^\d{4}$/.test(v)
 export function ChangePayoutPinModal({ open, onClose, hasPin }: Readonly<{ open: boolean; onClose: () => void; hasPin: boolean }>) {
   const { toast } = useToast()
   const setM = useSetPayoutPin()
-  const [current, setCurrent] = useState('')
+  const gate = usePinGate()
   const [next, setNext] = useState('')
   const [confirm, setConfirm] = useState('')
 
   const mismatch = confirm !== '' && confirm !== next
-  const valid = isPin(next) && next === confirm && (!hasPin || isPin(current))
+  const valid = isPin(next) && next === confirm
 
   function close() {
-    setCurrent('')
     setNext('')
     setConfirm('')
     setM.reset()
     onClose()
   }
 
-  function save() {
-    setM.mutate(
-      { newPin: next, ...(hasPin ? { currentPin: current } : {}) },
-      {
-        onSuccess: () => {
-          toast(hasPin ? 'Payout PIN changed' : 'Payout PIN set', 'success')
-          close()
-        },
-      },
-    )
+  async function save() {
+    try {
+      // First-time set needs no reference; changing an existing PIN asks for the current PIN via the gate.
+      await gate.run('payout.pin-change', (pinRef) => setM.mutateAsync({ newPin: next, ...(pinRef ? { pinRef } : {}) }), {
+        title: 'Confirm it’s you',
+      })
+      toast(hasPin ? 'Payout PIN changed' : 'Payout PIN set', 'success')
+      close()
+    } catch (e) {
+      if (e instanceof PinCancelledError) return
+      // The server's message shows inline under the form (setM.error); nothing else to do.
+    }
   }
 
   const digits = (setter: (v: string) => void) => (e: { target: { value: string } }) => setter(e.target.value.replace(/\D/g, '').slice(0, 4))
@@ -45,11 +47,6 @@ export function ChangePayoutPinModal({ open, onClose, hasPin }: Readonly<{ open:
         <Text size="body-sm" tone="text-muted">
           A 4-digit PIN asked whenever someone sends or approves a payout.
         </Text>
-        {hasPin ? (
-          <FormField label="Current PIN" htmlFor="pin-current">
-            <Input id="pin-current" type="password" inputMode="numeric" autoComplete="off" maxLength={4} value={current} onChange={digits(setCurrent)} />
-          </FormField>
-        ) : null}
         <FormField label="New PIN" htmlFor="pin-new">
           <Input id="pin-new" type="password" inputMode="numeric" autoComplete="off" maxLength={4} value={next} onChange={digits(setNext)} />
         </FormField>
@@ -60,11 +57,12 @@ export function ChangePayoutPinModal({ open, onClose, hasPin }: Readonly<{ open:
           <Button variant="secondary" onClick={close}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={save} disabled={!valid} loading={setM.isPending}>
+          <Button variant="primary" onClick={() => void save()} disabled={!valid} loading={setM.isPending}>
             Save PIN
           </Button>
         </Row>
       </Stack>
+      {gate.element}
     </Modal>
   )
 }

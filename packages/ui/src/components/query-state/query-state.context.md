@@ -3,7 +3,7 @@ name: QueryState
 kind: component
 status: stable
 audience: [owner, kitchen, waiter, guest, admin]
-figma: TBD
+figma: "Error state" (6 variants · 6122:19172, 6122:19589, 6122:19110 …) — figma-sync
 since: 0.2.0
 props:
   - { name: query, type: "QueryLike<T>", default: undefined }

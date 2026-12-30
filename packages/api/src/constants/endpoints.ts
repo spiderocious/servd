@@ -179,6 +179,14 @@ export const EP = {
   OWNER_BILLING_INVOICES: '/owner/billing/invoices',
   OWNER_BILLING_INVOICE: (id: string) => `/owner/billing/invoices/${id}`,
 
+  /** Owner wallets (sprint 015): the restaurant's available + pending ("In settlement") balances,
+   * read from the wallet ledger. The payout-balance endpoint stays for the withdrawable number; this
+   * adds the honest In-settlement figure the finance design needs. */
+  OWNER_WALLETS: '/owner/wallets',
+  /** Owner automatic-payout setting (sprint 015 §8a): GET reads it, PUT toggles/configures it. Writes
+   * scheme.auto_payout on the business `available` wallet; the worker's runAutoPayouts loop reads it. */
+  OWNER_AUTO_PAYOUT: '/owner/auto-payout',
+
   /* Payout — owner withdrawals + bank reference */
   OWNER_PAYOUTS: '/owner/payouts',
   OWNER_PAYOUT: (id: string) => `/owner/payouts/${id}`,
@@ -197,6 +205,8 @@ export const EP = {
   SNAP_PHONE_PRESIGN: (token: string) => `/snap/phone/${token}/presign`,
   SNAP_PHONE_PHOTOS: (token: string) => `/snap/phone/${token}/photos`,
   OWNER_PAYOUT_PIN: '/owner/payout-pin',
+  /** The ONLY route a PIN is sent to: exchanged for a one-time `pinRef` (sent as X-Pin-Ref on protected calls). */
+  OWNER_PAYOUT_PIN_VERIFY: '/owner/payout-pin/verify',
   OWNER_PAYOUT_ACCOUNT_DEFAULT: (id: string) => `/owner/payout-accounts/${id}/default`,
   OWNER_RESOLVE_ACCOUNT: '/owner/resolve-account',
 

@@ -3,7 +3,7 @@ name: CallCard
 kind: component
 status: stable
 audience: [waiter, kitchen]
-figma: TBD
+figma: "Call card" (5 variants · 6006:2025, 2105:30, 2105:52 …) — figma-sync
 since: 0.1.0
 props:
   - { name: tableNumber, type: "number | string", default: undefined }

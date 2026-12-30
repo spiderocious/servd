@@ -31,6 +31,13 @@ const CODE_OVERRIDES: Partial<Record<string, { action?: ErrorAction; message?: s
   'SV-SUB-ERR-0031': { action: 'redirect-upgrade', message: "You've reached this plan's limit." },
   'SV-SNAP-ERR-0010': { action: 'redirect-upgrade' },
 
+  // Billing email the payment provider won't accept because its domain can't receive mail (card-setup).
+  // A field error on the billing email, with actionable copy — not a generic toast.
+  'SV-SUB-ERR-0004': {
+    action: 'field',
+    message: 'That billing email can’t receive mail. Update your billing contact and try again.',
+  },
+
   // Guest-facing item-not-sellable copy, less technical than the generic envelope message.
   'SV-ORD-ERR-0020': { message: 'This item just sold out.' },
   'SV-ORD-ERR-0021': { message: "That item isn't on the menu right now." },

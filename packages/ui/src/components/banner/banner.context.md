@@ -3,7 +3,7 @@ name: Banner
 kind: component
 status: stable
 audience: [owner, kitchen, waiter, guest, admin]
-figma: TBD
+figma: "Promo banner" (2 variants · 176:7133, 2003:8040) — figma-sync
 since: 0.1.0
 props:
   - { name: type, type: "'info'|'positive'|'warning'|'negative'", default: "info" }

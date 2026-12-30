@@ -14,7 +14,10 @@
     "build": "nx run-many -t build",
     "test": "nx run-many -t test",
     "ui:check": "node packages/ui/cli/servd-ui.mjs check",
-    "preview:dev": "nx dev ui-preview"
+    "preview:dev": "nx dev ui-preview",
+    "figma": "node tools/figma-sync/cli.ts",
+    "figma:typecheck": "tsc -p tools/figma-sync/tsconfig.json",
+    "figma:test": "node --test tools/figma-sync/test/*.test.ts"
   },
   "devDependencies": {
     "@nx/eslint": "^20.3.0",
@@ -27,6 +30,7 @@
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.15",
     "@types/node": "^26.6.6",
+    "@types/pngjs": "^6.0.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
@@ -34,6 +38,8 @@
     "gray-matter": "^4.0.3",
     "jsdom": "31.2.0",
     "nx": "^20.3.0",
+    "pixelmatch": "^8.0.0",
+    "pngjs": "^7.0.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~5.7.2",
     "typescript-eslint": "^8.20.0",

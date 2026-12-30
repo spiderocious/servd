@@ -4,6 +4,7 @@ import { Plus, Banknote } from '@icons'
 import { Fragment } from 'react'
 import { FinanceTabs } from './widgets/finance-tabs'
 import { AddAccountModal } from './widgets/add-account-modal'
+import { PinCancelledError, usePinGate } from '../../app/pin/use-pin-gate'
 import { usePayoutAccounts, useSetDefaultAccount } from './api/use-payouts'
 import type { PayoutAccount } from './types/payout'
 
@@ -50,14 +51,16 @@ export function PayoutAccountsScreen() {
 
   const accountsQ = usePayoutAccounts()
   const setDefaultM = useSetDefaultAccount()
+  const gate = usePinGate()
   const accounts = accountsQ.data ?? []
 
   async function handleSetDefault(id: string) {
     setBusyId(id)
     try {
-      await setDefaultM.mutateAsync(id)
+      await gate.run('payout.default-account', (pinRef) => setDefaultM.mutateAsync({ id, ...(pinRef ? { pinRef } : {}) }), { title: 'Change default payout account' })
       toast('Default payout account updated', 'success')
-    } catch {
+    } catch (e) {
+      if (e instanceof PinCancelledError) return
       toast('Could not update the default account.', 'error')
     } finally {
       setBusyId(null)
@@ -133,6 +136,7 @@ export function PayoutAccountsScreen() {
       </QueryState>
 
       <AddAccountModal open={addOpen} onClose={() => setAddOpen(false)} />
+      {gate.element}
     </Stack>
   )
 }

@@ -3,7 +3,7 @@ name: OrderCard
 kind: component
 status: stable
 audience: [owner, kitchen]
-figma: TBD
+figma: "Order card" (15 variants · 179:7283, 179:7332, 179:7385 …) — figma-sync
 since: 0.1.0
 props:
   - { name: tableNumber, type: "number | string", default: undefined }

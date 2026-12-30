@@ -3,7 +3,7 @@ name: BottomNav
 kind: component
 status: stable
 audience: [owner]
-figma: TBD
+figma: "Tab bar" (5 variants · 2042:7047, 2042:6963, 2042:6991 …) — figma-sync
 since: 0.1.0
 props:
   - { name: items, type: "BottomNavItem[]", default: undefined }

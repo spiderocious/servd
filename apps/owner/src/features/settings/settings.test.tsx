@@ -9,6 +9,7 @@ import {
   SettingsBillingScreen,
   SettingsProfileScreen,
   SettingsRolesScreen,
+  SettingsSecurityScreen,
   SettingsStaffScreen,
   SettingsTaxesScreen,
 } from './settings-screens'
@@ -81,5 +82,19 @@ describe('Settings · Billing (mock mode)', () => {
     expect(await screen.findByRole('heading', { name: /plan$/ })).toBeInTheDocument()
     expect(await screen.findByText('Billing history')).toBeInTheDocument()
     expect(screen.getByText('Payment method')).toBeInTheDocument()
+  })
+})
+
+describe('Settings · Security (mock mode) — D-05', () => {
+  it('shows the amber "two-step verification is off" banner only while 2FA is off', async () => {
+    const user = userEvent.setup()
+    renderAt(<SettingsSecurityScreen />, '/owner/settings/security')
+    // The mock account starts with 2FA ON → no banner.
+    // Wait for the 2FA status to load ("Turned on") before reading the banner / clicking.
+    await screen.findByText(/Turned on/)
+    const toggle = await screen.findByRole('switch', { name: 'Authenticator app' })
+    expect(screen.queryByText(/Two-step verification is off/)).not.toBeInTheDocument()
+    await user.click(toggle)
+    expect(await screen.findByText(/Two-step verification is off/, undefined, { timeout: 4000 })).toBeInTheDocument()
   })
 })

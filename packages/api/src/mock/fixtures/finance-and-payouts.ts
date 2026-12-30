@@ -192,6 +192,10 @@ function paymentsFor(orderId: string): PaymentView[] {
 
 const BALANCE = { available: ngn(12_480_000) } // ₦124,800.00
 
+// Sprint 015 §8a: the restaurant's automatic-payout setting (mutable so the toggle round-trips in mock
+// mode). Starts OFF, matching the D-04 "Automatic payouts are off" default.
+let AUTO_PAYOUT = { enabled: false, accountId: '', minAmountMinor: 0, time: '06:00' }
+
 const BANKS = [
   { code: '058', name: 'Guaranty Trust Bank' },
   { code: '044', name: 'Access Bank' },
@@ -221,6 +225,20 @@ const ACCOUNTS: PayoutAccount[] = [
 
 /** The payout PIN (mock): status only; a change needs the current PIN once one is set. */
 let PIN: { value: string; changedAt: string } | null = { value: '4821', changedAt: daysAgo(80) }
+
+/** Mock of the server's PIN-reference infrastructure (C-08 T0): PIN → one-time ref bound to a purpose;
+ * protected routes need `X-Pin-Ref` when a PIN is set; refs are single-use; 5 wrong tries lock out. */
+const PIN_REFS = new Map<string, string>() // ref → purpose
+let pinFails = 0
+function requirePinRef(ctx: MockContext, purpose: string): void {
+  if (!PIN) return
+  const ref = ctx.headers['X-Pin-Ref']
+  if (!ref) throw mockError({ status: 422, code: 'SV-PIN-ERR-0001', message: 'Enter your payout PIN to continue.' })
+  if (PIN_REFS.get(ref) !== purpose) {
+    throw mockError({ status: 403, code: 'SV-PIN-ERR-0002', message: 'Your PIN check expired. Enter your PIN again.' })
+  }
+  PIN_REFS.delete(ref) // single-use
+}
 
 let payoutSeq = 3
 const PAYOUTS: Payout[] = [
@@ -282,6 +300,41 @@ registerMocks([
     handler: () => BALANCE,
   },
   {
+    // Sprint 015: owner wallets — available (withdrawable) + pending ("In settlement", card money
+    // still clearing). Mirrors the backend OwnerWalletsView; pending is a real card-clearing figure.
+    method: 'GET',
+    pattern: '/owner/wallets',
+    handler: () => ({
+      available: BALANCE.available,
+      pending: ngn(3_124_000), // ₦31,240.00 in settlement
+      wallets: [
+        { id: 'ow-avail', accountNo: '1000000427', ownerType: 'business', ownerId: 'biz_mock', kind: 'available', type: 'settlement', balance: BALANCE.available, status: 'active', band: '1', createdAt: '2026-12-10T00:00:00Z' },
+        { id: 'ow-pend', accountNo: '2000000423', ownerType: 'business', ownerId: 'biz_mock', kind: 'pending', type: 'settlement', balance: ngn(3_124_000), status: 'active', band: '2', createdAt: '2026-12-10T00:00:00Z' },
+      ],
+    }),
+  },
+  {
+    // Sprint 015 §8a: owner automatic-payout setting. GET reads it; PUT toggles/configures it. Mutable
+    // module state so the toggle round-trips in mock mode (mirrors scheme.auto_payout on the backend).
+    method: 'GET',
+    pattern: '/owner/auto-payout',
+    handler: () => ({ ...AUTO_PAYOUT }),
+  },
+  {
+    method: 'PUT',
+    pattern: '/owner/auto-payout',
+    handler: ({ body }: MockContext) => {
+      const b = (body ?? {}) as { enabled?: boolean; accountId?: string; minAmountMinor?: number; time?: string }
+      AUTO_PAYOUT = {
+        enabled: Boolean(b.enabled),
+        accountId: b.enabled ? (b.accountId ?? AUTO_PAYOUT.accountId) : '',
+        minAmountMinor: b.minAmountMinor ?? AUTO_PAYOUT.minAmountMinor,
+        time: b.time && b.time !== '' ? b.time : AUTO_PAYOUT.time,
+      }
+      return { ...AUTO_PAYOUT }
+    },
+  },
+  {
     method: 'GET',
     pattern: '/owner/payouts',
     handler: (): Payout[] => PAYOUTS.map((p) => ({ ...p })),
@@ -289,8 +342,9 @@ registerMocks([
   {
     method: 'POST',
     pattern: '/owner/payouts',
-    handler: ({ body }: MockContext): Payout => {
-      const b = body as { accountId?: string; amountMinor?: number } | null
+    handler: (ctx: MockContext): Payout => {
+      requirePinRef(ctx, 'payout.request')
+      const b = ctx.body as { accountId?: string; amountMinor?: number } | null
       payoutSeq += 1
       const payout: Payout = {
         id: `po_0${payoutSeq}`, accountId: b?.accountId ?? null, amount: ngn(Number(b?.amountMinor ?? 0)),
@@ -304,8 +358,9 @@ registerMocks([
   {
     method: 'POST',
     pattern: '/owner/payouts/:id/approve',
-    handler: ({ params }: MockContext): Payout => {
-      const p = payoutOr404(params.id ?? '')
+    handler: (ctx: MockContext): Payout => {
+      requirePinRef(ctx, 'payout.approve')
+      const p = payoutOr404(ctx.params.id ?? '')
       p.status = 'processing'
       return { ...p }
     },
@@ -356,16 +411,32 @@ registerMocks([
   {
     method: 'PUT',
     pattern: '/owner/payout-pin',
-    handler: ({ body }: MockContext): { isSet: boolean; changedAt: string } => {
-      const b = body as { currentPin?: string; newPin?: string } | null
+    handler: (ctx: MockContext): { isSet: boolean; changedAt: string } => {
+      const b = ctx.body as { newPin?: string } | null
       if (!/^\d{4}$/.test(b?.newPin ?? '')) {
         throw mockError({ status: 422, code: 'SV-PO-ERR-0003', message: 'The PIN must be exactly 4 digits.' })
       }
-      if (PIN && b?.currentPin !== PIN.value) {
-        throw mockError({ status: 409, code: 'SV-PO-ERR-0031', message: 'That current PIN is incorrect.' })
-      }
+      requirePinRef(ctx, 'payout.pin-change') // first-time set (no PIN yet) passes through
       PIN = { value: b?.newPin ?? '', changedAt: new Date().toISOString() }
       return { isSet: true, changedAt: PIN.changedAt }
+    },
+  },
+  {
+    method: 'POST',
+    pattern: '/owner/payout-pin/verify',
+    handler: ({ body }: MockContext): { pinRef: string; expiresInSeconds: number } => {
+      const b = body as { pin?: string; purpose?: string } | null
+      if (!PIN) throw mockError({ status: 409, code: 'SV-PIN-ERR-0004', message: 'Set a payout PIN first.' })
+      if (pinFails >= 5) throw mockError({ status: 429, code: 'SV-PIN-ERR-0003', message: 'Too many wrong PIN attempts. Try again later.' })
+      if (b?.pin !== PIN.value) {
+        pinFails += 1
+        if (pinFails >= 5) throw mockError({ status: 429, code: 'SV-PIN-ERR-0003', message: 'Too many wrong PIN attempts. Try again later.' })
+        throw mockError({ status: 409, code: 'SV-PO-ERR-0031', message: 'That PIN is incorrect.' })
+      }
+      pinFails = 0
+      const ref = `mockref-${Math.random().toString(36).slice(2)}`
+      PIN_REFS.set(ref, b?.purpose ?? '')
+      return { pinRef: ref, expiresInSeconds: 180 }
     },
   },
   {
@@ -408,8 +479,9 @@ registerMocks([
   {
     method: 'PATCH',
     pattern: '/owner/payout-accounts/:id/default',
-    handler: ({ params }: MockContext): PayoutAccount => {
-      const id = params.id ?? ''
+    handler: (ctx: MockContext): PayoutAccount => {
+      requirePinRef(ctx, 'payout.default-account')
+      const id = ctx.params.id ?? ''
       const target = ACCOUNTS.find((a) => a.id === id)
       if (!target) throw mockError({ status: 404, code: 'SV-ACCOUNT-404', message: 'Account not found.' })
       ACCOUNTS.forEach((a) => (a.isDefault = a.id === id))

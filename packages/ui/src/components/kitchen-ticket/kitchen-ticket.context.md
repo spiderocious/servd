@@ -3,7 +3,7 @@ name: KitchenTicket
 kind: component
 status: stable
 audience: [kitchen]
-figma: TBD
+figma: "Kitchen ticket" (8 variants · 6006:2453, 2107:308, 6006:2384 …) — figma-sync
 since: 0.1.0
 props:
   - { name: tableNumber, type: "number | string", default: undefined }

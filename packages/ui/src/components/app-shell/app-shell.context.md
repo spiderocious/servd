@@ -3,7 +3,7 @@ name: AppShell
 kind: component
 status: stable
 audience: [owner, kitchen, waiter, admin]
-figma: TBD
+figma: "Top bar" (10 variants · 170:6680, 168:6844, 168:6719 …) — figma-sync
 since: 0.3.0
 props:
   - { name: nav, type: "{ kind: 'sidebar' | 'tabs' | 'bottom-bar' }", default: undefined }

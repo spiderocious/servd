@@ -1,3 +1,4 @@
+// @figma-part "QR modal" (owner.tables)
 import { useMemo, useState } from 'react'
 import { Box, Button, Center, QrStage, Row, Sheet, Spinner, SplitButton, Stack, Text } from '@servd/ui'
 import type { QrCardOptions } from '@servd/ui'

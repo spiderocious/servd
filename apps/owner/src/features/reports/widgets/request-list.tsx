@@ -1,3 +1,4 @@
+// @figma-part "Request drawer" (owner.reports-waiter-calls)
 import { useMemo, useState } from 'react'
 import {
   Badge,

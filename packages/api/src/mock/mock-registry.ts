@@ -32,6 +32,8 @@ export interface MockContext {
   /** The parsed request body (already `JSON`-decoded by the caller), if any. */
   body: unknown
   method: HttpMethod
+  /** Request headers the caller set (e.g. `X-Pin-Ref`), so fixtures can model header-gated routes. */
+  headers: Record<string, string>
 }
 
 /** Return the success `data` payload, or throw via `mockError(...)` for an error fixture. */
@@ -112,7 +114,12 @@ function matchRoute(method: HttpMethod, path: string): Matched | null {
  * if the handler signals an error fixture, or if no fixture matches (which apiClient reports as a
  * server-fault so a missing fixture is loud, not a silent `undefined`). Adds a realistic delay.
  */
-export async function resolveMock<T>(method: HttpMethod, path: string, body: unknown): Promise<T> {
+export async function resolveMock<T>(
+  method: HttpMethod,
+  path: string,
+  body: unknown,
+  headers: Record<string, string> = {},
+): Promise<T> {
   const qa = mockQaControls()
   await new Promise((r) => setTimeout(r, qa.delayMs ?? mockLatencyMs()))
 
@@ -138,7 +145,7 @@ export async function resolveMock<T>(method: HttpMethod, path: string, body: unk
       severity: 'server-fault',
     })
   }
-  return matched.handler({ path, params: matched.params, body, method }) as T
+  return matched.handler({ path, params: matched.params, body, method, headers }) as T
 }
 
 /** 150–400ms, so optimistic updates and skeletons are actually exercised in mock mode. */

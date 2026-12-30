@@ -3,7 +3,7 @@ name: Chart
 kind: component
 status: stable
 audience: [owner, kitchen, admin]
-figma: TBD
+figma: "Weekly sales chart" (3 variants · 2048:7136, 6006:2541, 6129:12009) — figma-sync
 since: 0.3.0
 props:
   - { name: type, type: "'bar' | 'line' | 'area' | 'donut'", default: undefined }

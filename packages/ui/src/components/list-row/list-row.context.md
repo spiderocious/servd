@@ -3,7 +3,7 @@ name: ListRow
 kind: component
 status: stable
 audience: [owner, kitchen, waiter, guest, admin]
-figma: TBD
+figma: "List row" (3 variants · 2056:8030, 6006:2136, 2050:7809) — figma-sync
 since: 0.1.0
 props:
   - { name: leading, type: ReactNode, default: undefined }

@@ -3,7 +3,7 @@ name: CallWaiterButton
 kind: component
 status: stable
 audience: [guest]
-figma: TBD
+figma: "Call waiter button" (2 variants · 2025:396, 6131:27980) — figma-sync
 since: 0.1.0
 props:
   - { name: onClick, type: "() => void", default: undefined }

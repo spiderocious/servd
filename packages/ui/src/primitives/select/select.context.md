@@ -3,7 +3,7 @@ name: Select
 kind: primitive
 status: stable
 audience: [owner, kitchen, waiter, guest, admin]
-figma: TBD
+figma: "Select option" (2 variants · 4087:45654, 4087:45660) — figma-sync
 since: 0.1.0
 props:
   - { name: error, type: string, default: undefined }

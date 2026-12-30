@@ -29,6 +29,9 @@ export interface BillingView {
   pausedUntil: string | null
   cancelAtPeriodEnd: boolean
   failedCharges: number
+  /** Billing contact email (#12). null ⇒ invoices fall back to the owner's account email. Shown as the
+   * billing contact and used as the email for card-setup (the provider needs a deliverable address). */
+  billingEmail: string | null
 }
 
 /** `POST /owner/billing/card/initiate` — where to send the owner to add a card. `authRef` is set

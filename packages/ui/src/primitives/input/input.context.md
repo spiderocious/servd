@@ -3,7 +3,7 @@ name: Input
 kind: primitive
 status: stable
 audience: [owner, kitchen, waiter, guest, admin]
-figma: TBD
+figma: "Input Bottm Text" (1 variant · 1:1516) — figma-sync
 since: 0.1.0
 props:
   - { name: error, type: string, default: undefined }

@@ -3,7 +3,7 @@ name: Button
 kind: primitive
 status: stable
 audience: [owner, kitchen, waiter, guest, admin]
-figma: TBD
+figma: "Button/Only Icon/Quaternary/Disabled/Medium" (1 variant · 1:703) — figma-sync
 since: 0.1.0
 props:
   - { name: variant, type: "'primary' | 'secondary' | 'danger' | 'ghost'", default: "primary" }

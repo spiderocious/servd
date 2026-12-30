@@ -289,6 +289,7 @@ interface BillingView {
   pausedUntil: string | null
   cancelAtPeriodEnd: boolean
   failedCharges: number
+  billingEmail: string | null
 }
 
 interface CardSetupView {
@@ -356,6 +357,7 @@ let BILLING: BillingView = {
   pausedUntil: null,
   cancelAtPeriodEnd: false,
   failedCharges: 0,
+  billingEmail: 'billing@servd-demo.test',
 }
 
 const INVOICES: InvoiceView[] = [

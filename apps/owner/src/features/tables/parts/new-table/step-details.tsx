@@ -1,3 +1,4 @@
+// @figma-part "Action · Add a new area" (owner.tables)
 import { FieldLabel, FormField, Input, NumberStepper, Row, Select, Stack, Textarea } from '@servd/ui'
 import type { OwnerArea } from '../../types/tables'
 import type { NewTableForm } from './new-table-form'

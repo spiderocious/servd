@@ -1,3 +1,4 @@
+// @figma-part "Drawer" (owner.finance-sales)
 import { formatMoney } from '@servd/core'
 import { Badge, Box, Button, Divider, Drawer, Row, Spacer, Spinner, Stack, Text, useToast } from '@servd/ui'
 import type { BadgeProps } from '@servd/ui'

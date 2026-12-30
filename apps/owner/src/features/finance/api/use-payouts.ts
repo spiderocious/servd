@@ -1,9 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiClient, EP } from '@servd/api'
-import type { AddAccountChallenge, Bank, NameEnquiry, Payout, PayoutAccount, PayoutBalance } from '../types/payout'
+import { pinHeaders } from '../../../app/pin/use-pin-gate'
+import type { AddAccountChallenge, AutoPayout, Bank, NameEnquiry, OwnerWallets, Payout, PayoutAccount, PayoutBalance } from '../types/payout'
 
 export const payoutKeys = {
   balance: () => ['owner', 'payout-balance'] as const,
+  wallets: () => ['owner', 'wallets'] as const,
+  autoPayout: () => ['owner', 'auto-payout'] as const,
   payouts: () => ['owner', 'payouts'] as const,
   accounts: () => ['owner', 'payout-accounts'] as const,
   banks: () => ['ref', 'banks'] as const,
@@ -17,11 +20,41 @@ export function usePayoutBalance() {
   })
 }
 
+/** The restaurant's wallet balances (sprint 015): `available` (withdrawable) + `pending`
+ * ("In settlement" — card money still clearing). Backs the Finance tiles honestly: `pending` is a real
+ * wallet balance, not a fabricated figure. */
+export function useOwnerWallets() {
+  return useQuery({
+    queryKey: payoutKeys.wallets(),
+    queryFn: () => apiClient.get<OwnerWallets>(EP.OWNER_WALLETS),
+    staleTime: 30 * 1000,
+  })
+}
+
 export function usePayouts() {
   return useQuery({
     queryKey: payoutKeys.payouts(),
     queryFn: () => apiClient.get<Payout[]>(EP.OWNER_PAYOUTS),
     staleTime: 30 * 1000,
+  })
+}
+
+/** The restaurant's automatic-payout setting (sprint 015 §8a). */
+export function useAutoPayout() {
+  return useQuery({
+    queryKey: payoutKeys.autoPayout(),
+    queryFn: () => apiClient.get<AutoPayout>(EP.OWNER_AUTO_PAYOUT),
+    staleTime: 60 * 1000,
+  })
+}
+
+/** Toggle/configure automatic payouts. Enabling needs a destination account id. */
+export function useSetAutoPayout() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (vars: { enabled: boolean; accountId?: string; minAmountMinor?: number; time?: string }) =>
+      apiClient.put<AutoPayout>(EP.OWNER_AUTO_PAYOUT, vars),
+    onSuccess: () => qc.invalidateQueries({ queryKey: payoutKeys.autoPayout() }),
   })
 }
 
@@ -54,20 +87,11 @@ export function useResolveAccount(bankCode: string, accountNumber: string) {
   })
 }
 
-/** Whether the business has a payout PIN (same cache key as Settings › Payouts). */
-export function usePayoutPinStatus() {
-  return useQuery({
-    queryKey: ['owner', 'payout-pin'] as const,
-    queryFn: () => apiClient.get<{ isSet: boolean; changedAt: string | null }>(EP.OWNER_PAYOUT_PIN),
-    staleTime: 60 * 1000,
-  })
-}
-
 export function useRequestPayout() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (vars: { accountId: string; amountMinor: number; pin?: string }) =>
-      apiClient.post<Payout>(EP.OWNER_PAYOUTS, vars, { idempotencyKey: crypto.randomUUID() }),
+    mutationFn: ({ pinRef, ...vars }: { accountId: string; amountMinor: number; pinRef?: string }) =>
+      apiClient.post<Payout>(EP.OWNER_PAYOUTS, vars, { idempotencyKey: crypto.randomUUID(), headers: pinHeaders(pinRef) }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: payoutKeys.payouts() })
       qc.invalidateQueries({ queryKey: payoutKeys.balance() })
@@ -78,7 +102,8 @@ export function useRequestPayout() {
 export function useApprovePayout() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, pin }: { id: string; pin?: string }) => apiClient.post<Payout>(EP.OWNER_PAYOUT_APPROVE(id), pin ? { pin } : {}),
+    mutationFn: ({ id, pinRef }: { id: string; pinRef?: string }) =>
+      apiClient.post<Payout>(EP.OWNER_PAYOUT_APPROVE(id), {}, { headers: pinHeaders(pinRef) }),
     onSuccess: () => qc.invalidateQueries({ queryKey: payoutKeys.payouts() }),
   })
 }
@@ -120,7 +145,8 @@ export function useResendAddAccountCode() {
 export function useSetDefaultAccount() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (id: string) => apiClient.patch<PayoutAccount>(EP.OWNER_PAYOUT_ACCOUNT_DEFAULT(id), {}),
+    mutationFn: ({ id, pinRef }: { id: string; pinRef?: string }) =>
+      apiClient.patch<PayoutAccount>(EP.OWNER_PAYOUT_ACCOUNT_DEFAULT(id), {}, { headers: pinHeaders(pinRef) }),
     onSuccess: () => qc.invalidateQueries({ queryKey: payoutKeys.accounts() }),
   })
 }

@@ -3,7 +3,7 @@ name: Badge
 kind: component
 status: stable
 audience: [owner, kitchen, waiter, guest, admin]
-figma: TBD
+figma: "Status Chips" (1 variant · 99:19309) — figma-sync
 since: 0.1.0
 props:
   - { name: variant, type: "'default'|'positive'|'warning'|'negative'|'info'|'brand'", default: "default" }

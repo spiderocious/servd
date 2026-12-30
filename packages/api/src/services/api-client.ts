@@ -89,9 +89,9 @@ async function doRefresh(): Promise<boolean> {
  * to go live. The 401-refresh dance is a live-only concern, so it is skipped here (a mock can still
  * model an auth error by throwing one, which surfaces as a normal ApiError).
  */
-async function mockRequest<T>(method: HttpMethod, path: string, body: unknown): Promise<T> {
+async function mockRequest<T>(method: HttpMethod, path: string, body: unknown, headers?: Record<string, string>): Promise<T> {
   try {
-    return await resolveMock<T>(method, path, body)
+    return await resolveMock<T>(method, path, body, headers)
   } catch (err) {
     if (err instanceof MockErrorSignal) {
       const e = err.error
@@ -114,7 +114,7 @@ async function request<T>(
   options: RequestOptions,
   isRetry = false,
 ): Promise<T> {
-  if (ENV.USE_MOCK) return mockRequest<T>(method, path, body)
+  if (ENV.USE_MOCK) return mockRequest<T>(method, path, body, options.headers)
 
   // The admin console is a separate realm: `/admin/*` (except the public login endpoints, which pass
   // skipAuth) carries the admin token, never the owner/staff access token. Admin has no refresh

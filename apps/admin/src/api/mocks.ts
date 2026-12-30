@@ -365,6 +365,58 @@ export function installAdminMocks(): void {
     return { ok: true, payoutId: req.payoutId, status: 'processing' }
   })
 
+  // Wallet console (sprint 015) — Servd's own balances, a wallet by account number, top-up, freeze.
+  const money = (amount: number) => ({ amount, currency: 'NGN', currencyCode: 'NGN' })
+  type MockWallet = {
+    id: string; accountNo: string; ownerType: string; ownerId: string | null; kind: string
+    type: string; balanceMinor: number; status: string; band: string; createdAt: string
+  }
+  const WALLETS: MockWallet[] = [
+    { id: 'w1', accountNo: '9000000019', ownerType: 'platform', ownerId: null, kind: 'fee_revenue', type: 'income', balanceMinor: 482040000, status: 'active', band: '9', createdAt: '2026-12-01T00:00:00Z' },
+    { id: 'w2', accountNo: '9000000027', ownerType: 'platform', ownerId: null, kind: 'tax_held', type: 'liability', balanceMinor: 191200000, status: 'active', band: '9', createdAt: '2026-12-01T00:00:00Z' },
+    { id: 'w3', accountNo: '9000000035', ownerType: 'platform', ownerId: null, kind: 'subscription_revenue', type: 'income', balanceMinor: 240000000, status: 'active', band: '9', createdAt: '2026-12-01T00:00:00Z' },
+    { id: 'w4', accountNo: '9000000043', ownerType: 'platform', ownerId: null, kind: 'provider_clearing', type: 'clearing', balanceMinor: 312000000, status: 'active', band: '9', createdAt: '2026-12-01T00:00:00Z' },
+    { id: 'w5', accountNo: '9000000050', ownerType: 'platform', ownerId: null, kind: 'payout_clearing', type: 'clearing', balanceMinor: 86000000, status: 'active', band: '9', createdAt: '2026-12-01T00:00:00Z' },
+    { id: 'w6', accountNo: '9000000068', ownerType: 'platform', ownerId: null, kind: 'platform_funding', type: 'income', balanceMinor: 25000000, status: 'active', band: '9', createdAt: '2026-12-01T00:00:00Z' },
+    { id: 'w7', accountNo: '1000000427', ownerType: 'business', ownerId: 'biz_peppersoup', kind: 'available', type: 'settlement', balanceMinor: 128465000, status: 'active', band: '1', createdAt: '2026-12-10T00:00:00Z' },
+    { id: 'w8', accountNo: '2000000423', ownerType: 'business', ownerId: 'biz_peppersoup', kind: 'pending', type: 'settlement', balanceMinor: 31240000, status: 'active', band: '2', createdAt: '2026-12-10T00:00:00Z' },
+  ]
+  const toView = (w: MockWallet) => ({
+    id: w.id, accountNo: w.accountNo, ownerType: w.ownerType, ownerId: w.ownerId, kind: w.kind,
+    type: w.type, balance: money(w.balanceMinor), status: w.status, band: w.band, createdAt: w.createdAt,
+  })
+  registerMock('GET', '/admin/money/overview', () => ({
+    wallets: WALLETS.filter((w) => w.ownerType === 'platform').map(toView),
+  }))
+  registerMock('GET', '/admin/money/wallets/:accountNo', ({ params }) => {
+    const w = WALLETS.find((x) => x.accountNo === params.accountNo)
+    if (!w) throw mockError({ status: 404, code: 'SV-WALLET-ERR-0010', message: "We couldn't find that wallet." })
+    return {
+      wallet: toView(w),
+      feed: [
+        { lineId: 'l1', journalId: 'j1', journalKind: 'settlement', direction: 'credit', amount: money(4850000), memo: 'settlement sweep', orderId: null, paymentId: null, createdAt: '2026-12-22T14:02:00Z' },
+        { lineId: 'l2', journalId: 'j2', journalKind: 'payout', direction: 'debit', amount: money(85000000), memo: 'payout', orderId: null, paymentId: null, createdAt: '2026-12-22T12:20:00Z' },
+      ],
+    }
+  })
+  registerMock('POST', '/admin/money/top-up', ({ body }) => {
+    const req = (body ?? {}) as { accountNo?: string; amountMinor?: number; reason?: string }
+    const w = WALLETS.find((x) => x.accountNo === req.accountNo)
+    if (!w) throw mockError({ status: 404, code: 'SV-WALLET-ERR-0010', message: "We couldn't find that wallet." })
+    if (!req.amountMinor || req.amountMinor <= 0) {
+      throw mockError({ status: 422, code: 'SV-WALLET-ERR-0003', message: 'Enter a valid amount.' })
+    }
+    w.balanceMinor += req.amountMinor
+    return toView(w)
+  })
+  registerMock('POST', '/admin/money/wallets/:accountNo/freeze', ({ params, body }) => {
+    const w = WALLETS.find((x) => x.accountNo === params.accountNo)
+    if (!w) throw mockError({ status: 404, code: 'SV-WALLET-ERR-0010', message: "We couldn't find that wallet." })
+    const req = (body ?? {}) as { frozen?: boolean }
+    w.status = req.frozen ? 'frozen' : 'active'
+    return toView(w)
+  })
+
   // Dashboard / codes / audit
   registerMock('GET', '/admin/ops/dashboard', (): DashboardView => dashboard())
   registerMock('GET', '/admin/codes', (): CodeView[] => CODES.map((c) => ({ ...c })))

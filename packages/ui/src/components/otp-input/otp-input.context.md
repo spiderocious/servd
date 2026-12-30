@@ -10,6 +10,7 @@ props:
   - { name: value, type: string, default: undefined }
   - { name: onChange, type: "(value: string) => void", default: undefined }
   - { name: disabled, type: boolean, default: false }
+  - { name: mask, type: boolean, default: false }
   - { name: error, type: string, default: undefined }
 states: [default, filled, error, disabled]
 depends_on: []

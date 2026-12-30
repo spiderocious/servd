@@ -1,3 +1,4 @@
+// @figma-part "Sheet · New table" (owner.tables)
 import { useMemo, useState } from 'react'
 import { ENV } from '@servd/api'
 import { Banner, Button, Sheet, StepBars, useToast } from '@servd/ui'

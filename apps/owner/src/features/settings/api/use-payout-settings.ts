@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiClient, EP } from '@servd/api'
+import { pinHeaders } from '../../../app/pin/use-pin-gate'
 import type { AddAccountChallenge, Bank, NameEnquiry, PayoutAccount, PayoutPinStatus } from '../types/payouts'
 
 // Same query keys as the Finance payout screens, so both share one cache.
@@ -63,7 +64,8 @@ export function useResendAddAccountCode() {
 export function useSetDefaultAccount() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (id: string) => apiClient.patch<PayoutAccount>(EP.OWNER_PAYOUT_ACCOUNT_DEFAULT(id), {}),
+    mutationFn: ({ id, pinRef }: { id: string; pinRef?: string }) =>
+      apiClient.patch<PayoutAccount>(EP.OWNER_PAYOUT_ACCOUNT_DEFAULT(id), {}, { headers: pinHeaders(pinRef) }),
     onSuccess: () => qc.invalidateQueries({ queryKey: payoutSettingsKeys.accounts() }),
   })
 }
@@ -79,7 +81,8 @@ export function usePayoutPin() {
 export function useSetPayoutPin() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (vars: { currentPin?: string; newPin: string }) => apiClient.put<PayoutPinStatus>(EP.OWNER_PAYOUT_PIN, vars),
+    mutationFn: ({ pinRef, ...vars }: { newPin: string; pinRef?: string }) =>
+      apiClient.put<PayoutPinStatus>(EP.OWNER_PAYOUT_PIN, vars, { headers: pinHeaders(pinRef) }),
     onSuccess: (view) => qc.setQueryData(payoutSettingsKeys.pin(), view),
   })
 }

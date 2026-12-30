@@ -1,3 +1,4 @@
+// @figma-part "Storefront" (guest.menu)
 import { Box, DishCard, Grid, PopularDishCard, Row, Stack, Text } from '@servd/ui'
 import { Medal } from '@icons'
 import type { GuestCategory, GuestItem } from '../../../data/types'

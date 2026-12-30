@@ -18,6 +18,7 @@ import {
 import { Banknote, RefreshCw } from '@icons'
 import { Surface, IconTile } from '../../widgets/surface'
 import { useIssueRefund, useRetryPayout } from './api/use-money'
+import { WalletsSection } from './widgets/wallets-section'
 
 /**
  * Admin · Money ops.
@@ -49,6 +50,11 @@ export function MoneyScreen() {
         <RefundCard />
         <PayoutRetryCard />
       </Grid>
+
+      <Divider />
+
+      {/* Sprint 015: Servd's own wallets + the wallet directory / top-up / freeze. */}
+      <WalletsSection />
     </Stack>
   )
 }

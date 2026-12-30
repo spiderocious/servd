@@ -3,7 +3,7 @@ name: StatCard
 kind: component
 status: stable
 audience: [owner, kitchen, admin]
-figma: TBD
+figma: "Stat card" (7 variants · 172:6876, 172:6883, 2003:7884 …) — figma-sync
 since: 0.1.0
 props:
   - { name: label, type: string, default: undefined }
