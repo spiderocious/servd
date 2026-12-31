@@ -4,6 +4,7 @@ import { QueryProvider } from '@servd/api'
 import { OverlayHost, ToastProvider } from '@servd/ui'
 import { ThemeProvider } from './theme/theme-provider'
 import { AdminAuthProvider } from './admin-auth'
+import { AdminAccess } from './admin-access'
 
 /**
  * The admin app's provider stack, composed once at the root (outer→inner):
@@ -22,10 +23,12 @@ export function AppProviders({ children }: { children: ReactNode }) {
       <BrowserRouter>
         <QueryProvider>
           <AdminAuthProvider>
-            <ToastProvider>
-              {children}
-              <OverlayHost />
-            </ToastProvider>
+            <AdminAccess>
+              <ToastProvider>
+                {children}
+                <OverlayHost />
+              </ToastProvider>
+            </AdminAccess>
           </AdminAuthProvider>
         </QueryProvider>
       </BrowserRouter>

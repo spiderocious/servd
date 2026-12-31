@@ -66,8 +66,9 @@ export function SignupScreen() {
         onSuccess: (res) => {
           // Into the onboarding wizard with the identity token. A brand-new identity has no accesses, so
           // the wizard starts at step 1 (create the restaurant). (An existing identity signing up again
-          // also lands here with a fresh token to add another restaurant.)
-          const to = `${ROUTES.ACCOUNTS.ONBOARDING.absPath}?t=${encodeURIComponent(res.identityToken)}`
+          // also lands here with a fresh token to add another restaurant.) Carry the owner's name so step 1
+          // can greet "Hi {firstName}" before any business (and thus any progress) exists.
+          const to = `${ROUTES.ACCOUNTS.ONBOARDING.absPath}?t=${encodeURIComponent(res.identityToken)}&on=${encodeURIComponent(name.trim())}`
           navigate(to, { replace: true })
         },
       },
@@ -95,7 +96,7 @@ export function SignupScreen() {
         headerAction={<HeaderLink to={loginHref}>Log in</HeaderLink>}
       >
         <form onSubmit={submitDetails} noValidate>
-          <Stack gap={5}>
+          <Stack gap={8}>
             <FormField label="Full name" htmlFor="su-owner">
               <Input
                 id="su-owner"
@@ -167,7 +168,7 @@ export function SignupScreen() {
       title="Check your email"
       subtitle={<>We sent a 6-digit code to <strong>{email.trim()}</strong>. It expires in 10 minutes.</>}
     >
-      <Stack gap={5}>
+      <Stack gap={8}>
         <FormField label="Enter code" htmlFor="su-code">
           <OtpInput
             value={code}

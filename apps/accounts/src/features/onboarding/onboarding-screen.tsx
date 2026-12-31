@@ -6,6 +6,7 @@ import {
   BillingCycleToggle,
   Button,
   Checkbox,
+  ComparePlansTable,
   Flex,
   FormField,
   Input,
@@ -52,6 +53,7 @@ export function OnboardingScreen() {
   const identityToken = search.get('t') ?? ''
   const businessId = search.get('businessId')
   const businessName = search.get('bn')
+  const ownerName = search.get('on')
   const branchOf = search.get('branchOf')
   const branchOfName = search.get('branchOfName')
 
@@ -68,6 +70,7 @@ export function OnboardingScreen() {
       identityToken={identityToken}
       businessId={businessId}
       businessName={businessName}
+      ownerName={ownerName}
       branchOf={branchOf}
       branchOfName={branchOfName}
       onBusiness={(id, name) => {
@@ -85,6 +88,7 @@ function OnboardingFlow({
   identityToken,
   businessId,
   businessName,
+  ownerName,
   branchOf,
   branchOfName,
   onBusiness,
@@ -92,6 +96,7 @@ function OnboardingFlow({
   identityToken: string
   businessId: string | null
   businessName?: string | null
+  ownerName?: string | null
   branchOf?: string | null
   branchOfName?: string | null
   onBusiness: (id: string, name?: string) => void
@@ -113,6 +118,7 @@ function OnboardingFlow({
       identityToken={identityToken}
       businessId={businessId}
       businessName={businessName}
+      ownerName={ownerName}
       branchOf={branchOf}
       branchOfName={branchOfName}
       onBusiness={onBusiness}
@@ -125,6 +131,7 @@ function StepRouter({
   identityToken,
   businessId,
   businessName,
+  ownerName,
   branchOf,
   branchOfName,
   onBusiness,
@@ -133,12 +140,13 @@ function StepRouter({
   identityToken: string
   businessId: string | null
   businessName?: string | null
+  ownerName?: string | null
   branchOf?: string | null
   branchOfName?: string | null
   onBusiness: (id: string, name?: string) => void
 }) {
   if (!businessId || step === 'profile') {
-    return <StepRestaurant identityToken={identityToken} branchOf={branchOf} branchOfName={branchOfName} onBusiness={onBusiness} />
+    return <StepRestaurant identityToken={identityToken} ownerName={ownerName} branchOf={branchOf} branchOfName={branchOfName} onBusiness={onBusiness} />
   }
   if (step === 'location') {
     return <StepLocation identityToken={identityToken} businessId={businessId} businessName={businessName} />
@@ -161,16 +169,19 @@ const CUISINES = ['Nigerian dishes', 'Continental', 'Chinese / Asian', 'Fast foo
 
 function StepRestaurant({
   identityToken,
+  ownerName,
   branchOf,
   branchOfName,
   onBusiness,
 }: {
   identityToken: string
+  ownerName?: string | null
   branchOf?: string | null
   branchOfName?: string | null
   onBusiness: (id: string, name?: string) => void
 }) {
   const isBranch = Boolean(branchOf)
+  const firstName = ownerName?.trim().split(/\s+/)[0]
   const [businessName, setBusinessName] = useState(isBranch && branchOfName ? branchOfName : '')
   const [location, setLocation] = useState('')
   const [type, setType] = useState('')
@@ -206,7 +217,7 @@ function StepRestaurant({
         subtitle={<>A new branch of <strong>{branchOfName}</strong>. We’ll copy its details; you set the location.</>}
       >
         <form onSubmit={submit} noValidate>
-          <Stack gap={5}>
+          <Stack gap={8}>
             <FormField label="Branch location" htmlFor="onb-loc" error={error} hint="We’ll add this to the branch name, e.g. “The Peppersoup Villa Ibadan”.">
               <Input id="onb-loc" autoFocus value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g. Ibadan" />
             </FormField>
@@ -228,11 +239,15 @@ function StepRestaurant({
   return (
     <WizardShell
       current={0}
-      title="Tell us about your restaurant"
+      title={
+        firstName
+          ? <>Hi <span style={{ color: 'var(--color-brand)' }}>{firstName}</span>, tell us about your restaurant</>
+          : 'Tell us about your restaurant'
+      }
       subtitle="We’ll use this to set up your menu, receipts and dashboard. You can change any of it later."
     >
       <form onSubmit={submit} noValidate>
-        <Stack gap={5}>
+        <Stack gap={8}>
           <FormField label="Restaurant name" htmlFor="onb-name" error={error} hint="This is what guests see when they scan a table.">
             <Input id="onb-name" autoFocus value={businessName} onChange={(e) => setBusinessName(e.target.value)} placeholder="The Peppersoup Villa" />
           </FormField>
@@ -286,7 +301,7 @@ function StepLocation({ identityToken, businessId, businessName }: { identityTok
       subtitle="We’ll set your currency to Naira (₦) and VAT to 7.5%, ready for your first sale."
     >
       <form onSubmit={submit} noValidate>
-        <Stack gap={5}>
+        <Stack gap={8}>
           <Flex gap={3} align="start">
             <div style={{ flex: 1, minWidth: 0 }}>
               <FormField label="State" htmlFor="onb-state" error={error}>
@@ -373,10 +388,10 @@ function StepPlan({ identityToken, businessId }: { identityToken: string; busine
         <Check size={14} aria-hidden="true" />
         <Text as="span" size="body-sm" weight="medium" style={{ color: 'var(--color-positive-fg)' }}>Account created</Text>
       </div>
-      <Text as="h1" align="center" style={{ fontSize: 34, fontWeight: 500, lineHeight: '42px', letterSpacing: '-0.025em' }}>
+      <Text as="h1" align="center" style={{ fontSize: 'clamp(32px, 3vw, 48px)', fontWeight: 500, lineHeight: 1.2, letterSpacing: '-0.025em' }}>
         Choose the right plan for your restaurant
       </Text>
-      <Text align="center" tone="text-muted" size="body-sm">
+      <Text align="center" tone="text-muted" style={{ fontSize: 'clamp(15px, 1.15vw, 18px)' }}>
         Compare plans and pick what fits. Start with a free month — cancel anytime before it ends.
       </Text>
 
@@ -386,14 +401,16 @@ function StepPlan({ identityToken, businessId }: { identityToken: string; busine
         <Flex justify="center"><Spinner size="lg" /></Flex>
       ) : (
         <>
-          <FormField label="Billing email" htmlFor="onb-billing-email">
-            <Input id="onb-billing-email" type="email" value={billingEmail} onChange={(e) => setBillingEmail(e.target.value)} placeholder="billing@restaurant.ng" />
-          </FormField>
+          <div style={{ width: '100%', maxWidth: 520 }}>
+            <FormField label="Billing email" htmlFor="onb-billing-email" hint="Where we send receipts and billing notices.">
+              <Input id="onb-billing-email" type="email" value={billingEmail} onChange={(e) => setBillingEmail(e.target.value)} placeholder="billing@restaurant.ng" />
+            </FormField>
+          </div>
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-              gap: 16,
+              gridTemplateColumns: 'repeat(3, 1fr)',
+              gap: 'clamp(20px, 1.8vw, 32px)',
               width: '100%',
             }}
           >
@@ -418,13 +435,48 @@ function StepPlan({ identityToken, businessId }: { identityToken: string; busine
             })}
           </div>
           {error ? <Text tone="text-danger" size="body-sm" role="alert" align="center">{error}</Text> : null}
+
+          {/* "Compare plans" — the full feature grid below the cards (Figma 6129:6238). */}
+          {plans.length >= 3 ? (
+            <>
+              <Text as="h2" align="center" style={{ fontSize: 'clamp(26px, 2.2vw, 34px)', fontWeight: 500, lineHeight: 1.25, letterSpacing: '-0.025em', marginTop: 'clamp(12px, 1.6vw, 24px)' }}>
+                Compare plans
+              </Text>
+              <ComparePlansTable rows={compareRows(plans)} />
+            </>
+          ) : null}
         </>
       )}
     </PlanLayout>
   )
 }
 
-/** Wide centered layout for the plan + checkout screens — nav bar with "Get help", 1080 content. */
+/** The "Compare plans" rows (label + per-plan ✓/✗), derived from the live plan feature/limit data. */
+function compareRows(plans: import('@servd/api').OnboardingPlan[]): import('@servd/ui').CompareRow[] {
+  const byCode = (code: string) => plans.find((p) => p.code === code)
+  const starter = byCode('starter')
+  const pro = byCode('pro')
+  const business = byCode('business')
+  const has = (p: import('@servd/api').OnboardingPlan | undefined, key: string): boolean => Boolean(p?.features?.[key])
+  const limitPos = (p: import('@servd/api').OnboardingPlan | undefined, key: string): boolean => {
+    const n = p?.limits?.[key]
+    return n === -1 || (n ?? 0) > 0
+  }
+  return [
+    { label: 'QR table ordering and payment', starter: true, pro: true, business: true },
+    { label: 'Menus, categories and add-ons', starter: true, pro: true, business: true },
+    { label: 'Kitchen access', starter: limitPos(starter, 'kitchens'), pro: limitPos(pro, 'kitchens'), business: limitPos(business, 'kitchens') },
+    { label: 'Sales and payment reports', starter: true, pro: true, business: true },
+    { label: 'AI Snap menu', starter: has(starter, 'ai_snap'), pro: has(pro, 'ai_snap'), business: has(business, 'ai_snap') },
+    { label: 'Full reports and CSV export', starter: has(starter, 'csv_export'), pro: has(pro, 'csv_export'), business: has(business, 'csv_export') },
+    { label: 'Custom staff roles', starter: limitPos(starter, 'custom_roles'), pro: limitPos(pro, 'custom_roles'), business: limitPos(business, 'custom_roles') },
+    { label: 'Refund approvals', starter: has(starter, 'refund_approvals'), pro: has(pro, 'refund_approvals'), business: has(business, 'refund_approvals') },
+    { label: 'Priority support', starter: has(starter, 'priority_support'), pro: has(pro, 'priority_support'), business: has(business, 'priority_support') },
+  ]
+}
+
+/** Wide centered layout for the plan + checkout screens — nav bar with "Get help", content grows with
+ *  the viewport (clamp) so the plan columns are generous on a wide screen, not a narrow strip. */
 function PlanLayout({ children }: { children: React.ReactNode }) {
   return (
     <div style={{ minHeight: '100dvh', background: 'var(--color-panel-bg)', display: 'flex', flexDirection: 'column' }}>
@@ -443,8 +495,10 @@ function PlanLayout({ children }: { children: React.ReactNode }) {
           <a href="/contact-support" style={{ color: 'var(--color-text-link)', fontWeight: 500, textDecoration: 'none' }}>Get help</a>
         </Text>
       </header>
-      <main style={{ flex: 1, display: 'flex', justifyContent: 'center', padding: 'clamp(24px, 5vw, 48px) 24px' }}>
-        <div style={{ width: '100%', maxWidth: 1080, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 28 }}>
+      <main style={{ flex: 1, display: 'flex', justifyContent: 'center', padding: 'clamp(40px, 5vw, 72px) clamp(24px, 4vw, 72px)' }}>
+        {/* Fill the available width proportionally (≈90vw), not Figma's fixed 1440 measurements. The cap
+            is deliberately high (1760px) so three ≈1/3 columns stay generous on a wide monitor. */}
+        <div style={{ width: 'min(1760px, 90vw)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'clamp(28px, 2.8vw, 48px)' }}>
           {children}
         </div>
       </main>
@@ -529,22 +583,24 @@ function PlanCard({
         outline: selected && !featured ? '2px solid var(--color-brand)' : undefined,
       }}
     >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '22px 22px 20px', borderBottom: '1px solid var(--color-border)', background: featured ? 'var(--color-badge-bg, #dce6fb)' : undefined }}>
-        <Text weight="medium" style={{ fontSize: 16, letterSpacing: '-0.006em' }}>{name}</Text>
-        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6 }}>
-          <Text weight="medium" style={{ fontSize: 28, lineHeight: '38px', letterSpacing: '-0.02em' }}>₦{(price / 100).toLocaleString()}</Text>
-          <Text tone="text-muted" size="body-sm">{per}</Text>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 'clamp(24px, 2vw, 34px) clamp(24px, 2vw, 34px) 24px', borderBottom: '1px solid var(--color-border)', background: featured ? 'var(--color-badge-bg, #dce6fb)' : undefined }}>
+        <Text weight="medium" style={{ fontSize: 'clamp(17px, 1.4vw, 22px)', letterSpacing: '-0.006em' }}>{name}</Text>
+        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8 }}>
+          <Text weight="medium" style={{ fontSize: 'clamp(30px, 2.6vw, 40px)', lineHeight: 1.1, letterSpacing: '-0.02em' }}>₦{(price / 100).toLocaleString()}</Text>
+          <Text tone="text-muted" style={{ fontSize: 'clamp(13px, 1vw, 15px)' }}>{per}</Text>
         </div>
-        <Button variant={featured ? 'primary' : 'secondary'} fullWidth loading={loading} disabled={disabled} onClick={onSelect}>
-          Start free month
-        </Button>
+        <div style={{ marginTop: 6 }}>
+          <Button variant={featured ? 'primary' : 'secondary'} size="lg" fullWidth loading={loading} disabled={disabled} onClick={onSelect}>
+            Start free month
+          </Button>
+        </div>
       </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '18px 22px 22px' }}>
-        <Text size="body-lg">What’s included</Text>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'clamp(12px, 1.1vw, 18px)', padding: 'clamp(22px, 1.9vw, 30px) clamp(24px, 2vw, 34px) clamp(26px, 2.2vw, 34px)' }}>
+        <Text weight="medium" style={{ fontSize: 'clamp(15px, 1.15vw, 18px)' }}>What’s included</Text>
         {features.map((f) => (
-          <div key={f} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <Check size={16} aria-hidden="true" style={{ color: 'var(--color-positive-fg)' }} />
-            <Text size="base">{f}</Text>
+          <div key={f} style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+            <Check size={20} aria-hidden="true" style={{ color: 'var(--color-positive-fg)', flexShrink: 0 }} />
+            <Text style={{ fontSize: 'clamp(14px, 1.05vw, 17px)' }}>{f}</Text>
           </div>
         ))}
       </div>
@@ -572,7 +628,7 @@ function StepPayout({ identityToken, businessId }: { identityToken: string; busi
       subtitle="Guests pay by card, transfer or USSD. We pay you every morning at 10am."
     >
       <form onSubmit={submit} noValidate>
-        <Stack gap={5}>
+        <Stack gap={8}>
           <FormField label="Bank" htmlFor="onb-bank">
             <Select id="onb-bank" value={bank} onChange={(e) => setBank(e.target.value)} placeholder="Choose your bank…">
               {NIGERIAN_BANKS.map((b) => (
@@ -627,7 +683,7 @@ function StepDone({ identityToken, businessId }: { identityToken: string; busine
   const error = messageFor(complete.error)
   return (
     <WizardShell current={4} title="You’re all set" subtitle="Your restaurant is ready. Let’s open your dashboard.">
-      <Stack gap={5}>
+      <Stack gap={8}>
         {done ? (
           <Flex justify="center"><Spinner size="lg" /></Flex>
         ) : (

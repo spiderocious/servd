@@ -22,6 +22,10 @@ export type OnboardingStep = 'profile' | 'location' | 'plan' | 'payout' | 'done'
 
 export interface OnboardingProgress {
   businessId: string
+  /** The restaurant name, for "Where is {name}?" on the location step. */
+  businessName?: string
+  /** The owner's (identity's) name, for "Hi {name}" on step 1. */
+  ownerName?: string
   currentStep: OnboardingStep
   stepsDone: string[]
   canEnterApp: boolean

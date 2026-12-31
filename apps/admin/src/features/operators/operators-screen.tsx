@@ -18,6 +18,7 @@ import {
 import type { DataTableColumn, MenuItem } from '@servd/ui'
 import { Plus } from '@icons'
 import { useCreateOperator, useOperators, useUpdateOperator } from './api/use-operators'
+import { useOperatorRoles } from '../roles/api/use-roles'
 import type { AdminView } from '../../api/types'
 
 /**
@@ -31,18 +32,18 @@ import type { AdminView } from '../../api/types'
  * activate/deactivate) and an "Invite operator" modal (OTP-based — no password; the operator verifies
  * on first sign-in). Gated on `admin:users` (super_admin in practice).
  */
-const ROLES = [
-  { value: 'super_admin', label: 'Super admin' },
-  { value: 'support', label: 'Support' },
-  { value: 'finance_ops', label: 'Finance ops' },
-  { value: 'read_only', label: 'Read only' },
-] as const
+/** The roles an operator can hold come from the server (built-ins plus any a super admin created). */
+function useRoleOptions(): { value: string; label: string }[] {
+  const { data } = useOperatorRoles()
+  return (data ?? []).map((r) => ({ value: r.key, label: r.name }))
+}
 
-function roleLabel(role: string): string {
-  return ROLES.find((r) => r.value === role)?.label ?? role
+function roleLabel(role: string, options: { value: string; label: string }[]): string {
+  return options.find((r) => r.value === role)?.label ?? role
 }
 
 export function OperatorsScreen() {
+  const ROLES = useRoleOptions()
   const operatorsQ = useOperators()
   const update = useUpdateOperator()
   const [inviteOpen, setInviteOpen] = useState(false)
@@ -75,7 +76,7 @@ export function OperatorsScreen() {
           </Stack>
         ),
       },
-      { key: 'role', header: 'Role', cell: (o) => <Badge variant="brand">{roleLabel(o.role)}</Badge> },
+      { key: 'role', header: 'Role', cell: (o) => <Badge variant="brand">{roleLabel(o.role, ROLES)}</Badge> },
       {
         key: 'status',
         header: 'Status',
@@ -94,7 +95,7 @@ export function OperatorsScreen() {
         ),
       },
     ],
-    [],
+    [ROLES],
   )
 
   const rowActions = (o: AdminView): MenuItem[] => [
@@ -160,6 +161,7 @@ export function OperatorsScreen() {
 }
 
 function InviteModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const ROLES = useRoleOptions()
   const create = useCreateOperator()
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
@@ -223,6 +225,7 @@ function InviteModal({ open, onClose }: { open: boolean; onClose: () => void }) 
 }
 
 function RoleModal({ operator, onClose }: { operator: AdminView; onClose: () => void }) {
+  const ROLES = useRoleOptions()
   const update = useUpdateOperator()
   const [role, setRole] = useState<string>(operator.role)
 

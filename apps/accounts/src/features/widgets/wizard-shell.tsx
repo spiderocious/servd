@@ -84,33 +84,33 @@ export function WizardShell({
         </div>
       </header>
 
-      {/* Body: left-offset form column. */}
-      <main style={{ flex: 1, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', width: '100%' }}>
-        <div
-          style={{
-            flex: 1,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            paddingLeft: 'clamp(24px, 10vw, 140px)',
-            paddingRight: 'clamp(24px, 6vw, 80px)',
-            paddingTop: 80,
-            paddingBottom: 48,
-          }}
-        >
-          <div style={{ width: '100%', maxWidth: 440, display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-            <ProgressStrip current={current} steps={steps} />
-            <div style={{ height: 28 }} />
-            <Text as="h1" style={{ fontSize: 32, fontWeight: 500, lineHeight: '42px', letterSpacing: '-0.025em', width: '100%' }}>
-              {title}
-            </Text>
-            <div style={{ height: 10 }} />
-            <Text tone="text-muted" size="body-lg" style={{ width: '100%', lineHeight: '20px' }}>
-              {subtitle}
-            </Text>
-            <div style={{ height: 32 }} />
-            <div style={{ width: '100%' }}>{children}</div>
-          </div>
+      {/* Body: a centered form column that GROWS with the viewport so it fills the available width
+          proportionally — never a narrow island. The cap is deliberately generous (680px) so a wide
+          monitor gives the form real room to breathe. */}
+      <main
+        style={{
+          flex: 1,
+          display: 'flex',
+          alignItems: 'flex-start',
+          justifyContent: 'center',
+          width: '100%',
+          paddingInline: 'clamp(24px, 6vw, 80px)',
+          paddingTop: 'clamp(72px, 10vh, 144px)',
+          paddingBottom: 48,
+        }}
+      >
+        <div style={{ width: 'clamp(400px, 34vw, 680px)', maxWidth: '100%', display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
+          <ProgressStrip current={current} steps={steps} />
+          <div style={{ height: 'clamp(28px, 2.4vw, 40px)' }} />
+          <Text as="h1" style={{ fontSize: 'clamp(30px, 2.6vw, 40px)', fontWeight: 500, lineHeight: 1.18, letterSpacing: '-0.025em', width: '100%' }}>
+            {title}
+          </Text>
+          <div style={{ height: 12 }} />
+          <Text tone="text-muted" style={{ width: '100%', fontSize: 'clamp(15px, 1.15vw, 17px)', lineHeight: 1.5 }}>
+            {subtitle}
+          </Text>
+          <div style={{ height: 'clamp(32px, 2.8vw, 48px)' }} />
+          <div style={{ width: '100%' }}>{children}</div>
         </div>
       </main>
     </div>

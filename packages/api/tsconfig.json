@@ -4,14 +4,37 @@
     "outDir": "dist",
     "rootDir": "src",
     "jsx": "react-jsx",
-    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
+    ],
     "types": [],
     "baseUrl": ".",
     "paths": {
-      "@servd/core": ["../core/dist/index.d.ts"],
-      "@servd/core/*": ["../core/dist/*"]
+      "@servd/core": [
+        "../core/dist/index.d.ts"
+      ],
+      "@servd/core/*": [
+        "../core/dist/*"
+      ],
+      "@servd/cosmos": [
+        "../cosmos/dist/index.d.ts"
+      ],
+      "@servd/cosmos/*": [
+        "../cosmos/dist/*"
+      ]
     }
   },
-  "references": [{ "path": "../core" }],
-  "include": ["src"]
+  "references": [
+    {
+      "path": "../core"
+    },
+    {
+      "path": "../cosmos"
+    }
+  ],
+  "include": [
+    "src"
+  ]
 }

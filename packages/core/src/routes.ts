@@ -129,6 +129,7 @@ export const ROUTES = {
     CODE_DETAIL: route("codes/:code", ADMIN_BASE),
     AUDIT: route("audit", ADMIN_BASE),
     OPERATORS: route("operators", ADMIN_BASE),
+    ROLES: route("roles", ADMIN_BASE),
     SUPPORT: route("support", ADMIN_BASE),
     SUPPORT_TICKET: route("support/:ticketId", ADMIN_BASE),
     SETTINGS_CONFIG: route("settings/config", ADMIN_BASE),

@@ -47,5 +47,8 @@ export const EP_ADMIN = {
 
   /* Operators — admin:users (super_admin in practice) */
   OPERATORS: '/admin/operators',
+  ROLES: '/admin/roles',
+  ROLE: (key: string) => `/admin/roles/${key}`,
+  ROLE_RESET: (key: string) => `/admin/roles/${key}/reset`,
   OPERATOR: (id: string) => `/admin/operators/${id}`,
 } as const

@@ -40,20 +40,21 @@ export function AuthCard({
           flex: 1,
           display: 'flex',
           justifyContent: 'center',
-          // Figma: the form column sits 80px below the 72px nav (≈152px from the viewport top). The old
-          // 48px felt cramped — this matches the design's breathing room.
-          paddingTop: 80,
+          // Top offset scales with the viewport so the form isn't pinned high on a tall screen.
+          paddingTop: 'clamp(64px, 9vh, 128px)',
           paddingBottom: 64,
           paddingInline: 24,
         }}
       >
-        <Stack gap={6} style={{ width: '100%', maxWidth: 440 }}>
-          {/* Title block: 30px/medium heading + a muted 2-line subtitle, matching the Figma Title frame. */}
+        {/* The form column fills the available width proportionally (≈34vw) so it does not shrink to a
+            tiny island on a wide screen; the cap is generous (520px) to give the form room to breathe. */}
+        <Stack gap={8} style={{ width: 'clamp(380px, 34vw, 520px)', maxWidth: '100%' }}>
+          {/* Title block: a fluid heading that scales up on wider screens + a muted 2-line subtitle. */}
           <Stack gap={2}>
-            <Text as="h1" size="title" weight="semibold" style={{ letterSpacing: '-0.01em' }}>
+            <Text as="h1" weight="semibold" style={{ fontSize: 'clamp(30px, 2.6vw, 40px)', lineHeight: 1.15, letterSpacing: '-0.02em' }}>
               {title}
             </Text>
-            <Text tone="text-muted" size="body-lg">{subtitle}</Text>
+            <Text tone="text-muted" size="body-lg" style={{ fontSize: 'clamp(15px, 1.15vw, 18px)', lineHeight: 1.5 }}>{subtitle}</Text>
           </Stack>
 
           {children}

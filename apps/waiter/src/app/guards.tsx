@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { ENV, useAuth } from '@servd/api'
-import { Center, Spinner } from '@servd/ui'
+import { useCan } from '@servd/cosmos'
+import { Button, Center, EmptyState, Spinner } from '@servd/ui'
 
 /**
  * Auth guard for the waiter surface.
@@ -16,7 +17,8 @@ import { Center, Spinner } from '@servd/ui'
  * real first-login (OTP → `aud=staff` tokens) happens. See qa-coordination/waiter-first-login-spec.md.
  */
 export function RequireAuth({ children }: { children: ReactNode }) {
-  const { user, loading } = useAuth()
+  const { user, loading, logout } = useAuth()
+  const canOpen = useCan('app.waiter.open')
 
   if (loading) {
     return (
@@ -36,6 +38,19 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     return (
       <Center as="main" style={{ minHeight: '100dvh' }}>
         <Spinner size="lg" />
+      </Center>
+    )
+  }
+
+  // Cosmos: the seat. Only people who hold `app.waiter.open` open the waiter app.
+  if (!canOpen) {
+    return (
+      <Center as="main" style={{ minHeight: '100dvh' }}>
+        <EmptyState
+          title="You don’t have access to the waiter app"
+          message="Your role can’t open the floor screens. Ask the restaurant owner or manager to give your role waiter access, or sign in with a different account."
+          action={<Button variant="secondary" onClick={() => logout()}>Sign out</Button>}
+        />
       </Center>
     )
   }

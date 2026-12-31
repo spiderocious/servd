@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { ENV, useAuth } from '@servd/api'
+import { useCan } from '@servd/cosmos'
 import { Button, Center, EmptyState, Spinner } from '@servd/ui'
 
 /**
@@ -15,6 +16,7 @@ import { Button, Center, EmptyState, Spinner } from '@servd/ui'
  */
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading, logout } = useAuth()
+  const canOpen = useCan('app.kitchen.open')
 
   if (loading) {
     return (
@@ -39,10 +41,9 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     )
   }
 
-  // A-01: the kitchen board reads orders/tickets/stations, which the API gates on `take-orders`.
-  // Roles without it (cashier, reports, custom) would just hit 403s on every call, so show a clear
-  // "no access" screen instead of a broken board.
-  if (!user.permissions.includes('take-orders')) {
+  // Cosmos: the seat. A person opens the kitchen screen if they hold `app.kitchen.open` (D22-16); anyone
+  // else sees a clear "no access" screen instead of a board full of refused requests.
+  if (!canOpen) {
     return (
       <Center as="main" style={{ minHeight: '100dvh' }}>
         <EmptyState

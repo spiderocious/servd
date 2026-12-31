@@ -3,7 +3,7 @@ import { CATALOGUE, PermSet, decide, decodeBits, denialCode } from './index'
 
 describe('cosmos', () => {
   it('has the whole catalogue', () => {
-    expect(Object.keys(CATALOGUE).length).toBe(417)
+    expect(Object.keys(CATALOGUE).length).toBe(420)
   })
   it('decodes a bitset by catalogue number', () => {
     // bit for codeNo 1 (account.2fa.backup-codes) = first byte, bit 0

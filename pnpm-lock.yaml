@@ -306,6 +306,9 @@ importers:
       '@servd/core':
         specifier: workspace:*
         version: link:../core
+      '@servd/cosmos':
+        specifier: workspace:*
+        version: link:../cosmos
       '@tanstack/react-query':
         specifier: ^5.108.4
         version: 5.108.8(@types/react@19.3.4)(react@19.3.1)

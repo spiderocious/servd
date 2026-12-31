@@ -104,7 +104,7 @@ function DirectLoginFlow() {
         headerAction={<HeaderLink to={signupHref}>Sign up</HeaderLink>}
       >
         <form onSubmit={submitEmail} noValidate>
-          <Stack gap={5}>
+          <Stack gap={8}>
             <FormField label="Email address" htmlFor="direct-email" error={error}>
               <Input
                 id="direct-email"
@@ -138,7 +138,7 @@ function DirectLoginFlow() {
       title="Check your email"
       subtitle={<>We sent a 6-digit code to <strong>{email.trim()}</strong>. It expires in 10 minutes.</>}
     >
-      <Stack gap={5}>
+      <Stack gap={8}>
         <FormField label="Enter code" htmlFor="direct-code">
           <OtpInput
             value={code}
@@ -290,7 +290,7 @@ function LoginFlow({ params, query }: { params: HandoffParams; query: string }) 
         headerAction={target === 'owner' ? <HeaderLink to={signupHref}>Sign up</HeaderLink> : undefined}
       >
         <form onSubmit={submitEmail} noValidate>
-          <Stack gap={5}>
+          <Stack gap={8}>
             <FormField label="Email address" htmlFor="accounts-email" error={error}>
               <Input
                 id="accounts-email"
@@ -326,7 +326,7 @@ function LoginFlow({ params, query }: { params: HandoffParams; query: string }) 
       title="Check your email"
       subtitle={<>We sent a 6-digit code to <strong>{email.trim()}</strong>. It expires in 10 minutes.</>}
     >
-      <Stack gap={5}>
+      <Stack gap={8}>
         <FormField label="Enter code" htmlFor="accounts-code">
           <OtpInput
             value={code}

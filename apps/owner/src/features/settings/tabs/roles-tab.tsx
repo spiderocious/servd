@@ -48,7 +48,7 @@ export function RolesTab() {
           <Stack>
             {roles.map((r, i) => {
               const count = staff.filter((s) => s.roleId === r.id).length
-              const locked = r.kind === 'owner' || r.kind === 'builtin'
+              const locked = r.kind === 'owner'
               return (
                 <Box key={r.id}>
                   {i > 0 ? <Divider /> : null}

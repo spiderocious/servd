@@ -417,8 +417,11 @@ export const CATALOGUE = {
   "waiter.notifications.toggle": { codeNo: 415, label: "Turn notifications on / off", kind: "self", domain: "waiter", apps: ["waiter"], effect: "lock", grantable: true, baseline: false, requires: null },
   "waiter.orders.filter": { codeNo: 416, label: "Filter orders (In kitchen / Ready to serve / Served)", kind: "query", domain: "waiter", apps: ["waiter"], effect: "hide", grantable: false, baseline: false, requires: null },
   "waiter.seat-walk-in": { codeNo: 417, label: "Seat a walk-in (note guests, ask a manager to open the table)", kind: "act", domain: "waiter", apps: ["waiter"], effect: "lock", grantable: true, baseline: false, requires: null },
+  "admin.roles.create": { codeNo: 418, label: "Create an operator role", kind: "act", domain: "admin", apps: ["admin"], effect: "lock", grantable: true, baseline: false, requires: null },
+  "admin.roles.list": { codeNo: 419, label: "See operator roles", kind: "view", domain: "admin", apps: ["admin"], effect: "hide", grantable: true, baseline: false, requires: null },
+  "admin.roles.update": { codeNo: 420, label: "Edit or reset an operator role", kind: "act", domain: "admin", apps: ["admin"], effect: "lock", grantable: true, baseline: false, requires: null },
 } as const
 
 export type PermKey = keyof typeof CATALOGUE
-export const CATALOGUE_SIZE = 417
-export const MAX_CODE_NO = 417
+export const CATALOGUE_SIZE = 420
+export const MAX_CODE_NO = 420

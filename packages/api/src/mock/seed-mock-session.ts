@@ -1,3 +1,4 @@
+import { CATALOGUE } from '@servd/cosmos'
 import type { AuthAudience, AuthUser } from '@servd/core'
 import { ENV } from '../config/env'
 import { tokenStore } from '../services/token-store'
@@ -54,7 +55,7 @@ function mockUser(audience: AuthAudience): AuthUser {
     status: 'active',
     roleId: isOwner ? 'role_owner' : 'role_staff',
     roleName: isOwner ? 'Owner' : 'Kitchen',
-    permissions: isOwner ? ['*'] : ['take-orders', 'table-calls', 'view-kitchen'],
+    permissions: isOwner ? Object.keys(CATALOGUE) : ['order.view', 'ticket.list', 'call.list', 'app.kitchen.open'],
     homeBranchId: MOCK_BRANCH_ID,
     createdAt: '2026-01-01T00:00:00.000Z',
   }

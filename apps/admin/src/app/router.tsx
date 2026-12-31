@@ -27,6 +27,9 @@ const AuditScreen = lazy(() => import('../features/audit').then((m) => ({ defaul
 const OperatorsScreen = lazy(() =>
   import('../features/operators').then((m) => ({ default: m.OperatorsScreen })),
 )
+const RolesScreen = lazy(() =>
+  import('../features/roles').then((m) => ({ default: m.RolesScreen })),
+)
 const SupportScreen = lazy(() => import('../features/support').then((m) => ({ default: m.SupportScreen })))
 const ConfigScreen = lazy(() =>
   import('../features/settings').then((m) => ({ default: m.ConfigScreen })),
@@ -109,6 +112,10 @@ export function AdminRouter() {
           <Route
             path={R.OPERATORS.relativePath}
             element={<Guarded perm={ADMIN_PERM.USERS}><OperatorsScreen /></Guarded>}
+          />
+          <Route
+            path={R.ROLES.relativePath}
+            element={<Guarded perm={ADMIN_PERM.USERS}><RolesScreen /></Guarded>}
           />
           <Route
             path={R.SETTINGS_CONFIG.relativePath}

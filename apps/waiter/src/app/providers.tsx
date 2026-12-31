@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { BrowserRouter } from 'react-router-dom'
 import { AuthProvider, QueryProvider } from '@servd/api'
+import { AppAccess } from './app-access'
 import { OverlayHost, ToastProvider } from '@servd/ui'
 import { ThemeProvider } from './theme/theme-provider'
 
@@ -14,10 +15,13 @@ export function AppProviders({ children }: { children: ReactNode }) {
       <BrowserRouter>
         <QueryProvider>
           <AuthProvider>
-            <ToastProvider>
-              {children}
-              <OverlayHost />
-            </ToastProvider>
+            <AppAccess>
+              <ToastProvider>
+                {children}
+                <OverlayHost />
+              </ToastProvider>
+
+            </AppAccess>
           </AuthProvider>
         </QueryProvider>
       </BrowserRouter>
