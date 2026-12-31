@@ -46,7 +46,21 @@ function refreshState(): RefreshState {
 // later expiry still triggers a real refresh.
 const REFRESH_RESULT_TTL_MS = 3000
 
+// Cross-TAB serialisation (QA 2026-12-31). The in-tab guards above cannot see another tab: opening several tabs
+// at once (restoring a browser session, middle-clicking links) made each tab refresh with the SAME stored token,
+// and the server (rightly) treats a second use of a rotated token as theft and revokes the whole session — so
+// every tab was logged out. Web Locks make the tabs take turns; the refresh token is re-read from localStorage
+// INSIDE the lock, so the later tab uses the token the earlier tab just rotated and stored. No-op (old behaviour)
+// where Web Locks do not exist.
+const REFRESH_LOCK = 'servd-refresh-token'
+
 async function doRefresh(): Promise<boolean> {
+  const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined
+  if (locks && typeof locks.request === 'function') return locks.request(REFRESH_LOCK, () => doRefreshLocked())
+  return doRefreshLocked()
+}
+
+async function doRefreshLocked(): Promise<boolean> {
   const state = refreshState()
   // Reuse a very recent result instead of refreshing again with a now-rotated (consumed) token.
   if (state.lastRefresh && Date.now() - state.lastRefresh.at < REFRESH_RESULT_TTL_MS)

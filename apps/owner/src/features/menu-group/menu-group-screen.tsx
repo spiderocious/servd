@@ -8,6 +8,7 @@ import { useDeleteItem, useDuplicateItem, useUpdateItem, useRenameGroup } from '
 import { GroupHeader } from './parts/group-header'
 import { MenuGroupTools } from './parts/menu-group-tools'
 import { AllItemsTable } from './parts/all-items-table'
+import { DishBulkActions } from './parts/dish-bulk-actions'
 import { CategoriesTable, deriveCategoryRows } from './parts/categories-table'
 import { AddOnsEmpty } from './parts/add-ons-empty'
 import { ItemEditDrawer } from './parts/item-edit-drawer'
@@ -83,6 +84,9 @@ export function MenuGroupScreen() {
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null)
   const [needsAttention, setNeedsAttention] = useState(false)
   const [editing, setEditing] = useState<MenuItemView | null>(null)
+  // Batch selection on "All items" + a single dish's "Move to category…" target.
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [moving, setMoving] = useState<MenuItemView | null>(null)
 
   const groupsQ = useMenuGroups()
   const itemsQ = useMenuItems(groupId)
@@ -185,12 +189,20 @@ export function MenuGroupScreen() {
         onTab={(t) => {
           setTab(t)
           setNeedsAttention(false)
+          setSelected(new Set())
         }}
         categoryFilter={categoryFilter}
         categoryOptions={categoryNames}
-        onCategoryFilter={setCategoryFilter}
+        // A filter change hides rows: drop the selection so a batch action never hits dishes you can't see.
+        onCategoryFilter={(c) => {
+          setCategoryFilter(c)
+          setSelected(new Set())
+        }}
         needsAttention={needsAttention}
-        onToggleNeedsAttention={() => setNeedsAttention((v) => !v)}
+        onToggleNeedsAttention={() => {
+          setNeedsAttention((v) => !v)
+          setSelected(new Set())
+        }}
       />
 
       {tab === 'all' && (
@@ -212,7 +224,21 @@ export function MenuGroupScreen() {
               onError: (e) => errToast(e, 'Could not delete the dish.'),
             })
           }}
-          onMoveCategory={(i, categoryId) => update.mutate({ item: i, patch: { categoryId } })}
+          onMoveCategory={setMoving}
+          selected={selected}
+          onSelectionChange={setSelected}
+        />
+      )}
+
+      {tab === 'all' && (
+        <DishBulkActions
+          groupId={groupId}
+          items={visibleItems}
+          categories={categories}
+          selected={selected}
+          onSelectionChange={setSelected}
+          moveOne={moving}
+          onMoveOneClose={() => setMoving(null)}
         />
       )}
 

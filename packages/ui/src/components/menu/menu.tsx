@@ -34,7 +34,9 @@ export interface MenuProps {
    *   overflow-clipping/scrolling container.
    * - `fixed` — the panel is portalled to `document.body` and positioned with `position: fixed`,
    *   anchored to the trigger rect. Escapes overflow clipping (table row `⋮`, header dropdowns),
-   *   **flips above** when there is no room below, and **closes on scroll/resize**. Use inside
+   *   **flips above** when there is no room below, caps its height to the room it has (the list
+   *   scrolls inside), and **follows the trigger** on scroll/resize (closes only once the trigger
+   *   leaves the viewport). Use inside
    *   `DataTable` rows and the `DateRangePicker` popover.
    */
   positioning?: 'anchored' | 'fixed'
@@ -59,6 +61,10 @@ export interface MenuProps {
 
 const PANEL_WIDTH = 220
 const GAP = 6
+/** Breathing room kept between the panel and the viewport edge. */
+const EDGE = 8
+/** Never squeeze the list below this; it scrolls inside instead. */
+const MIN_HEIGHT = 160
 
 /**
  * Menu — an anchored popover list for `DropdownButton`, table row `⋮`, and other menu triggers.
@@ -94,22 +100,32 @@ export function Menu({
   const menuId = useId()
   const [fixedStyle, setFixedStyle] = useState<CSSProperties | null>(null)
 
-  // Compute fixed-position coords from the trigger rect: align to the requested edge, flip above when
-  // there is no room below. Only used when `positioning === 'fixed'`.
+  // Compute fixed-position coords from the trigger rect: align to the requested edge, open below when the
+  // whole list fits, else above when it fits there, else on the roomier side capped to that space with the
+  // list scrolling inside (a menu with many items must never run off-screen — Tariq's 13-category ⋮ menu
+  // flipped above and lost its first items past the top edge). Only used when `positioning === 'fixed'`.
   const positionFixed = useCallback(() => {
     const root = rootRef.current
     const panel = panelRef.current
     if (!root || !panel) return
     const rect = root.getBoundingClientRect()
-    const panelH = panel.offsetHeight
-    const spaceBelow = window.innerHeight - rect.bottom
-    const flipAbove = spaceBelow < panelH + GAP && rect.top > spaceBelow
-    const top = flipAbove ? rect.top - panelH - GAP : rect.bottom + GAP
+    // The trigger scrolled out of view: a detached floating list is worse than none.
+    if (rect.bottom < 0 || rect.top > window.innerHeight) {
+      onClose()
+      return
+    }
+    const natural = panel.scrollHeight // full content height, even while capped
+    const below = window.innerHeight - rect.bottom - GAP - EDGE
+    const above = rect.top - GAP - EDGE
+    const openBelow = natural <= below || (natural > above && below >= above)
+    const room = Math.max(MIN_HEIGHT, openBelow ? below : above)
+    const height = Math.min(natural, room)
+    const top = openBelow ? rect.bottom + GAP : Math.max(EDGE, rect.top - GAP - height)
     const left = align === 'end' ? rect.right - PANEL_WIDTH : rect.left
     // Clamp horizontally into the viewport.
     const clampedLeft = Math.max(GAP, Math.min(left, window.innerWidth - PANEL_WIDTH - GAP))
-    setFixedStyle({ position: 'fixed', top, left: clampedLeft, width: PANEL_WIDTH })
-  }, [align])
+    setFixedStyle({ position: 'fixed', top, left: clampedLeft, width: PANEL_WIDTH, maxHeight: room })
+  }, [align, onClose])
 
   // Close on click outside the root (trigger) and outside the panel (which may be portalled).
   useEffect(() => {
@@ -124,25 +140,33 @@ export function Menu({
     return () => document.removeEventListener('mousedown', onPointerDown)
   }, [open, onClose])
 
-  // Fixed positioning: measure on open and keep in sync; close on scroll + resize (the panel is
-  // detached from the trigger's scroll context, so following it is worse than dismissing it).
+  // Fixed positioning: measure on open and keep it pinned to the trigger. Scrolling the page or resizing
+  // re-anchors the panel instead of closing it (closing on ANY scroll made the menu flash open and shut
+  // while a trackpad was still coasting, and on phones every address-bar show/hide is a resize). Scrolls
+  // inside the panel itself (a long list) are ignored.
   useLayoutEffect(() => {
     if (!open || positioning !== 'fixed') return
     positionFixed()
-    const onScroll = () => onClose()
-    const onResize = () => onClose()
+    const onScroll = (e: Event) => {
+      if (panelRef.current && e.target instanceof Node && panelRef.current.contains(e.target)) return
+      positionFixed()
+    }
     window.addEventListener('scroll', onScroll, true)
-    window.addEventListener('resize', onResize)
+    window.addEventListener('resize', positionFixed)
     return () => {
       window.removeEventListener('scroll', onScroll, true)
-      window.removeEventListener('resize', onResize)
+      window.removeEventListener('resize', positionFixed)
     }
-  }, [open, positioning, positionFixed, onClose])
+  }, [open, positioning, positionFixed])
 
   // On open, remember the trigger and focus the first enabled item (or the selected one). On close,
-  // return focus to the trigger that opened the menu.
+  // return focus to the trigger that opened the menu. A `fixed` panel is `visibility: hidden` until it
+  // has been measured, and a hidden element can't take focus — so wait until it is placed (otherwise
+  // focus stayed on the trigger and Escape / the arrow keys did nothing).
+  const placed = positioning !== 'fixed' || fixedStyle !== null
   useEffect(() => {
     if (open) {
+      if (!placed) return
       triggerFocusRef.current = document.activeElement as HTMLElement | null
       const panel = panelRef.current
       if (!panel) return
@@ -156,7 +180,20 @@ export function Menu({
         triggerFocusRef.current = null
       }
     }
-  }, [open])
+  }, [open, placed])
+
+  // Escape closes the menu even when focus is not inside the panel (e.g. still on the trigger). Inside
+  // the panel the panel's own key handler deals with it (and stops propagation).
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      if (panelRef.current?.contains(document.activeElement)) return
+      onClose()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [open, onClose])
 
   const focusByOffset = useCallback((from: HTMLElement, delta: number) => {
     const panel = panelRef.current
@@ -210,7 +247,8 @@ export function Menu({
       onKeyDown={onKeyDown}
       style={isFixed ? (fixedStyle ?? { position: 'fixed', visibility: 'hidden' }) : undefined}
       className={cn(
-        'z-[70] flex flex-col gap-[2px] overflow-hidden rounded-[12px] border border-border bg-panel p-[6px] shadow-modal',
+        'z-[70] flex flex-col gap-[2px] rounded-[12px] border border-border bg-panel p-[6px] shadow-modal',
+        isFixed ? 'overflow-y-auto overscroll-contain' : 'overflow-hidden',
         'animate-[tooltip-in_120ms_ease-out]',
         isFixed
           ? ''
@@ -235,7 +273,7 @@ export function Menu({
             onClose()
           }}
           className={cn(
-            'flex w-full items-center gap-[10px] rounded-[8px] px-[12px] py-[9px] text-left text-sm leading-5 transition-colors',
+            'flex w-full shrink-0 items-center gap-[10px] rounded-[8px] px-[12px] py-[9px] text-left text-sm leading-5 transition-colors',
             'focus-visible:outline-none focus-visible:bg-page',
             'disabled:cursor-not-allowed disabled:opacity-50',
             item.destructive

@@ -1,34 +1,22 @@
 import { useMemo } from 'react'
 import { formatMoneyWhole } from '@servd/core'
-import type { Money } from '@servd/core'
-import { Badge, Box, DataTable, Grid, QueryState, Stack, Text } from '@servd/ui'
+import { DataTable, QueryState, Stack, Text } from '@servd/ui'
 import type { DataTableColumn } from '@servd/ui'
+// (SummaryCard removed — the 3 KPIs now live above the tab in the detail screen.)
 import { useCustomerUsual } from '../api/use-customers'
 import type { CustomerUsual, UsualItemRow } from '../types/customers'
-import { formatWhen } from '../helpers/format-when'
-
-function SummaryCard({ label, value }: Readonly<{ label: string; value: string }>) {
-  return (
-    <Box p={5} radius="card" border="border">
-      <Stack gap={1}>
-        <Text size="xs" tone="text-muted">
-          {label.toUpperCase()}
-        </Text>
-        <Text weight="medium">{value}</Text>
-      </Stack>
-    </Box>
-  )
-}
+import { formatWhen, formatDate } from '../helpers/format-when'
 
 /**
- * Detail tab · Usually orders (Figma 6329:118409): per-dish habits — Dish · Times ordered · Usual
- * choice · Last ordered · (Top-pick pill) · Spent — plus the three summary cards (Usual table · Each
- * visit · Takeaway).
+ * Detail tab · Usually orders (Figma 6340:122084): per-dish habits —
+ * Dish · Times ordered · Usual choice · Last ordered · Spent — with a "Based on N orders since …"
+ * footer. The three KPI cards (Usual table / Spent per visit / Takeaway) are rendered above by the
+ * detail screen, not here.
  */
 export function UsualOrdersTab({
   phone,
-  averageOrder,
-}: Readonly<{ phone: string; averageOrder: Money }>) {
+  firstVisit,
+}: Readonly<{ phone: string; firstVisit: string }>) {
   const query = useCustomerUsual(phone, true)
 
   const columns = useMemo<DataTableColumn<UsualItemRow>[]>(
@@ -37,38 +25,24 @@ export function UsualOrdersTab({
         key: 'dish',
         header: 'Dish',
         cardTitle: true,
-        cell: (d) => <Text weight="medium">{d.dish}</Text>,
+        cell: (d) => <Text>{d.dish}</Text>,
       },
-      {
-        key: 'times',
-        header: 'Times ordered',
-        cell: (d) => <Text>{d.timesOrdered} times</Text>,
-      },
+      { key: 'times', header: 'Times ordered', cell: (d) => <Text>{d.timesOrdered} times</Text> },
       {
         key: 'choice',
         header: 'Usual choice',
-        cell: (d) => <Text tone="text-muted">{d.usualChoice || '—'}</Text>,
+        cell: (d) => <Text>{d.usualChoice || '—'}</Text>,
       },
       {
         key: 'last',
         header: 'Last ordered',
-        cell: (d) => <Text tone="text-muted">{formatWhen(d.lastOrdered)}</Text>,
-      },
-      {
-        key: 'pick',
-        header: '',
-        cell: (d) =>
-          d.topPick ? (
-            <Badge variant="positive" dot size="sm">
-              Top pick
-            </Badge>
-          ) : null,
+        cell: (d) => <Text>{formatWhen(d.lastOrdered)}</Text>,
       },
       {
         key: 'spent',
         header: 'Spent',
         align: 'end',
-        cell: (d) => <Text>{formatMoneyWhole(d.spent)}</Text>,
+        cell: (d) => <Text weight="medium">{formatMoneyWhole(d.spent)}</Text>,
       },
     ],
     [],
@@ -82,36 +56,14 @@ export function UsualOrdersTab({
       }
     >
       {(data: CustomerUsual) => {
-        const totalVisits = data.summary.usualTableVisits + data.summary.takeawayVisits
-        const itemsPerVisit =
-          totalVisits > 0
-            ? Math.round(data.items.reduce((n, d) => n + d.timesOrdered, 0) / totalVisits)
-            : 0
+        const totalOrders = data.summary.usualTableVisits + data.summary.takeawayVisits
         return (
-          <Stack gap={5}>
+          <Stack gap={4}>
             <DataTable<UsualItemRow> columns={columns} rows={data.items} rowKey={(d) => d.dish} />
-            <Grid cols={{ base: 1, md: 3 }} gap={4}>
-              <SummaryCard
-                label="Usual table"
-                value={
-                  data.summary.usualTable
-                    ? `${data.summary.usualTable} · ${data.summary.usualTableVisits} of ${totalVisits} visits`
-                    : 'Takeaway'
-                }
-              />
-              <SummaryCard
-                label="Each visit"
-                value={
-                  totalVisits > 0
-                    ? `About ${itemsPerVisit} item${itemsPerVisit === 1 ? '' : 's'} · ${formatMoneyWhole(averageOrder)}`
-                    : '—'
-                }
-              />
-              <SummaryCard
-                label="Takeaway"
-                value={`${data.summary.takeawayVisits} of ${totalVisits} visits`}
-              />
-            </Grid>
+            <Text tone="text-muted" size="sm">
+              Based on {totalOrders} order{totalOrders === 1 ? '' : 's'}
+              {firstVisit ? ` since ${formatDate(firstVisit)}` : ''}
+            </Text>
           </Stack>
         )
       }}

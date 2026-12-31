@@ -20,6 +20,14 @@
   --color-page-bg:    #f5f5f4;
   --color-panel-bg:   #ffffff;
 
+  /* ── Colour: Cool surfaces & border (Figma F3 Customers redesign 6327/6338/6340) ──
+     The customer-detail redesign uses a cool-grey neutral ramp typed as raw hex in Figma
+     (text/brand stay bound to the existing tokens). Named here so screens stay token-only. */
+  --color-surface-raised:  #fcfcfc;  /* profile sidebar / raised panels */
+  --color-surface-sunken:  #fafafc;  /* empty-state card fill */
+  --color-surface-note:    #f3f4f6;  /* inset note cards (== w-neutral-bg) */
+  --color-border-cool:     #e5e8ed;  /* dividers & hairlines in the redesign */
+
   /* ── Toast (Figma ServdToast 2144:1417) ── */
   --color-toast-bg:     #1f1d1a;
   --color-toast-fg:     #ffffff;
@@ -155,6 +163,12 @@
   /* ── Colour: Page & Panel ── */
   --color-page-bg:    #111110;
   --color-panel-bg:   #1c1b19;
+
+  /* ── Cool surfaces & border (dark counterparts; app ships light-only) ── */
+  --color-surface-raised:  #201f1c;
+  --color-surface-sunken:  #1a1917;
+  --color-surface-note:    #242320;
+  --color-border-cool:     #2e2c29;
 
   /* ── Toast: lifted off the dark page so it doesn't sink into it ── */
   --color-toast-bg:     #2c2a26;

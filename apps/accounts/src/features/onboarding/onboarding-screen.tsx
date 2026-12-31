@@ -249,7 +249,7 @@ function StepRestaurant({
       <form onSubmit={submit} noValidate>
         <Stack gap={8}>
           <FormField label="Restaurant name" htmlFor="onb-name" error={error} hint="This is what guests see when they scan a table.">
-            <Input id="onb-name" autoFocus value={businessName} onChange={(e) => setBusinessName(e.target.value)} placeholder="The Peppersoup Villa" />
+            <Input id="onb-name" autoFocus maxLength={80} value={businessName} onChange={(e) => setBusinessName(e.target.value)} placeholder="The Peppersoup Villa" />
           </FormField>
           <FormField label="What kind of business is it?" htmlFor="onb-type">
             <Select id="onb-type" value={type} onChange={(e) => setType(e.target.value)} placeholder="Choose a type…">
@@ -406,6 +406,23 @@ function StepPlan({ identityToken, businessId }: { identityToken: string; busine
               <Input id="onb-billing-email" type="email" value={billingEmail} onChange={(e) => setBillingEmail(e.target.value)} placeholder="billing@restaurant.ng" />
             </FormField>
           </div>
+          {/* The checkout error sits ABOVE the plan cards, as a visible banner right where the user
+              clicks (BUG-02) — not at the page foot, which is far below the fold. */}
+          {error ? (
+            <div
+              role="alert"
+              style={{
+                width: '100%', maxWidth: 640,
+                background: 'var(--color-negative-bg, #fdecec)',
+                border: '1px solid var(--color-negative-border, #f3c0c0)',
+                color: 'var(--color-negative, #b42318)',
+                borderRadius: 12, padding: '12px 16px',
+                fontSize: 'clamp(14px, 1.05vw, 15px)', textAlign: 'center',
+              }}
+            >
+              {error}
+            </div>
+          ) : null}
           <div
             style={{
               display: 'grid',
@@ -434,7 +451,6 @@ function StepPlan({ identityToken, businessId }: { identityToken: string; busine
               )
             })}
           </div>
-          {error ? <Text tone="text-danger" size="body-sm" role="alert" align="center">{error}</Text> : null}
 
           {/* "Compare plans" — the full feature grid below the cards (Figma 6129:6238). */}
           {plans.length >= 3 ? (

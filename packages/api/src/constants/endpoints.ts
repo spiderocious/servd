@@ -112,6 +112,10 @@ export const EP = {
   OWNER_MENU_GROUP_VARIATION_SETS: (id: string) => `/owner/menu-groups/${id}/variation-sets`,
   OWNER_MENU_GROUP_SIDE_SETS: (id: string) => `/owner/menu-groups/${id}/side-sets`,
   OWNER_MENU_ITEM: (itemId: string) => `/owner/items/${itemId}`,
+  /** Bulk action over many dishes: duplicate | status | move-category | delete (per-dish results). */
+  OWNER_ITEMS_BULK: '/owner/item-bulk',
+  /** Bulk action over many menus: publish | unpublish | delete (per-menu results). */
+  OWNER_MENU_GROUPS_BULK: '/owner/menu-group-bulk',
   KITCHEN_MENU: '/kitchen/menu',
   // GAP 2: full named item list + per-size/add-on state for the kitchen 86-board.
   KITCHEN_ITEMS: '/kitchen/items',
@@ -257,6 +261,8 @@ export const EP = {
   OWNER_CUSTOMER_ORDERS: (phone: string) => `/owner/customers/${encodeURIComponent(phone)}/orders`,
   OWNER_CUSTOMER_USUAL: (phone: string) => `/owner/customers/${encodeURIComponent(phone)}/usual`,
   OWNER_CUSTOMER_NOTES: (phone: string) => `/owner/customers/${encodeURIComponent(phone)}/notes`,
+  OWNER_CUSTOMER_STAFF_NOTES: (phone: string) =>
+    `/owner/customers/${encodeURIComponent(phone)}/staff-notes`,
 
   /* Referral partner app (sprint 019 F2, aud:partner). Public sign-up/login + authed dashboard/profile. */
   PARTNER_SIGNUP: '/partner/signup',

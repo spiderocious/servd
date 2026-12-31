@@ -7,6 +7,7 @@ export {
   RiArrowUpSLine as ChevronUp,
   RiArrowLeftLine as ArrowLeft,
   RiArrowRightLine as ArrowRight,
+  RiArrowUpLine as ArrowUp, // staff-note composer send (Figma 6338:120695)
   RiCalendarLine as Calendar, // date picker trigger (note-2 #30)
   /* Actions */
   RiCloseLine as X,
@@ -64,6 +65,7 @@ export {
   RiMailLine as Mail,
   /* Finance */
   RiBankCardLine as CreditCard,
+  RiBankLine as Landmark, // bank-transfer payment method (Figma 6338:120610)
   RiMoneyDollarCircleLine as Banknote,
   RiArrowRightUpLine as TrendingUp,
   RiArrowRightDownLine as TrendingDown,

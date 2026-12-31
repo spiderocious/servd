@@ -233,6 +233,16 @@ export { MetricCard } from './components/metric-card'
 export type { MetricCardProps } from './components/metric-card'
 export { MetricTile } from './components/metric-tile'
 export type { MetricTileProps } from './components/metric-tile'
+export { EmptyPanel } from './components/empty-panel'
+export type { EmptyPanelProps } from './components/empty-panel'
+export { CustomerProfile } from './components/customer-profile'
+export type {
+  CustomerProfileProps,
+  CustomerProfileInfo,
+  CustomerProfileStaffNote,
+} from './components/customer-profile'
+export { FilterSheet } from './components/filter-sheet'
+export type { FilterSheetProps } from './components/filter-sheet'
 export { ChipButton } from './components/chip-button'
 export type { ChipButtonProps, ChipButtonTone } from './components/chip-button'
 export { BestSellerCard } from './components/best-seller-card'

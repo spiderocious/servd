@@ -8,7 +8,7 @@ import {
   Box,
   Button,
   DataTable,
-  EmptyState,
+  EmptyPanel,
   Input,
   LinkButton,
   NumberedPagination,
@@ -19,12 +19,13 @@ import {
   Text,
 } from '@servd/ui'
 import type { DataTableColumn } from '@servd/ui'
-import { Users, Search, Download, SlidersHorizontal } from '@icons'
+import { Search, Download, SlidersHorizontal } from '@icons'
 import { useCustomers } from './api/use-customers'
 import type { CustomerRow } from './types/customers'
 import { formatWhen } from './helpers/format-when'
 import { downloadCustomersCsv } from './helpers/customers-csv'
 import { avatarToneFor } from './helpers/avatar-tone'
+import { CustomersEmptyIcon } from './parts/customers-empty-icon'
 
 const customerPath = (phone: string) =>
   ROUTES.OWNER.CUSTOMER_DETAIL.absPath.replace(':phone', encodeURIComponent(phone))
@@ -160,17 +161,18 @@ export function CustomersScreen() {
             <DataTable<CustomerRow> columns={columns} rows={[]} rowKey={(c) => c.phone} loading />
           }
           empty={
-            <EmptyState
-              icon={<Users size={20} />}
+            <EmptyPanel
+              illustration={<CustomersEmptyIcon />}
               title="No customer details yet"
               message={
                 'Customers show up here once you ask guests for their name and phone number when they order. Turn on “Ask for guest details” for any table in Tables & QR. Guests see why you’re asking before they share.'
               }
               action={
-                <Button onClick={() => navigate(ROUTES.OWNER.TABLES.absPath)}>
+                <Button weight="medium" onClick={() => navigate(ROUTES.OWNER.TABLES.absPath)}>
                   Go to Tables & QR
                 </Button>
               }
+              footnote="You can turn it off again at any time. Saved details stay until you delete them."
             />
           }
           isEmpty={(data) => data.customers.length === 0}

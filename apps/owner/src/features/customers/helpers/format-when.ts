@@ -29,3 +29,22 @@ export function formatWhenTime(iso: string): string {
   const time = d.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })
   return `${formatWhen(iso)}, ${time}`
 }
+
+/** "2 Oct 2026" — an absolute date, always with the year (for the "Based on N orders since …" footer). */
+export function formatDate(iso: string): string {
+  if (!iso) return '—'
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return '—'
+  return d.toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+/** "2 Oct 2026 · 7:12 PM" — an absolute date (always with year) + a middot + the clock time, for the
+ * sidebar "First visit" row (Figma 6338:120654). */
+export function formatDateTime(iso: string): string {
+  if (!iso) return '—'
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return '—'
+  const date = d.toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })
+  const time = d.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })
+  return `${date} · ${time}`
+}

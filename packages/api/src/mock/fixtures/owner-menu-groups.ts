@@ -522,7 +522,88 @@ function viewFromInput(id: string, input: MenuItemInput): MenuItemView {
   }
 }
 
+interface MockBulkRow {
+  id: string
+  ok: boolean
+  code?: string
+  message?: string
+}
+
+function bulkResult(action: string, results: MockBulkRow[]) {
+  const succeeded = results.filter((r) => r.ok).length
+  return { action, total: results.length, succeeded, failed: results.length - succeeded, results }
+}
+
+/** The group + list a dish id lives in (bulk handlers mutate the seed so the UI shows the change). */
+function findItem(id: string): { groupId: string; list: MenuItemView[]; index: number } | null {
+  for (const [groupId, list] of Object.entries(ITEMS_BY_GROUP)) {
+    const index = list.findIndex((i) => i.id === id)
+    if (index >= 0) return { groupId, list, index }
+  }
+  return null
+}
+
 registerMocks([
+  // POST /owner/item-bulk — many dishes at once, per-dish results (SV-MENU-OK-0022).
+  {
+    method: 'POST',
+    pattern: '/owner/item-bulk',
+    handler: ({ body }: MockContext) => {
+      const b = (body ?? {}) as { action?: string; ids?: string[]; payload?: { status?: string; categoryId?: string } }
+      const action = b.action ?? ''
+      if (!['duplicate', 'status', 'move-category', 'delete'].includes(action)) {
+        throw mockError({ status: 422, code: 'SV-MENU-ERR-0009', message: 'That bulk action is not supported.' })
+      }
+      const ids = [...new Set(b.ids ?? [])]
+      if (ids.length === 0) throw mockError({ status: 422, code: 'SV-MENU-ERR-0010', message: 'Nothing selected to update.' })
+      const results: MockBulkRow[] = ids.map((id) => {
+        const hit = findItem(id)
+        const item = hit?.list[hit.index]
+        if (!hit || !item) return { id, ok: false, code: 'SV-MENU-ERR-0003', message: "We couldn't find that item." }
+        if (action === 'status') item.status = (b.payload?.status ?? 'available') as MenuItemView['status']
+        if (action === 'move-category') {
+          const cat = b.payload?.categoryId ?? ''
+          if (!(CATEGORIES_BY_GROUP[hit.groupId] ?? []).some((c) => c.id === cat)) {
+            return { id, ok: false, code: 'SV-MENU-ERR-0001', message: 'Please check the details you entered.' }
+          }
+          item.categoryId = cat
+        }
+        if (action === 'duplicate') {
+          const copy = { ...item, id: `mi_new_${Math.random().toString(36).slice(2, 10)}`, name: `${item.name} (copy)` }
+          hit.list.splice(hit.index + 1, 0, copy)
+          ITEM_INDEX[copy.id] = copy
+        }
+        if (action === 'delete') hit.list.splice(hit.index, 1)
+        return { id, ok: true }
+      })
+      return bulkResult(action, results)
+    },
+  },
+
+  // POST /owner/menu-group-bulk — many menus at once: publish | unpublish | delete.
+  {
+    method: 'POST',
+    pattern: '/owner/menu-group-bulk',
+    handler: ({ body }: MockContext) => {
+      const b = (body ?? {}) as { action?: string; ids?: string[] }
+      const action = b.action ?? ''
+      if (!['publish', 'unpublish', 'delete'].includes(action)) {
+        throw mockError({ status: 422, code: 'SV-MENU-ERR-0009', message: 'That bulk action is not supported.' })
+      }
+      const ids = [...new Set(b.ids ?? [])]
+      if (ids.length === 0) throw mockError({ status: 422, code: 'SV-MENU-ERR-0010', message: 'Nothing selected to update.' })
+      const results: MockBulkRow[] = ids.map((id) => {
+        const index = GROUPS.findIndex((g) => g.id === id)
+        const group = GROUPS[index]
+        if (!group) return { id, ok: false, code: 'SV-MENU-ERR-0002', message: "We couldn't find that menu." }
+        if (action === 'delete') GROUPS.splice(index, 1)
+        else group.live = action === 'publish'
+        return { id, ok: true }
+      })
+      return bulkResult(action, results)
+    },
+  },
+
   // GET list of menu groups.
   {
     method: 'GET',

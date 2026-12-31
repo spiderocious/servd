@@ -203,7 +203,13 @@ export function DataTable<Row>({
                   )}
                   {cardTitleCol && <div className="min-w-0 text-sm font-medium text-text">{cardTitleCol.cell(row)}</div>}
                 </div>
-                {rowActions && <RowMenu items={rowActions(row)} />}
+                {rowActions && (
+                  // Card layout: the whole card is the row-click target, so the ⋮ (and the portalled menu,
+                  // whose clicks bubble through React's tree) must not also open the row.
+                  <div onClick={(e) => e.stopPropagation()}>
+                    <RowMenu items={rowActions(row)} />
+                  </div>
+                )}
               </div>
               <dl className="flex flex-col gap-[4px]">
                 {columns

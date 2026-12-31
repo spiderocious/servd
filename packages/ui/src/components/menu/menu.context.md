@@ -52,7 +52,7 @@ provides the trigger via `children`; `Menu` renders the panel anchored beside it
 | `onClose` | `() => void` | — | Fired by Escape, click-outside, or after an item is chosen. |
 | `items` | `MenuItem[]` | — | `{ label, onSelect, icon?, selected?, destructive?, disabled? }`. `selected` present → `menuitemradio` with a trailing check. |
 | `align` | `'start' \| 'end'` | `start` | Which edge the panel aligns to. |
-| `positioning` | `'anchored' \| 'fixed'` | `anchored` | `anchored` = `position: absolute` in the relative root (default, flows with the trigger). `fixed` = portalled to `document.body`, fixed-positioned to the trigger rect, **flips above** when no room below, **closes on scroll/resize**. Use inside scrolling `DataTable` rows and the `DateRangePicker` popover so the panel escapes overflow clipping. |
+| `positioning` | `'anchored' \| 'fixed'` | `anchored` | `anchored` = `position: absolute` in the relative root (default, flows with the trigger). `fixed` = portalled to `document.body`, fixed-positioned to the trigger rect, opens below when the list fits, else above, else on the roomier side **capped to that space with the list scrolling inside**; **follows the trigger** on scroll/resize and closes only when the trigger leaves the viewport. Use inside scrolling `DataTable` rows and the `DateRangePicker` popover so the panel escapes overflow clipping. |
 | `label` | `string` | — | Accessible name (`aria-label` on the menu). |
 | `header` | `ReactNode` | — | Non-interactive content above the items (e.g. an account avatar + name/email, a business identity line), separated by a hairline. Not a menu item — no `role`, not in the arrow-key cycle. |
 | `footer` | `ReactNode` | — | Content below the items, separated by a hairline — e.g. a "Log out" row. A focusable `[role^="menuitem"]` inside it joins the arrow-key cycle; plain content is just rendered. |
@@ -74,7 +74,10 @@ provides the trigger via `children`; `Menu` renders the panel anchored beside it
 - **Positioning (`fixed`) — RFC #6 §2.3 upgrade:** the panel is portalled to `document.body` and
   fixed-positioned against the trigger's bounding rect, so it escapes overflow clipping (table row `⋮`,
   header dropdowns inside scroll areas). It **flips above** the trigger when there is not enough room
-  below, clamps horizontally into the viewport, and **closes on scroll and resize** (following a detached
-  panel is worse than dismissing it — same instinct as the overlay service's topmost-Escape). The upgrade
+  below, clamps horizontally into the viewport, and never runs off-screen: when the list is taller than
+  the room on either side it is capped (`max-height`) and scrolls inside. On page scroll / resize it
+  **re-anchors to the trigger** and closes only once the trigger leaves the viewport (2026-12-31: closing
+  on every scroll made it flash open-and-shut during trackpad momentum and on phone address-bar resizes;
+  a 17-item row menu flipped above and lost its first items past the top edge). The upgrade
   is **additive**: `anchored` is unchanged, so every existing call site (`DropdownButton`) compiles and
   behaves exactly as before. New consumers (`DataTable`, `DateRangePicker`) opt in with `positioning="fixed"`.

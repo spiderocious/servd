@@ -59,6 +59,7 @@ export const RADIUS: Record<RadiusKey, string> = {
       never a hex. Split by usage so `bg`/`border`/`color` admit sensible sets. */
 export type BgToken =
   | 'page' | 'panel' | 'brand' | 'brand-hover' | 'brand-muted'
+  | 'surface-raised' | 'surface-sunken' | 'surface-note'
   | 'positive-bg' | 'warning-bg' | 'negative-bg' | 'info-bg'
   | 'action-secondary-bg' | 'badge-bg' | 'nav-item-active' | 'toast-bg'
 export const BG: Record<BgToken, string> = {
@@ -67,6 +68,9 @@ export const BG: Record<BgToken, string> = {
   brand: 'bg-brand',
   'brand-hover': 'bg-brand-hover',
   'brand-muted': 'bg-brand-muted',
+  'surface-raised': 'bg-surface-raised',
+  'surface-sunken': 'bg-surface-sunken',
+  'surface-note': 'bg-surface-note',
   'positive-bg': 'bg-positive-bg',
   'warning-bg': 'bg-warning-bg',
   'negative-bg': 'bg-negative-bg',
@@ -77,11 +81,12 @@ export const BG: Record<BgToken, string> = {
   'toast-bg': 'bg-toast-bg',
 }
 
-export type BorderToken = 'border' | 'border-strong' | 'border-focus'
+export type BorderToken = 'border' | 'border-strong' | 'border-focus' | 'border-cool'
 export const BORDER: Record<BorderToken, string> = {
   border: 'border border-border',
   'border-strong': 'border border-border-strong',
   'border-focus': 'border border-border-focus',
+  'border-cool': 'border border-border-cool',
 }
 
 export type ColorToken =

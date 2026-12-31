@@ -15,6 +15,7 @@ import {
 } from './api/use-menu-list'
 import { GroupThumb } from './widgets/group-thumb'
 import { MenusEmptyState } from './widgets/menus-empty-state'
+import { MenuBulkActions } from './parts/menu-bulk-actions'
 import { ResumeAiSnap } from './widgets/resume-ai-snap'
 
 interface ScheduleWindow {
@@ -87,6 +88,8 @@ export function MenuListScreen() {
   const { toast } = useToast()
   const preview = useOpenMenuPreview()
   const [search, setSearch] = useState('')
+  // Batch selection (menu ids). Cleared when the search changes so it never covers hidden rows.
+  const [selected, setSelected] = useState<Set<string>>(new Set())
   // Phone stacks the toolbar: search on its own full-width row, then the two secondary actions split a
   // row below (they'd otherwise crush the search field to an icon at 375).
   const isPhone = useBreakpoint() === 'base'
@@ -264,7 +267,10 @@ export function MenuListScreen() {
                 <Box style={{ flex: 1, minWidth: 0 }}>
                   <Input
                     value={search}
-                    onChange={(e) => setSearch(e.target.value)}
+                    onChange={(e) => {
+                      setSearch(e.target.value)
+                      setSelected(new Set())
+                    }}
                     placeholder="Search menu groups or dishes"
                     leftElement={<Search size={16} />}
                     aria-label="Search menu groups or dishes"
@@ -305,6 +311,9 @@ export function MenuListScreen() {
                 columns={columns}
                 rows={filtered}
                 rowKey={(g) => g.id}
+                selectable
+                selectedKeys={selected}
+                onSelectionChange={setSelected}
                 rowActions={rowActions}
                 onRowClick={openGroup}
                 emptyState={<Text tone="text-muted" align="center">No menus match your search.</Text>}
@@ -317,6 +326,7 @@ export function MenuListScreen() {
           </Stack>
           )}
         </QueryState>
+        <MenuBulkActions groups={groups} selected={selected} onSelectionChange={setSelected} />
       </Stack>
     </Box>
   )

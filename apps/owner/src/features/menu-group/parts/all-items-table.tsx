@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { formatMoney } from '@servd/core'
 import { DataTable, Pagination, Row, Stack, Text, Thumbnail } from '@servd/ui'
 import type { DataTableColumn, MenuItem } from '@servd/ui'
-import { BowlLine, Pencil, Copy, Eye, EyeOff, GripVertical, Trash2 } from '@icons'
+import { ArrowRight, BowlLine, CheckCircle2, Pencil, Copy, Eye, EyeOff, Trash2, XCircle } from '@icons'
 import type { MenuCategory, MenuItemView } from '../types/menu'
 import { DishStatusBadge } from '../widgets/dish-status-badge'
 
@@ -40,13 +40,17 @@ interface AllItemsTableProps {
   onToggleStatus: (item: MenuItemView, status: MenuItemView['status']) => void
   onDuplicate: (item: MenuItemView) => void
   onDelete: (item: MenuItemView) => void
-  onMoveCategory: (item: MenuItemView, categoryId: string) => void
+  /** Open the "Move to category…" picker for one dish. */
+  onMoveCategory: (item: MenuItemView) => void
+  /** The bulk selection (dish ids) — owned by the screen so the batch bar can act on it. */
+  selected: ReadonlySet<string>
+  onSelectionChange: (next: Set<string>) => void
 }
 
 /**
  * The "All items" dishes table. `DataTable` owns the row↔card responsive switch, the select-all
- * checkbox column, and the per-row ⋮ menu (via `rowActions`); this part supplies the columns, the
- * selection state, and the pagination footer. Ported from `AllItemsTable`
+ * checkbox column, and the per-row ⋮ menu (via `rowActions`); this part supplies the columns and the
+ * pagination footer. The selection is the screen's (the batch bar acts on it). Ported from `AllItemsTable`
  * (`owner-menu-group-screen.tsx:746`) — every hand-rolled cell/pill/popover → library components.
  */
 export function AllItemsTable({
@@ -57,6 +61,8 @@ export function AllItemsTable({
   onDuplicate,
   onDelete,
   onMoveCategory,
+  selected,
+  onSelectionChange,
 }: AllItemsTableProps) {
   const categoryName = useMemo(() => new Map(categories.map((c) => [c.id, c.name])), [categories])
   const rows = useMemo(
@@ -64,7 +70,6 @@ export function AllItemsTable({
     [items, categoryName],
   )
 
-  const [selected, setSelected] = useState<Set<string>>(new Set())
   const [rowsPerPage, setRowsPerPage] = useState<number>(ROWS_OPTIONS[0])
   const [page, setPage] = useState(1)
 
@@ -109,7 +114,7 @@ export function AllItemsTable({
       { label: 'Duplicate', icon: <Copy size={16} />, onSelect: () => onDuplicate(d) },
       {
         label: soldOut ? 'Mark as available' : 'Mark as sold out',
-        icon: <GripVertical size={16} />,
+        icon: soldOut ? <CheckCircle2 size={16} /> : <XCircle size={16} />,
         onSelect: () => onToggleStatus(d, soldOut ? 'available' : 'sold_out'),
       },
       {
@@ -117,11 +122,13 @@ export function AllItemsTable({
         icon: hidden ? <Eye size={16} /> : <EyeOff size={16} />,
         onSelect: () => onToggleStatus(d, hidden ? 'available' : 'hidden'),
       },
-      ...categories.map((c) => ({
-        label: `Move to ${c.name}`,
-        onSelect: () => onMoveCategory(d, c.id),
-        disabled: c.id === d.categoryId,
-      })),
+      // One entry that opens a picker — a row per category made a 13-category menu's ⋮ 17 items tall.
+      {
+        label: 'Move to category…',
+        icon: <ArrowRight size={16} />,
+        onSelect: () => onMoveCategory(d),
+        disabled: categories.length < 2,
+      },
       { label: 'Delete dish', icon: <Trash2 size={16} />, destructive: true, onSelect: () => onDelete(d) },
     ]
   }
@@ -133,7 +140,7 @@ export function AllItemsTable({
       rowKey={(r) => r.item.id}
       selectable
       selectedKeys={selected}
-      onSelectionChange={setSelected}
+      onSelectionChange={onSelectionChange}
       rowActions={rowActions}
       onRowClick={(r) => onEdit(r.item)}
       emptyState={
@@ -145,13 +152,18 @@ export function AllItemsTable({
         <Pagination
           page={safePage}
           pages={pages}
-          onPage={setPage}
+          onPage={(p) => {
+            // Select-all only covers the visible page, so a selection never spans pages you can't see.
+            setPage(p)
+            onSelectionChange(new Set())
+          }}
           total={rows.length}
           noun={['item', 'items']}
           rows={rowsPerPage}
           onRows={(r) => {
             setRowsPerPage(r)
             setPage(1)
+            onSelectionChange(new Set())
           }}
           rowsOptions={ROWS_OPTIONS}
         />

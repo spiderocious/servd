@@ -38,6 +38,9 @@
   /* ── Page & panel ── */
   --color-page: var(--color-page-bg);
   --color-panel: var(--color-panel-bg);
+  --color-surface-raised: var(--color-surface-raised);
+  --color-surface-sunken: var(--color-surface-sunken);
+  --color-surface-note: var(--color-surface-note);
 
   /* ── Text ── */
   --color-text: var(--color-text-primary);
@@ -52,6 +55,7 @@
   --color-border: var(--color-border-subtle);
   --color-border-strong: var(--color-border-strong);
   --color-border-focus: var(--color-border-focus);
+  --color-border-cool: var(--color-border-cool);
 
   /* ── Status: positive / warning / negative / info ── */
   --color-positive: var(--color-positive-fg);
