@@ -3,36 +3,21 @@ import {
   Banknote,
   BarChart2,
   Bell,
-  Check,
   ClipboardList,
-  PenLine,
   QrCode,
   Receipt,
+  Settings,
   Store,
   Users,
   Utensils,
   Wallet,
-  XCircle,
 } from '@icons'
+import { CATALOGUE } from '@servd/cosmos'
+import type { PermKey } from '@servd/cosmos'
 import type { RoleView } from '../types/team'
 
-/** The permission catalogue — grouping is presentational (the wire catalogue is flat). The ids here
- * must match the `key`s returned by GET /owner/permissions and stored on `role.permissions`. */
-export type PermissionId =
-  | 'take-orders'
-  | 'table-calls'
-  | 'mark-served'
-  | 'edit-orders'
-  | 'cancel-orders'
-  | 'collect-payments'
-  | 'print-bills'
-  | 'issue-refunds'
-  | 'sold-out'
-  | 'edit-menus'
-  | 'manage-tables'
-  | 'view-reports'
-  | 'manage-staff'
-  | 'manage-branches'
+/** A permission key from the Cosmos catalogue (generated from the backend; the contract). */
+export type PermissionId = PermKey
 
 export interface PermissionGroup {
   id: string
@@ -40,69 +25,56 @@ export interface PermissionGroup {
   permissions: { id: PermissionId; name: string; description: string }[]
 }
 
-export const PERMISSION_GROUPS: PermissionGroup[] = [
-  {
-    id: 'floor',
-    name: 'Floor and orders',
-    permissions: [
-      { id: 'take-orders', name: 'Take orders', description: 'Place orders for any table in their branch' },
-      { id: 'table-calls', name: 'Answer table calls', description: 'Accept, pass and mark guest calls as done' },
-      { id: 'mark-served', name: 'Mark orders as served', description: 'Close orders once food reaches the table' },
-      { id: 'edit-orders', name: 'Edit placed orders', description: 'Change items after the kitchen has the ticket' },
-      { id: 'cancel-orders', name: 'Cancel orders', description: 'Cancel an order and send it back to the kitchen' },
-    ],
-  },
-  {
-    id: 'payments',
-    name: 'Payments',
-    permissions: [
-      { id: 'collect-payments', name: 'Collect payments', description: 'Record cash and confirm transfers at the table' },
-      { id: 'print-bills', name: 'Print bills', description: 'Print or share the bill with guests' },
-      { id: 'issue-refunds', name: 'Issue refunds', description: 'Refund a paid order, fully or in part' },
-    ],
-  },
-  {
-    id: 'menus',
-    name: 'Menus and tables',
-    permissions: [
-      { id: 'sold-out', name: 'Mark dishes sold out', description: 'Hide a dish for the rest of the day' },
-      { id: 'edit-menus', name: 'Edit menus and prices', description: 'Add, change or remove dishes and add-ons' },
-      { id: 'manage-tables', name: 'Manage tables and QR codes', description: 'Create tables, pause ordering and print codes' },
-    ],
-  },
-  {
-    id: 'reports',
-    name: 'Reports and settings',
-    permissions: [
-      { id: 'view-reports', name: 'View reports', description: 'See sales, waiter calls and payment reports' },
-      { id: 'manage-staff', name: 'Manage staff', description: "Invite, deactivate and change people's roles" },
-      { id: 'manage-branches', name: 'Manage branches', description: 'Add branches and change branch details' },
-    ],
-  },
-]
+/** Which catalogue kinds an owner can hand out through a role (the rest are automatic: sign-in rules,
+ * the person's own account, plan features/limits, standing). */
+const ASSIGNABLE_KINDS = new Set(['act', 'view', 'export', 'field', 'gate'])
+/** Domains that belong to other realms (operators, partners, guests) or are not role-assignable. */
+const OTHER_REALMS = new Set(['admin', 'plat', 'partner', 'guest', 'public', 'system', 'standing', 'onboarding', 'ent', 'legal', 'billing_internal'])
+
+const GROUP_NAME: Record<string, string> = {
+  nav: 'Menus and navigation', dashboard: 'Home', order: 'Orders', orders: 'Orders', session: 'Table sessions',
+  call: 'Table calls', kitchen: 'Kitchen', ticket: 'Kitchen tickets', station: 'Kitchen stations', menu: 'Menus',
+  table: 'Tables and QR codes', customer: 'Customers', customers: 'Customers', payment: 'Payments',
+  finance: 'Finance', report: 'Reports', settings: 'Settings tabs', org: 'Restaurant settings', tax: 'Taxes',
+  team: 'Team, roles and access', audit: 'Audit log', aisnap: 'AI-Snap', upload: 'Uploads', support: 'Support',
+  billing: 'Plan and billing', waiter: 'Waiter app', shift: 'Shifts', app: 'App access', realtime: 'Live updates', list: 'Lists',
+}
+
+const KIND_HINT: Record<string, string> = {
+  act: 'Can do this', view: 'Can see this', export: 'Can export this', field: 'Can see this detail', gate: 'Can open this',
+}
+
+const byDomain = new Map<string, PermissionGroup>()
+for (const key of Object.keys(CATALOGUE) as PermKey[]) {
+  const p = CATALOGUE[key]
+  if (!p.grantable || p.baseline || !ASSIGNABLE_KINDS.has(p.kind) || OTHER_REALMS.has(p.domain)) continue
+  if (p.apps.length > 0 && p.apps.every((a) => a === 'admin' || a === 'partner' || a === 'guest' || a === 'accounts')) continue
+  const gid = GROUP_NAME[p.domain] ?? p.domain
+  let g = byDomain.get(gid)
+  if (!g) {
+    g = { id: gid, name: gid, permissions: [] }
+    byDomain.set(gid, g)
+  }
+  g.permissions.push({ id: key, name: p.label, description: KIND_HINT[p.kind] ?? '' })
+}
+
+export const PERMISSION_GROUPS: PermissionGroup[] = [...byDomain.values()]
 
 type IconComponent = typeof ClipboardList
 
-export const PERMISSION_ICON: Record<PermissionId, IconComponent> = {
-  'take-orders': ClipboardList,
-  'table-calls': Bell,
-  'mark-served': Check,
-  'edit-orders': PenLine,
-  'cancel-orders': XCircle,
-  'collect-payments': Banknote,
-  'print-bills': Receipt,
-  'issue-refunds': Wallet,
-  'sold-out': AlertCircle,
-  'edit-menus': Utensils,
-  'manage-tables': QrCode,
-  'view-reports': BarChart2,
-  'manage-staff': Users,
-  'manage-branches': Store,
+const DOMAIN_ICON: Record<string, IconComponent> = {
+  'Orders': ClipboardList, 'Table calls': Bell, 'Payments': Banknote, 'Finance': Wallet, 'Menus': Utensils,
+  'Tables and QR codes': QrCode, 'Reports': BarChart2, 'Team, roles and access': Users, 'Restaurant settings': Store,
+  'Settings tabs': Settings, 'Taxes': Receipt, 'Kitchen': AlertCircle,
 }
 
-export const ALL_PERMISSIONS: PermissionId[] = PERMISSION_GROUPS.flatMap((g) =>
-  g.permissions.map((p) => p.id),
-)
+/** Icon per permission, by its group (falls back to a neutral one). */
+export function permissionIcon(id: string): IconComponent {
+  const g = PERMISSION_GROUPS.find((x) => x.permissions.some((p) => p.id === id))
+  return (g && DOMAIN_ICON[g.name]) || Settings
+}
+
+export const ALL_PERMISSIONS: PermissionId[] = PERMISSION_GROUPS.flatMap((g) => g.permissions.map((p) => p.id))
 
 export const TOTAL_PERMISSIONS = ALL_PERMISSIONS.length
 
@@ -114,7 +86,7 @@ export const PERMISSION_NAME = Object.fromEntries(
  * description field). Custom roles have none. */
 const BUILTIN_DESCRIPTIONS: Record<string, string> = {
   Owner: 'Full access to everything, including billing, payouts and deleting the restaurant.',
-  Manager: 'Everything except managing branches.',
+  Manager: 'Everything except money and access.',
   Cashier: 'Payments, bills, refunds and reports.',
   Kitchen: 'Kitchen display, ticket status and marking dishes sold out.',
   Waiter: 'Table calls, taking orders and serving them.',

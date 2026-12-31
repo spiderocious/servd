@@ -13,6 +13,8 @@
       "@servd/core": [
         "../../packages/core/dist/index.d.ts"
       ],
+      "@servd/cosmos": ["../../packages/cosmos/dist/index.d.ts"],
+      "@servd/cosmos/*": ["../../packages/cosmos/dist/*"],
       "@servd/ui": [
         "../../packages/ui/dist/index.d.ts"
       ],
@@ -34,6 +36,9 @@
   "references": [
     {
       "path": "../../packages/core"
+    },
+    {
+      "path": "../../packages/cosmos"
     },
     {
       "path": "../../packages/ui"

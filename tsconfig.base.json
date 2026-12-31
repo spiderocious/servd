@@ -26,6 +26,8 @@
       "@servd/core/*": ["packages/core/src/*"],
       "@servd/api": ["packages/api/src/index.ts"],
       "@servd/api/*": ["packages/api/src/*"],
+      "@servd/cosmos": ["packages/cosmos/src/index.ts"],
+      "@servd/cosmos/*": ["packages/cosmos/src/*"],
       "@servd/ui": ["packages/ui/src/index.ts"],
       "@servd/ui/*": ["packages/ui/src/*"],
       "@servd/icons": ["packages/icons/src/index.ts"],

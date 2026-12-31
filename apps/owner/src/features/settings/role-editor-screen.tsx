@@ -3,7 +3,7 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
 import { Badge, Box, Button, ConfirmDialog, ErrorState, FormField, Input, Row, Select, Spinner, Text, Textarea, useToast } from '@servd/ui'
 import { ChefHat, Globe, Lock, Store, Utensils } from '@icons'
-import { useCreateRole, useRole, useTeam, useUpdateRole } from './api/use-team'
+import { useCreateRole, useResetRole, useRole, useTeam, useUpdateRole } from './api/use-team'
 import {
   ALL_PERMISSIONS,
   type PermissionId,
@@ -42,6 +42,7 @@ export function RoleEditorScreen() {
   const { staff } = useTeam()
   const createRole = useCreateRole()
   const updateRole = useUpdateRole(roleId ?? '')
+  const resetRole = useResetRole(roleId ?? '')
 
   const [name, setName] = useState(existing?.name ?? '')
   // FLAG-28: backend RoleInput has no `description` field yet; this is a UI-only textarea to match
@@ -89,9 +90,10 @@ export function RoleEditorScreen() {
     )
   }
 
-  const isImmutable = existing?.kind === 'owner' || existing?.kind === 'builtin'
+  // Only the Owner role is fixed; built-in roles are editable and can be reset to default (D22-14).
+  const isImmutable = existing?.kind === 'owner'
   const readOnly = !!isImmutable
-  const editableDetails = isNew || existing?.kind === 'custom'
+  const editableDetails = isNew || existing?.kind === 'custom' || existing?.kind === 'builtin'
   const members = existing ? staff.filter((s) => s.roleId === existing.id) : []
   const fullAccess = perms.length === TOTAL_PERMISSIONS
 
@@ -181,11 +183,24 @@ export function RoleEditorScreen() {
   const subtitle = isNew
     ? 'Custom role · No one assigned yet'
     : readOnly
-      ? 'Built-in roles are view-only — create a custom role to change permissions.'
-      : `Custom role · Used by ${peopleLabel(members.length)}`
+      ? 'The Owner role always has full access and can’t be changed.'
+      : `${existing?.kind === 'builtin' ? 'Built-in role' : 'Custom role'} · Used by ${peopleLabel(members.length)}`
 
   const headerActions = readOnly ? null : (
     <Row gap={2} align="center">
+      {existing?.kind === 'builtin' ? (
+        <Button
+          variant="secondary"
+          disabled={saving || resetRole.isPending}
+          onClick={() =>
+            resetRole.mutate(undefined, {
+              onSuccess: () => toast('Back to the default permissions', 'success'),
+            })
+          }
+        >
+          Reset to default
+        </Button>
+      ) : null}
       <Button variant="secondary" onClick={onCancel} disabled={saving}>
         Cancel
       </Button>

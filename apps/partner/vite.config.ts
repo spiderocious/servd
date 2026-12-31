@@ -11,15 +11,16 @@ export default defineConfig({
   resolve: {
     alias: {
       '@servd/core': r('../../packages/core/src/index.ts'),
+      '@servd/cosmos': r('../../packages/cosmos/src/index.ts'),
       '@servd/api': r('../../packages/api/src/index.ts'),
       '@servd/ui/tokens/theme.css': r('../../packages/ui/src/tokens/theme.css'),
       '@servd/ui': r('../../packages/ui/src/index.ts'),
       '@icons': r('../../packages/ui/src/icons/index.ts'),
     },
-    dedupe: ['@servd/core', '@servd/api', '@servd/ui'],
+    dedupe: ['@servd/core', '@servd/cosmos', '@servd/api', '@servd/ui'],
   },
   optimizeDeps: {
-    exclude: ['@servd/core', '@servd/api', '@servd/ui'],
+    exclude: ['@servd/core', '@servd/cosmos', '@servd/api', '@servd/ui'],
   },
   server: { port: 5179 },
 })

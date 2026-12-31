@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { cn, ROUTES } from '@servd/core'
+import { useHeld } from '@servd/cosmos'
+import type { PermKey } from '@servd/cosmos'
 import { useAuth } from '@servd/api'
 import { NavItem, Spacer, useAppShellNav } from '@servd/ui'
 import {
@@ -25,32 +27,35 @@ interface NavEntry {
   label: string
   icon: ReactNode
   path: string
+  /** The permission that shows this item; without it the item is not rendered (Cosmos). */
+  perm: PermKey
   /** Exact-match active (default is prefix match on the path). */
   end?: boolean
   /** Expandable children shown indented under this item (Reports). */
-  children?: ReadonlyArray<{ label: string; path: string }>
+  children?: ReadonlyArray<{ label: string; path: string; perm: PermKey }>
 }
 
 const NAV: NavEntry[] = [
-  { label: 'Home', icon: <Home size={16} />, path: ROUTES.OWNER.DASHBOARD.absPath },
-  { label: 'Orders', icon: <ClipboardList size={16} />, path: ROUTES.OWNER.ORDERS.absPath },
-  { label: 'Menus', icon: <Utensils size={16} />, path: ROUTES.OWNER.MENU.absPath, end: true },
-  { label: 'Tables & QR', icon: <QrCode size={16} />, path: ROUTES.OWNER.TABLES.absPath },
-  { label: 'Customers', icon: <Users size={16} />, path: ROUTES.OWNER.CUSTOMERS.absPath },
-  { label: 'Finance', icon: <Wallet size={16} />, path: ROUTES.OWNER.PAYOUTS.absPath },
+  { label: 'Home', perm: 'dashboard.view', icon: <Home size={16} />, path: ROUTES.OWNER.DASHBOARD.absPath },
+  { label: 'Orders', perm: 'nav.owner.orders', icon: <ClipboardList size={16} />, path: ROUTES.OWNER.ORDERS.absPath },
+  { label: 'Menus', perm: 'nav.owner.menus', icon: <Utensils size={16} />, path: ROUTES.OWNER.MENU.absPath, end: true },
+  { label: 'Tables & QR', perm: 'nav.owner.tables', icon: <QrCode size={16} />, path: ROUTES.OWNER.TABLES.absPath },
+  { label: 'Customers', perm: 'nav.owner.customers', icon: <Users size={16} />, path: ROUTES.OWNER.CUSTOMERS.absPath },
+  { label: 'Finance', perm: 'nav.owner.finance', icon: <Wallet size={16} />, path: ROUTES.OWNER.PAYOUTS.absPath },
   {
     label: 'Reports',
+    perm: 'nav.owner.reports',
     icon: <BarChart2 size={16} />,
     path: ROUTES.OWNER.REPORTS.absPath,
     children: [
-      { label: 'Report summary', path: ROUTES.OWNER.REPORTS.absPath },
-      { label: 'Sales report', path: ROUTES.OWNER.REPORTS_SALES.absPath },
-      { label: 'Sales by order', path: ROUTES.OWNER.REPORTS_ORDERS.absPath },
-      { label: 'Sales by payment method', path: ROUTES.OWNER.REPORTS_PAYMENTS.absPath },
-      { label: 'Waiter calls', path: ROUTES.OWNER.REPORTS_WAITER_CALLS.absPath },
+      { label: 'Report summary', perm: 'report.summary.view', path: ROUTES.OWNER.REPORTS.absPath },
+      { label: 'Sales report', perm: 'report.sales.view', path: ROUTES.OWNER.REPORTS_SALES.absPath },
+      { label: 'Sales by order', perm: 'report.orders.view', path: ROUTES.OWNER.REPORTS_ORDERS.absPath },
+      { label: 'Sales by payment method', perm: 'report.payments.view', path: ROUTES.OWNER.REPORTS_PAYMENTS.absPath },
+      { label: 'Waiter calls', perm: 'report.waiter-calls.view', path: ROUTES.OWNER.REPORTS_WAITER_CALLS.absPath },
     ],
   },
-  { label: 'Settings', icon: <Settings size={16} />, path: ROUTES.OWNER.SETTINGS.absPath },
+  { label: 'Settings', perm: 'nav.owner.settings', icon: <Settings size={16} />, path: ROUTES.OWNER.SETTINGS.absPath },
 ]
 
 function isActive(pathname: string, entry: NavEntry): boolean {
@@ -117,6 +122,11 @@ export function ShellNav({ onNavigate }: { onNavigate?: () => void }) {
   // labels (NavItem handles that), the Reports sub-nav, the restaurant switcher's text and the badges
   // (an icon rail shows no count pills) — icons only, so the rail stays 64px and uncluttered.
   const { collapsed } = useAppShellNav()
+  const held = useHeld()
+  // Cosmos: an item shows only if the person holds its permission; Reports shows only the views they hold.
+  const entries = NAV.map((e) => ({ ...e, children: e.children?.filter((c) => held.has(c.perm)) })).filter(
+    (e) => held.has(e.perm) && (!e.children || e.children.length > 0),
+  )
 
   // Reports is a click-to-expand dropdown (note-2 #31): its chevron rotates, and the sub-nav opens/
   // closes on click rather than only when a reports route is active. It starts open when you're
@@ -134,7 +144,7 @@ export function ShellNav({ onNavigate }: { onNavigate?: () => void }) {
       <RestaurantSwitcher collapsed={collapsed} />
       <div className="h-[12px] shrink-0" />
       <nav aria-label="Main" className="flex flex-col gap-[2px]">
-        {NAV.map((entry) => {
+        {entries.map((entry) => {
           const expandable = !!entry.children
           // An expandable parent (Reports) is NOT highlighted while its sub-nav is open and one of its
           // children is the active route — the child carries the highlight, the parent just shows the

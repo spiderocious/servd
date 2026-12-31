@@ -1,7 +1,7 @@
 import { Box, Checkbox, Divider, Row, Stack, Text } from '@servd/ui'
 import {
   PERMISSION_GROUPS,
-  PERMISSION_ICON,
+  permissionIcon,
   type PermissionId,
 } from '../parts/permission-catalogue'
 
@@ -58,7 +58,7 @@ export function PermissionTables({
               </Row>
             </Box>
             {g.permissions.map((p) => {
-              const Icon = PERMISSION_ICON[p.id]
+              const Icon = permissionIcon(p.id)
               return (
                 <Box key={p.id}>
                   <Divider />

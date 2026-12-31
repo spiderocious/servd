@@ -45,6 +45,7 @@ export const EP = {
   OWNER_PERMISSIONS: '/owner/permissions',
   OWNER_ROLES: '/owner/roles',
   OWNER_ROLE: (roleId: string) => `/owner/roles/${roleId}`,
+  OWNER_ROLE_RESET: (roleId: string) => `/owner/roles/${roleId}/reset`,
   OWNER_STAFF: '/owner/staff',
   // GAP 12: edit a teammate's name/phone/role/branch after invite.
   OWNER_STAFF_MEMBER: (staffId: string) => `/owner/staff/${staffId}`,

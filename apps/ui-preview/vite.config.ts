@@ -10,6 +10,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@servd/core': r('../../packages/core/src/index.ts'),
+      '@servd/cosmos': r('../../packages/cosmos/src/index.ts'),
       '@servd/ui': r('../../packages/ui/src/index.ts'),
       '@icons': r('../../packages/ui/src/icons/index.ts'),
       // Lets the gallery glob the ui package's context docs + stories at build time.
@@ -17,10 +18,10 @@ export default defineConfig({
     },
     // Single instance of each workspace package across importers — see owner/vite.config.ts (sprint 010
     // toast-store split). ui-preview has no @servd/api, so only core + ui.
-    dedupe: ['@servd/core', '@servd/ui'],
+    dedupe: ['@servd/core', '@servd/cosmos', '@servd/ui'],
   },
   optimizeDeps: {
-    exclude: ['@servd/core', '@servd/ui'],
+    exclude: ['@servd/core', '@servd/cosmos', '@servd/ui'],
   },
   server: { port: 5180 },
 })

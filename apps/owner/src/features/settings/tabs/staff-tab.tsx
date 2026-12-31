@@ -1,3 +1,4 @@
+import { Can } from '@servd/cosmos'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ApiError, ROUTES, resolveError } from '@servd/core'
@@ -160,6 +161,10 @@ export function StaffTab() {
           setPending({ kind: s.status === 'disabled' ? 'enable' : 'disable', staff: s }),
       },
       {
+        label: 'Edit access',
+        onSelect: () => navigate(ROUTES.OWNER.SETTINGS_STAFF_ACCESS.absPath.replace(':staffId', s.id)),
+      },
+      {
         label: 'Remove',
         destructive: true,
         onSelect: () => setPending({ kind: 'remove', staff: s }),
@@ -204,13 +209,15 @@ export function StaffTab() {
             <Button variant="secondary" onClick={() => navigate(ROUTES.OWNER.SETTINGS_ROLES.absPath)}>
               Edit roles
             </Button>
-            <Button
-              variant="primary"
-              leftIcon={<Plus size={16} />}
-              onClick={() => navigate(ROUTES.OWNER.SETTINGS_STAFF_INVITE.absPath)}
-            >
-              Invite staff
-            </Button>
+            <Can perm="team.staff.invite">
+              <Button
+                variant="primary"
+                leftIcon={<Plus size={16} />}
+                onClick={() => navigate(ROUTES.OWNER.SETTINGS_STAFF_INVITE.absPath)}
+              >
+                Invite staff
+              </Button>
+            </Can>
           </>
         }
       />
@@ -229,13 +236,15 @@ export function StaffTab() {
           title="No staff yet"
           message="Invite your team and choose what each person can do — waiters, kitchen staff or managers."
           action={
-            <Button
-              variant="primary"
-              leftIcon={<Plus size={16} />}
-              onClick={() => navigate(ROUTES.OWNER.SETTINGS_STAFF_INVITE.absPath)}
-            >
-              Invite staff
-            </Button>
+            <Can perm="team.staff.invite">
+              <Button
+                variant="primary"
+                leftIcon={<Plus size={16} />}
+                onClick={() => navigate(ROUTES.OWNER.SETTINGS_STAFF_INVITE.absPath)}
+              >
+                Invite staff
+              </Button>
+            </Can>
           }
           minHeight={320}
         />

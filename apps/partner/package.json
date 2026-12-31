@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@servd/core": "workspace:*",
+    "@servd/cosmos": "workspace:*",
     "@servd/api": "workspace:*",
     "@servd/ui": "workspace:*",
     "react": "^19.3.1",

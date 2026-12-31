@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { Box, ListRow, Stack, Text } from '@servd/ui'
-import { SETTINGS_SECTIONS } from './settings-sections'
+import { useHeld } from '@servd/cosmos'
+import { visibleSections } from './settings-sections'
 
 /**
  * The settings **section menu** shown below 1024px in place of the tab bar (note-2 #14). It mirrors
@@ -11,6 +12,7 @@ import { SETTINGS_SECTIONS } from './settings-sections'
  */
 export function SettingsMenuScreen() {
   const navigate = useNavigate()
+  const sections = visibleSections(useHeld())
   return (
     <Stack gap={5}>
       <Stack gap={3}>
@@ -23,7 +25,7 @@ export function SettingsMenuScreen() {
       </Stack>
 
       <Box border="border" radius="card" bg="panel" style={{ overflow: 'hidden' }}>
-        {SETTINGS_SECTIONS.map((section) => (
+        {sections.map((section) => (
           <ListRow
             key={section.id}
             leading={

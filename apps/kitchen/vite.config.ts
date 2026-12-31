@@ -11,6 +11,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@servd/core': r('../../packages/core/src/index.ts'),
+      '@servd/cosmos': r('../../packages/cosmos/src/index.ts'),
       '@servd/api': r('../../packages/api/src/index.ts'),
       '@servd/ui/tokens/theme.css': r('../../packages/ui/src/tokens/theme.css'),
       '@servd/ui': r('../../packages/ui/src/index.ts'),
@@ -19,10 +20,10 @@ export default defineConfig({
     // Force a SINGLE instance of each workspace package across every importer — see owner/vite.config.ts.
     // Without it @servd/core evaluates twice (api's pre-bundled dep vs @servd/ui's aliased source),
     // splitting the toast store so the global read-error toast never renders (sprint 010).
-    dedupe: ['@servd/core', '@servd/api', '@servd/ui'],
+    dedupe: ['@servd/core', '@servd/cosmos', '@servd/api', '@servd/ui'],
   },
   optimizeDeps: {
-    exclude: ['@servd/core', '@servd/api', '@servd/ui'],
+    exclude: ['@servd/core', '@servd/cosmos', '@servd/api', '@servd/ui'],
   },
   server: { port: 5175 },
 })

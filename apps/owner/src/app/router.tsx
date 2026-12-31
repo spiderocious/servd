@@ -1,9 +1,11 @@
 import { lazy, Suspense } from 'react'
-import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
+import { Outlet, Route, Routes } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
 import { Center, Spinner } from '@servd/ui'
 import { OwnerShell } from './shell/owner-shell'
 import { RequireAuth } from './guards'
+import { HomeRedirect } from './access/home-redirect'
+import { RequirePermission } from './access/require-permission'
 import { AuthCallbackScreen } from './auth-callback-screen'
 import { NotFoundScreen } from './not-found-screen'
 
@@ -112,6 +114,9 @@ const RoleEditorScreen = lazy(() =>
 const InviteScreen = lazy(() =>
   import('../features/settings').then((m) => ({ default: m.InviteScreen })),
 )
+const StaffAccessScreen = lazy(() =>
+  import('../features/settings').then((m) => ({ default: m.StaffAccessScreen })),
+)
 const PlanScreen = lazy(() =>
   import('../features/settings').then((m) => ({ default: m.PlanScreen })),
 )
@@ -155,51 +160,52 @@ export function OwnerRouter() {
           }
         >
           {/* Full-bleed wizard steps render OUTSIDE the shell (own chrome, no sidebar). */}
-          <Route path={R.MENU_ADD_MANUAL.absPath} element={<MenuAddManualScreen />} />
-          <Route path={R.MENU_AI_SNAP_PHOTOS.absPath} element={<AiSnapPhotosScreen />} />
-          <Route path={R.MENU_AI_SNAP_PROCESSING.absPath} element={<AiSnapProcessingScreen />} />
-          <Route path={R.MENU_AI_SNAP_REVIEW.absPath} element={<AiSnapReviewScreen />} />
-          <Route path={R.MENU_AI_SNAP.absPath} element={<AiSnapPhotosScreen />} />
-          <Route path={R.MENU_ADD.absPath} element={<MenuAddScreen />} />
+          <Route path={R.MENU_ADD_MANUAL.absPath} element={<RequirePermission perm="menu.add.entry"><MenuAddManualScreen /></RequirePermission>} />
+          <Route path={R.MENU_AI_SNAP_PHOTOS.absPath} element={<RequirePermission perm="aisnap.use"><AiSnapPhotosScreen /></RequirePermission>} />
+          <Route path={R.MENU_AI_SNAP_PROCESSING.absPath} element={<RequirePermission perm="aisnap.use"><AiSnapProcessingScreen /></RequirePermission>} />
+          <Route path={R.MENU_AI_SNAP_REVIEW.absPath} element={<RequirePermission perm="aisnap.use"><AiSnapReviewScreen /></RequirePermission>} />
+          <Route path={R.MENU_AI_SNAP.absPath} element={<RequirePermission perm="aisnap.use"><AiSnapPhotosScreen /></RequirePermission>} />
+          <Route path={R.MENU_ADD.absPath} element={<RequirePermission perm="menu.add.entry"><MenuAddScreen /></RequirePermission>} />
           <Route path="/owner" element={<OwnerShell />}>
-            <Route index element={<Navigate to={R.DASHBOARD.absPath} replace />} />
-            <Route path={R.DASHBOARD.relativePath} element={<DashboardScreen />} />
-            <Route path={R.ORDERS.relativePath} element={<OrdersScreen />} />
-            <Route path={R.MENU.relativePath} element={<MenuListScreen />} />
-            <Route path={R.MENU_GROUP.relativePath} element={<MenuGroupScreen />} />
-            <Route path={R.MENU_GROUP_CATEGORIES.relativePath} element={<MenuGroupScreen />} />
-            <Route path={R.MENU_GROUP_ADDONS.relativePath} element={<MenuGroupScreen />} />
-            <Route path={R.TABLES.relativePath} element={<TablesScreen />} />
-            <Route path={R.CUSTOMERS.relativePath} element={<CustomersScreen />} />
-            <Route path={R.CUSTOMER_DETAIL.relativePath} element={<CustomerDetailScreen />} />
-            <Route path={R.MORE.relativePath} element={<MoreScreen />} />
-            <Route path={R.PAYOUTS.relativePath} element={<FinanceSalesScreen />} />
-            <Route path={R.PAYOUT_REQUESTS.relativePath} element={<PayoutRequestsScreen />} />
-            <Route path={R.PAYOUT_DETAIL.relativePath} element={<PayoutRequestsScreen />} />
-            <Route path={R.PAYOUT_ACCOUNTS.relativePath} element={<PayoutAccountsScreen />} />
-            <Route path={R.REPORTS.relativePath} element={<ReportsSummaryScreen />} />
-            <Route path={R.REPORTS_SALES.relativePath} element={<ReportsSalesScreen />} />
-            <Route path={R.REPORTS_ORDERS.relativePath} element={<ReportsOrdersScreen />} />
-            <Route path={R.REPORTS_PAYMENTS.relativePath} element={<ReportsPaymentsScreen />} />
-            <Route path={R.REPORTS_WAITER_CALLS.relativePath} element={<ReportsWaiterCallsScreen />} />
+            <Route index element={<HomeRedirect />} />
+            <Route path={R.DASHBOARD.relativePath} element={<RequirePermission perm="dashboard.view"><DashboardScreen /></RequirePermission>} />
+            <Route path={R.ORDERS.relativePath} element={<RequirePermission perm="nav.owner.orders"><OrdersScreen /></RequirePermission>} />
+            <Route path={R.MENU.relativePath} element={<RequirePermission perm="nav.owner.menus"><MenuListScreen /></RequirePermission>} />
+            <Route path={R.MENU_GROUP.relativePath} element={<RequirePermission perm="nav.owner.menus"><MenuGroupScreen /></RequirePermission>} />
+            <Route path={R.MENU_GROUP_CATEGORIES.relativePath} element={<RequirePermission perm="nav.owner.menus"><MenuGroupScreen /></RequirePermission>} />
+            <Route path={R.MENU_GROUP_ADDONS.relativePath} element={<RequirePermission perm="nav.owner.menus"><MenuGroupScreen /></RequirePermission>} />
+            <Route path={R.TABLES.relativePath} element={<RequirePermission perm="nav.owner.tables"><TablesScreen /></RequirePermission>} />
+            <Route path={R.CUSTOMERS.relativePath} element={<RequirePermission perm="nav.owner.customers"><CustomersScreen /></RequirePermission>} />
+            <Route path={R.CUSTOMER_DETAIL.relativePath} element={<RequirePermission perm="nav.owner.customers"><CustomerDetailScreen /></RequirePermission>} />
+            <Route path={R.MORE.relativePath} element={<RequirePermission perm="nav.owner.more"><MoreScreen /></RequirePermission>} />
+            <Route path={R.PAYOUTS.relativePath} element={<RequirePermission perm="finance.tab.overview"><FinanceSalesScreen /></RequirePermission>} />
+            <Route path={R.PAYOUT_REQUESTS.relativePath} element={<RequirePermission perm="finance.tab.payouts"><PayoutRequestsScreen /></RequirePermission>} />
+            <Route path={R.PAYOUT_DETAIL.relativePath} element={<RequirePermission perm="finance.tab.payouts"><PayoutRequestsScreen /></RequirePermission>} />
+            <Route path={R.PAYOUT_ACCOUNTS.relativePath} element={<RequirePermission perm="finance.tab.accounts"><PayoutAccountsScreen /></RequirePermission>} />
+            <Route path={R.REPORTS.relativePath} element={<RequirePermission perm="report.summary.view"><ReportsSummaryScreen /></RequirePermission>} />
+            <Route path={R.REPORTS_SALES.relativePath} element={<RequirePermission perm="report.sales.view"><ReportsSalesScreen /></RequirePermission>} />
+            <Route path={R.REPORTS_ORDERS.relativePath} element={<RequirePermission perm="report.orders.view"><ReportsOrdersScreen /></RequirePermission>} />
+            <Route path={R.REPORTS_PAYMENTS.relativePath} element={<RequirePermission perm="report.payments.view"><ReportsPaymentsScreen /></RequirePermission>} />
+            <Route path={R.REPORTS_WAITER_CALLS.relativePath} element={<RequirePermission perm="report.waiter-calls.view"><ReportsWaiterCallsScreen /></RequirePermission>} />
             {/* Standalone settings sub-flows first (more specific than the :roleId detail). */}
-            <Route path={R.SETTINGS_STAFF_INVITE.relativePath} element={<InviteScreen />} />
-            <Route path={R.SETTINGS_BILLING_PLAN.relativePath} element={<PlanScreen />} />
-            <Route path={R.SETTINGS_ROLE_NEW.relativePath} element={<RoleEditorScreen />} />
-            <Route path={R.SETTINGS_ROLE_EDIT.relativePath} element={<RoleEditorScreen />} />
-            <Route path={R.SETTINGS_ROLE.relativePath} element={<RoleDetailScreen />} />
-            <Route path={R.SETTINGS_PREFERENCES.relativePath} element={<SettingsPreferencesScreen />} />
-            <Route path={R.SETTINGS_TAXES.relativePath} element={<SettingsTaxesScreen />} />
-            <Route path={R.SETTINGS_PAYOUTS.relativePath} element={<SettingsPayoutsScreen />} />
-            <Route path={R.SETTINGS_BILLING.relativePath} element={<SettingsBillingScreen />} />
-            <Route path={R.SETTINGS_STAFF.relativePath} element={<SettingsStaffScreen />} />
-            <Route path={R.SETTINGS_ROLES.relativePath} element={<SettingsRolesScreen />} />
-            <Route path={R.SETTINGS_SECURITY.relativePath} element={<SettingsSecurityScreen />} />
-            <Route path={R.SETTINGS_AUDIT.relativePath} element={<SettingsAuditScreen />} />
-            <Route path={R.SETTINGS_PROFILE.relativePath} element={<SettingsProfileDetailScreen />} />
-            <Route path={R.SETTINGS.relativePath} element={<SettingsProfileScreen />} />
+            <Route path={R.SETTINGS_STAFF_INVITE.relativePath} element={<RequirePermission perm="team.staff.invite"><InviteScreen /></RequirePermission>} />
+            <Route path={R.SETTINGS_STAFF_ACCESS.relativePath} element={<RequirePermission perm="team.staff.assign-role"><StaffAccessScreen /></RequirePermission>} />
+            <Route path={R.SETTINGS_BILLING_PLAN.relativePath} element={<RequirePermission perm="settings.tab.billing"><PlanScreen /></RequirePermission>} />
+            <Route path={R.SETTINGS_ROLE_NEW.relativePath} element={<RequirePermission perm="team.roles.create"><RoleEditorScreen /></RequirePermission>} />
+            <Route path={R.SETTINGS_ROLE_EDIT.relativePath} element={<RequirePermission perm="team.roles.update"><RoleEditorScreen /></RequirePermission>} />
+            <Route path={R.SETTINGS_ROLE.relativePath} element={<RequirePermission perm="team.roles.list"><RoleDetailScreen /></RequirePermission>} />
+            <Route path={R.SETTINGS_PREFERENCES.relativePath} element={<RequirePermission perm="settings.tab.preferences"><SettingsPreferencesScreen /></RequirePermission>} />
+            <Route path={R.SETTINGS_TAXES.relativePath} element={<RequirePermission perm="settings.tab.taxes"><SettingsTaxesScreen /></RequirePermission>} />
+            <Route path={R.SETTINGS_PAYOUTS.relativePath} element={<RequirePermission perm="settings.tab.payouts"><SettingsPayoutsScreen /></RequirePermission>} />
+            <Route path={R.SETTINGS_BILLING.relativePath} element={<RequirePermission perm="settings.tab.billing"><SettingsBillingScreen /></RequirePermission>} />
+            <Route path={R.SETTINGS_STAFF.relativePath} element={<RequirePermission perm="settings.tab.staff"><SettingsStaffScreen /></RequirePermission>} />
+            <Route path={R.SETTINGS_ROLES.relativePath} element={<RequirePermission perm="settings.tab.roles"><SettingsRolesScreen /></RequirePermission>} />
+            <Route path={R.SETTINGS_SECURITY.relativePath} element={<RequirePermission perm="settings.tab.security"><SettingsSecurityScreen /></RequirePermission>} />
+            <Route path={R.SETTINGS_AUDIT.relativePath} element={<RequirePermission perm="settings.tab.audit"><SettingsAuditScreen /></RequirePermission>} />
+            <Route path={R.SETTINGS_PROFILE.relativePath} element={<RequirePermission perm="settings.tab.profile"><SettingsProfileDetailScreen /></RequirePermission>} />
+            <Route path={R.SETTINGS.relativePath} element={<RequirePermission perm="settings.tab.profile"><SettingsProfileScreen /></RequirePermission>} />
           </Route>
-          <Route path="/" element={<Navigate to={R.DASHBOARD.absPath} replace />} />
+          <Route path="/" element={<HomeRedirect />} />
           <Route path="*" element={<NotFoundScreen />} />
         </Route>
       </Routes>

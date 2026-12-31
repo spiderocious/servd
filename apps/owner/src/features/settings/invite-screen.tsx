@@ -29,24 +29,24 @@ const PREVIEW_GROUPS: { name: string; items: { id: PermissionId; label: string }
   {
     name: 'Orders',
     items: [
-      { id: 'take-orders', label: 'Take orders for tables' },
-      { id: 'mark-served', label: 'Mark orders as served' },
-      { id: 'cancel-orders', label: 'Cancel orders' },
+      { id: 'order.place-staff', label: 'Take orders for tables' },
+      { id: 'order.serve', label: 'Mark orders as served' },
+      { id: 'order.cancel', label: 'Cancel orders' },
     ],
   },
   {
     name: 'Payments',
     items: [
-      { id: 'collect-payments', label: 'Collect cash at the table' },
-      { id: 'issue-refunds', label: 'Issue refunds' },
+      { id: 'payment.cash.record', label: 'Collect cash at the table' },
+      { id: 'payment.refund', label: 'Issue refunds' },
     ],
   },
   {
     name: 'Menus and reports',
     items: [
-      { id: 'sold-out', label: 'Mark dishes sold out' },
-      { id: 'edit-menus', label: 'Edit menus and prices' },
-      { id: 'view-reports', label: 'View reports' },
+      { id: 'menu.availability.set', label: 'Mark dishes sold out' },
+      { id: 'menu.items.update', label: 'Edit menus and prices' },
+      { id: 'report.summary.view', label: 'View reports' },
     ],
   },
 ]

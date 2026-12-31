@@ -6,7 +6,7 @@ import { useRole } from './api/use-team'
 import { useTeam } from './api/use-team'
 import {
   PERMISSION_GROUPS,
-  PERMISSION_ICON,
+  permissionIcon,
   TOTAL_PERMISSIONS,
   peopleLabel,
   roleDescription,
@@ -54,7 +54,7 @@ export function RoleDetailScreen() {
   }
 
   const isOwner = role.kind === 'owner'
-  const isImmutable = role.kind === 'owner' || role.kind === 'builtin'
+  const isImmutable = role.kind === 'owner'
   const members = staff.filter((s) => s.roleId === role.id)
   const on = new Set(role.permissions)
   const editPath = ROUTES.OWNER.SETTINGS_ROLE_EDIT.absPath.replace(':roleId', role.id)
@@ -72,8 +72,8 @@ export function RoleDetailScreen() {
         title={role.name}
         subtitle={roleDescription(role) ?? 'No description'}
         badge={
-          role.kind === 'custom' ? (
-            <Badge variant="brand">Custom</Badge>
+          role.kind !== 'owner' ? (
+            <Badge variant="brand">{role.kind === 'builtin' ? 'Built-in' : 'Custom'}</Badge>
           ) : isImmutable ? (
             <Badge variant="default">
               <Row gap={1} align="center">
@@ -188,7 +188,7 @@ export function RoleDetailScreen() {
                     ) : (
                       <Row gap={2} style={{ flexWrap: 'wrap' }}>
                         {enabled.map((p) => {
-                          const Icon = PERMISSION_ICON[p.id]
+                          const Icon = permissionIcon(p.id)
                           return (
                             <Box key={p.id} bg="action-secondary-bg" radius="pill" px={2} py={1}>
                               <Row gap={1} align="center">

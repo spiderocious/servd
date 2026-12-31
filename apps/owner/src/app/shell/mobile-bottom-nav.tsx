@@ -1,6 +1,8 @@
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
 import { useAuth } from '@servd/api'
+import { useHeld } from '@servd/cosmos'
+import type { PermKey } from '@servd/cosmos'
 import { BottomNav } from '@servd/ui'
 import type { BottomNavItem } from '@servd/ui'
 import { Home, ClipboardList, Utensils, QrCode, MoreVertical } from '@icons'
@@ -38,6 +40,7 @@ export function MobileBottomNav() {
   const { user } = useAuth()
   const orders = useOrdersCount(user?.homeBranchId)
   const active = activeKey(pathname)
+  const held = useHeld()
 
   // Each tab is an <a href> (real link semantics) whose click is intercepted for SPA navigation —
   // the same pattern the sidebar's NavItem uses, so no full-page reload.
@@ -46,9 +49,10 @@ export function MobileBottomNav() {
     navigate(path)
   }
 
-  const items: BottomNavItem[] = [
+  const all: Array<BottomNavItem & { perm: PermKey }> = [
     {
       key: 'home',
+      perm: 'dashboard.view',
       label: 'Home',
       icon: <Home size={24} />,
       href: ROUTES.OWNER.DASHBOARD.absPath,
@@ -57,6 +61,7 @@ export function MobileBottomNav() {
     },
     {
       key: 'orders',
+      perm: 'nav.owner.orders',
       label: 'Orders',
       icon: <ClipboardList size={24} />,
       href: ROUTES.OWNER.ORDERS.absPath,
@@ -66,6 +71,7 @@ export function MobileBottomNav() {
     },
     {
       key: 'menus',
+      perm: 'nav.owner.menus',
       label: 'Menus',
       icon: <Utensils size={24} />,
       href: ROUTES.OWNER.MENU.absPath,
@@ -74,6 +80,7 @@ export function MobileBottomNav() {
     },
     {
       key: 'tables',
+      perm: 'nav.owner.tables',
       label: 'Tables',
       icon: <QrCode size={24} />,
       href: ROUTES.OWNER.TABLES.absPath,
@@ -82,6 +89,7 @@ export function MobileBottomNav() {
     },
     {
       key: 'more',
+      perm: 'nav.owner.more',
       label: 'More',
       icon: <MoreVertical size={24} />,
       href: ROUTES.OWNER.MORE.absPath,
@@ -90,5 +98,7 @@ export function MobileBottomNav() {
     },
   ]
 
+  // Cosmos: only the tabs this person may open (the permission is dropped before it reaches the shared bar).
+  const items: BottomNavItem[] = all.filter((t) => held.has(t.perm)).map(({ perm: _perm, ...t }) => t)
   return <BottomNav items={items} label="Primary" />
 }

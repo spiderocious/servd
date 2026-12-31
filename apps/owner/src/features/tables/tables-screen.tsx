@@ -1,4 +1,5 @@
 // @figma-part "Bulk actions" (owner.tables)
+import { Can } from '@servd/cosmos'
 import { useEffect, useMemo, useState } from 'react'
 import { ApiError, resolveError } from '@servd/core'
 import { apiClient, EP } from '@servd/api'
@@ -322,9 +323,11 @@ export function TablesScreen() {
       <Stack gap={6}>
         {(() => {
           const newTableBtn = (
-            <Button variant="primary" leftIcon={<Plus size={16} />} onClick={() => setNewOpen(true)}>
-              New table
-            </Button>
+            <Can perm="table.create">
+              <Button variant="primary" leftIcon={<Plus size={16} />} onClick={() => setNewOpen(true)}>
+                New table
+              </Button>
+            </Can>
           )
           const titleBlock = (
             <Stack gap={2}>
@@ -410,9 +413,11 @@ export function TablesScreen() {
               title="No tables yet"
               message="Add your first table to generate a QR code guests can scan to order and pay from their seat."
               action={
-                <Button variant="primary" leftIcon={<Plus size={16} />} onClick={() => setNewOpen(true)}>
-                  New table
-                </Button>
+                <Can perm="table.create">
+                  <Button variant="primary" leftIcon={<Plus size={16} />} onClick={() => setNewOpen(true)}>
+                    New table
+                  </Button>
+                </Can>
               }
               minHeight={320}
             />

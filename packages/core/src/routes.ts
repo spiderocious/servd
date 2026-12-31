@@ -85,6 +85,7 @@ export const ROUTES = {
     SETTINGS_ROLE: route("settings/roles/:roleId", OWNER_BASE),
     SETTINGS_ROLE_EDIT: route("settings/roles/:roleId/edit", OWNER_BASE),
     SETTINGS_STAFF_INVITE: route("settings/staff/invite", OWNER_BASE),
+    SETTINGS_STAFF_ACCESS: route("settings/staff/:staffId/access", OWNER_BASE),
     SETTINGS_BILLING_PLAN: route("settings/billing/plan", OWNER_BASE),
     PAYOUTS: route("payouts", OWNER_BASE),
     PAYOUT_REQUESTS: route("payouts/requests", OWNER_BASE),

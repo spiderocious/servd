@@ -1,7 +1,8 @@
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
 import { Tabs } from '@servd/ui'
-import { SETTINGS_SECTIONS } from './settings-sections'
+import { useHeld } from '@servd/cosmos'
+import { visibleSections } from './settings-sections'
 
 const R = ROUTES.OWNER
 
@@ -12,6 +13,7 @@ export function SettingsTabs() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const path = pathname.replace(/\/$/, '')
+  const SETTINGS_SECTIONS = visibleSections(useHeld())
 
   const active =
     [...SETTINGS_SECTIONS]

@@ -2,6 +2,14 @@
 export interface PermissionItem {
   key: string
   label: string
+  kind: string
+  domain: string
+  apps: string[]
+  effect: string
+  grantable: boolean
+  baseline: boolean
+  codeNo: number
+  requires?: string
 }
 
 /** `role.kind`: `owner` is the single immutable full-access role; `builtin` are the four seeded
@@ -42,6 +50,26 @@ export interface StaffView {
   permissions: string[]
   homeBranchId: string | null
   createdAt: string
+  /** Cosmos: every role this person holds (D22-1), their one-off extras and removals (D22-3), and the
+   * note shown to them if their access is paused (D22-15). */
+  roleIds: string[]
+  extras: string[]
+  removals: string[]
+  statusNote: string | null
+}
+
+/** `PATCH /owner/staff/:id` — only the fields sent are changed; a list replaces the stored one. */
+export interface StaffPatch {
+  roleId?: string
+  roleIds?: string[]
+  extras?: string[]
+  removals?: string[]
+  active?: boolean
+  note?: string
+  name?: string
+  phone?: string
+  homeBranchId?: string
+  branchIds?: string[]
 }
 
 /** `POST /owner/staff` body — login is OTP-by-email so creating the user IS the invite; `email` is

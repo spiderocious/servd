@@ -11,6 +11,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@servd/core': r('../../packages/core/src/index.ts'),
+      '@servd/cosmos': r('../../packages/cosmos/src/index.ts'),
       '@servd/api': r('../../packages/api/src/index.ts'),
       '@servd/ui/tokens/theme.css': r('../../packages/ui/src/tokens/theme.css'),
       '@servd/ui': r('../../packages/ui/src/index.ts'),

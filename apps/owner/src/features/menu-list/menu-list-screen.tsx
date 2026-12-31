@@ -1,3 +1,4 @@
+import { Can } from '@servd/cosmos'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ApiError, ROUTES, resolveError } from '@servd/core'
@@ -221,9 +222,11 @@ export function MenuListScreen() {
         >
           {isPhone ? 'Preview' : 'Preview all menus'}
         </Button>
-        <Button variant="primary" leftIcon={<Plus size={16} />} onClick={addMenu}>
-          Add menu
-        </Button>
+        <Can perm="menu.add.entry">
+          <Button variant="primary" leftIcon={<Plus size={16} />} onClick={addMenu}>
+            Add menu
+          </Button>
+        </Can>
       </Row>
     </Row>
   )

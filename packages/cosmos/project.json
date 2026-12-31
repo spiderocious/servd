@@ -1,0 +1,21 @@
+{
+  "name": "cosmos",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/cosmos/src",
+  "projectType": "library",
+  "tags": [
+    "type:core",
+    "scope:shared"
+  ],
+  "targets": {
+    "typecheck": {
+      "command": "tsc -p packages/cosmos/tsconfig.json --noEmit"
+    },
+    "build": {
+      "command": "tsc -p packages/cosmos/tsconfig.json"
+    },
+    "lint": {
+      "command": "eslint packages/cosmos/src"
+    }
+  }
+}

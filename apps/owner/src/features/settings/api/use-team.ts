@@ -1,6 +1,6 @@
 import { useMutation, useQueries, useQueryClient } from '@tanstack/react-query'
 import { apiClient, EP } from '@servd/api'
-import type { PermissionItem, RoleInput, RoleView, StaffInput, StaffView } from '../types/team'
+import type { PermissionItem, RoleInput, RoleView, StaffInput, StaffPatch, StaffView } from '../types/team'
 
 export const teamKeys = {
   roles: () => ['owner', 'roles'] as const,
@@ -64,6 +64,15 @@ export function useUpdateRole(roleId: string) {
   })
 }
 
+/** Put a built-in role back to its default permissions (sprint 022 D22-14). */
+export function useResetRole(roleId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => apiClient.post<RoleView>(EP.OWNER_ROLE_RESET(roleId), {}),
+    onSuccess: () => qc.invalidateQueries({ queryKey: teamKeys.roles() }),
+  })
+}
+
 export function useCreateStaff() {
   const qc = useQueryClient()
   return useMutation({
@@ -77,7 +86,7 @@ export function useCreateStaff() {
 export function useUpdateStaff() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, patch }: { id: string; patch: { roleId?: string; active?: boolean } }) =>
+    mutationFn: ({ id, patch }: { id: string; patch: StaffPatch }) =>
       apiClient.patch<StaffView>(EP.OWNER_STAFF_MEMBER(id), patch),
     onSuccess: () => qc.invalidateQueries({ queryKey: teamKeys.staff() }),
   })
