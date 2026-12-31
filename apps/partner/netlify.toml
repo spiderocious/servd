@@ -1,0 +1,19 @@
+# Netlify — Servd partner app (partner.getservd.io)
+#
+# web/ is the git repo root, so the build runs FROM web/ (same shape as apps/owner).
+# Publish dir is relative to the repo root.
+
+[build]
+  command = "corepack enable && pnpm install --frozen-lockfile && pnpm --filter @servd/app-partner build"
+  publish = "apps/partner/dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+  PNPM_VERSION = "11.13.0"
+  NPM_FLAGS = "--version"
+
+# SPA fallback — the app owns its origin root; deep links must not 404 on reload.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
