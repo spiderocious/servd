@@ -36,6 +36,30 @@ export interface AuthTokens {
   refreshExpiresAt: string
 }
 
+/** One pickable (business × role/app) entry on the access-selection screen (sprint 021 F3). An identity
+ * holding several memberships — or a single role that opens both kitchen and waiter — yields several of
+ * these. `app` is the target slug the pick hands off to. */
+export interface Access {
+  businessId: string
+  businessName: string
+  businessSlug: string
+  roleId?: string
+  roleName: string
+  roleKind: 'owner' | 'builtin' | 'custom'
+  app: 'owner' | 'kitchen' | 'waiter'
+}
+
+/** POST /auth/accesses response: the identity, a short-lived identity token, and the flattened access
+ * list. Empty `accesses` ⇒ the FE routes into onboarding (zero-access guard, F6). */
+export interface AccessesView {
+  identityId: string
+  displayName: string
+  email: string
+  identityToken: string
+  expiresInSeconds: number
+  accesses: Access[]
+}
+
 // NOTE: `decodeAudience(accessToken)` (reads the JWT `aud` claim for client-side UX) lives in
 // `@servd/api` (`auth/decode-audience.ts`), not here — it relies on the browser `atob` global, and
 // `@servd/core` is pure TS with no DOM lib. Import it from `@servd/api`.

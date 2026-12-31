@@ -90,7 +90,7 @@ export function UsualOrdersTab({
         return (
           <Stack gap={5}>
             <DataTable<UsualItemRow> columns={columns} rows={data.items} rowKey={(d) => d.dish} />
-            <Grid cols={3} gap={4}>
+            <Grid cols={{ base: 1, md: 3 }} gap={4}>
               <SummaryCard
                 label="Usual table"
                 value={

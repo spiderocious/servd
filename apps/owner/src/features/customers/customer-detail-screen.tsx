@@ -4,17 +4,17 @@ import { ROUTES } from '@servd/core'
 import {
   Box,
   Button,
+  ChipButton,
   FilterTabs,
   Grid,
+  MetricTile,
   QueryState,
   Row,
-  Spacer,
   Stack,
-  StatCard,
   Text,
   useToast,
 } from '@servd/ui'
-import { ArrowLeft, Copy } from '@icons'
+import { ArrowLeft } from '@icons'
 import { useCustomer, useDeleteCustomer } from './api/use-customers'
 import type { CustomerHeader } from './types/customers'
 import { formatMoneyWhole } from '@servd/core'
@@ -64,74 +64,81 @@ export function CustomerDetailScreen() {
   return (
     <Box
       style={{
-        paddingInline: 'clamp(24px, 4vw, 64px)',
+        paddingInline: 'clamp(24px, 6vw, 96px)',
         paddingTop: 48,
-        paddingBottom: 48,
+        paddingBottom: 24,
       }}
     >
       <Stack gap={6}>
-        <Button
-          variant="ghost"
-          leftIcon={<ArrowLeft size={16} />}
-          onClick={() => navigate(ROUTES.OWNER.CUSTOMERS.absPath)}
-        >
-          Customers
-        </Button>
+        {/* Back link — the owner app's standard pattern (ghost button + arrow, as in settings
+            plan/invite screens). Row keeps it hugging its content at the top-left. */}
+        <Row>
+          <Button
+            variant="ghost"
+            leftIcon={<ArrowLeft size={16} />}
+            onClick={() => navigate(ROUTES.OWNER.CUSTOMERS.absPath)}
+          >
+            Customers
+          </Button>
+        </Row>
 
         <QueryState
           query={query}
           skeleton={
             <Stack gap={6}>
-              <Grid cols={4} gap={4}>
-                <StatCard loading label="" value="" />
-                <StatCard loading label="" value="" />
-                <StatCard loading label="" value="" />
-                <StatCard loading label="" value="" />
+              <Grid cols={{ base: 1, md: 2, lg: 4 }} gap={4}>
+                <MetricTile loading label="" value="" />
+                <MetricTile loading label="" value="" />
+                <MetricTile loading label="" value="" />
+                <MetricTile loading label="" value="" />
               </Grid>
             </Stack>
           }
         >
           {(c: CustomerHeader) => (
             <Stack gap={6}>
-              <Row align="start">
-                <Stack gap={2}>
-                  <Text as="h1" size="display" weight="bold">
-                    {c.name || c.phone}
-                  </Text>
+              {/* Title alone on its row (Figma "Page header"); the subline + action chips sit on the
+                  next row, matching 6329:117964 / 6329:117966. */}
+              <Text as="h1" size="display" weight="medium">
+                {c.name || c.phone}
+              </Text>
+
+              <Row align="center" gap={3}>
+                <Box style={{ minWidth: 0, flex: 1 }}>
                   <Text tone="text-muted">
                     {c.phone} · First visit {formatWhen(c.firstVisit)} ·{' '}
                     {c.status === 'returning' ? 'Returning guest' : 'New guest'}
                   </Text>
-                </Stack>
-                <Spacer grow />
+                </Box>
                 <Row gap={2}>
-                  <Button variant="secondary" leftIcon={<Copy size={16} />} onClick={copyNumber}>
-                    Copy number
-                  </Button>
-                  <Button variant="danger" onClick={() => setConfirmOpen(true)}>
+                  <ChipButton onClick={copyNumber}>Copy number</ChipButton>
+                  <ChipButton tone="danger" onClick={() => setConfirmOpen(true)}>
                     Delete customer
-                  </Button>
+                  </ChipButton>
                 </Row>
               </Row>
 
-              <Grid cols={4} gap={4}>
-                <StatCard label="Visits" value={String(c.visits)} />
-                <StatCard label="Total spent" value={formatMoneyWhole(c.totalSpent)} />
-                <StatCard label="Average order" value={formatMoneyWhole(c.averageOrder)} />
-                <StatCard label="Last order" value={formatWhenTime(c.lastOrder)} />
+              <Grid cols={{ base: 1, md: 2, lg: 4 }} gap={4}>
+                <MetricTile label="Visits" value={String(c.visits)} />
+                <MetricTile label="Total spent" value={formatMoneyWhole(c.totalSpent)} />
+                <MetricTile label="Average order" value={formatMoneyWhole(c.averageOrder)} />
+                <MetricTile label="Last order" value={formatWhenTime(c.lastOrder)} />
               </Grid>
 
-              <FilterTabs<TabId>
-                label="Customer detail"
-                value={tab}
-                onChange={setTab}
-                tabs={[
-                  { id: 'orders', label: 'Order history', count: c.visits },
-                  { id: 'usual', label: 'Usually orders', count: c.usualCount },
-                  { id: 'notes', label: 'Notes', count: c.notesCount },
-                  { id: 'details', label: 'Details' },
-                ]}
-              />
+              {/* Row keeps the segmented track hugging its tabs (a Stack child would stretch it full-width). */}
+              <Row>
+                <FilterTabs<TabId>
+                  label="Customer detail"
+                  value={tab}
+                  onChange={setTab}
+                  tabs={[
+                    { id: 'orders', label: 'Order history', count: c.visits },
+                    { id: 'usual', label: 'Usually orders', count: c.usualCount },
+                    { id: 'notes', label: 'Notes', count: c.notesCount },
+                    { id: 'details', label: 'Details' },
+                  ]}
+                />
+              </Row>
 
               {tab === 'orders' ? <OrderHistoryTab phone={phone} /> : null}
               {tab === 'usual' ? (

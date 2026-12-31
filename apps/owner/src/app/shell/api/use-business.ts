@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { apiClient, EP } from '@servd/api'
+import { apiClient, EP, myAccesses } from '@servd/api'
 import type { BranchView, BusinessView } from '../types/shell'
 
 /** Query keys for the shell's business/branch reads — exported so settings mutations can invalidate. */
@@ -31,5 +31,21 @@ export function useBranch(branchId: string | null | undefined) {
     enabled: !!branchId,
     staleTime: 10 * 60 * 1000,
     select: (branches) => branches.find((b) => b.id === branchId) ?? null,
+  })
+}
+
+/**
+ * The signed-in identity's accesses (sprint 021 F8) — every restaurant/role they can open. Drives the
+ * restaurant switcher's list so an owner of several restaurants can jump between them. Reads
+ * `GET /auth/me/accesses` (session-authenticated; no OTP). Short-lived identity token in the response
+ * lets a pick hand off to another app/origin via `authorize({ identityToken, businessId })`.
+ */
+export const myAccessesKey = () => ['auth', 'my-accesses'] as const
+
+export function useMyAccesses() {
+  return useQuery({
+    queryKey: myAccessesKey(),
+    queryFn: () => myAccesses(),
+    staleTime: 2 * 60 * 1000,
   })
 }

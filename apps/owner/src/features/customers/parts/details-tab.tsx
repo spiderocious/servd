@@ -8,7 +8,7 @@ export function DetailsTab({
   onDelete,
 }: Readonly<{ customer: CustomerHeader; onDelete: () => void }>) {
   return (
-    <Grid cols={2} gap={4}>
+    <Grid cols={{ base: 1, md: 2 }} gap={4}>
       <Box p={5} radius="card" border="border">
         <Stack gap={3}>
           <Text size="xs" tone="text-muted">
@@ -39,8 +39,12 @@ export function DetailsTab({
             without them.
           </Text>
           <Box>
-            <Button variant="danger" onClick={onDelete}>
-              Delete customer
+            {/* Figma renders the Privacy-card delete as a destructive text link (the header keeps the
+                filled Delete button). ghost = transparent; the destructive-toned label gives the link look. */}
+            <Button variant="ghost" size="sm" onClick={onDelete}>
+              <Text as="span" tone="text-danger" weight="medium">
+                Delete customer
+              </Text>
             </Button>
           </Box>
         </Stack>

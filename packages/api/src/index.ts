@@ -45,8 +45,10 @@ export { decodeAudience } from './auth/decode-audience'
 
 // ── Cross-app login handoff (sprint 011): accounts mints a code (authorize), the target app burns it
 // for tokens (exchange, with an X-Servd-App header). Used by the accounts app + the apps' /auth/callback.
-export { authorize, exchange } from './auth/handoff'
-export type { HandoffApp, AuthorizeResult, ExchangeResult } from './auth/handoff'
+export { authorize, exchange, listAccesses, myAccesses } from './auth/handoff'
+export type { HandoffApp, AuthorizeResult, ExchangeResult, AuthorizeInput } from './auth/handoff'
+export { createOnboardingBusiness, getOnboardingProgress, advanceOnboarding, completeOnboarding, signupIdentity, getOnboardingPlans, subscribeOnboarding } from './auth/onboarding'
+export type { OnboardingStep, OnboardingProgress, OnboardingBusiness, OnboardingComplete, OnboardingPlan } from './auth/onboarding'
 // Headless logic for an app's /auth/callback route (the handoff return leg): exchange the code → login.
 export { useAuthCallback } from './auth/use-auth-callback'
 export type { AuthCallbackStatus } from './auth/use-auth-callback'

@@ -1,4 +1,4 @@
-import type { AuthTokens, AuthUser } from '@servd/core'
+import type { AuthTokens, AuthUser, AccessesView } from '@servd/core'
 import { apiClient } from '../services/api-client'
 import { EP } from '../constants/endpoints'
 
@@ -33,13 +33,29 @@ export interface AuthorizeResult {
   displayName?: string
 }
 
-export function authorize(input: {
-  email: string
-  code: string
-  target: HandoffApp
-  redirectUri: string
-}): Promise<AuthorizeResult> {
+/** Authorize input: EITHER the legacy OTP path ({email, code}) OR the direct-mode pick
+ * ({identityToken, businessId}) from the access-selection screen (sprint 021 F3). `businessId` also
+ * selects which membership when an identity has several (multi-business/multi-role). */
+export type AuthorizeInput =
+  | { email: string; code: string; target: HandoffApp; redirectUri: string; businessId?: string }
+  | { identityToken: string; businessId: string; target: HandoffApp; redirectUri: string }
+
+export function authorize(input: AuthorizeInput): Promise<AuthorizeResult> {
   return apiClient.post<AuthorizeResult>(EP.AUTH_AUTHORIZE, input, { skipAuth: true })
+}
+
+/** POST /auth/accesses (sprint 021 F3, direct-mode login): verify one OTP, then list every access the
+ * identity holds + a short-lived identity token the picker uses to authorize each pick. Public (no
+ * token yet) → skipAuth. */
+export function listAccesses(input: { email: string; code: string }): Promise<AccessesView> {
+  return apiClient.post<AccessesView>(EP.AUTH_ACCESSES, input, { skipAuth: true })
+}
+
+/** GET /auth/me/accesses (sprint 021 F8, in-app switcher): the AUTHENTICATED identity's accesses (no
+ * OTP; resolved from the session). Returns the same shape as listAccesses, including a short-lived
+ * identity token the switcher uses to hand off to another restaurant/app via authorize(). */
+export function myAccesses(): Promise<AccessesView> {
+  return apiClient.get<AccessesView>(EP.AUTH_MY_ACCESSES)
 }
 
 /** POST /auth/exchange — trade a one-time code for the real token pair + user. `app` is sent as the

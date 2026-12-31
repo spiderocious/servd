@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Show } from 'meemaw'
 import { formatMoneyWhole } from '@servd/core'
-import { Badge, DataTable, LinkButton, QueryState, Row, Stack, Text } from '@servd/ui'
+import { Badge, DataTable, QueryState, Row, Stack, Text } from '@servd/ui'
 import type { DataTableColumn } from '@servd/ui'
 import { useCustomerOrders } from '../api/use-customers'
 import type { CustomerOrderRow } from '../types/customers'
@@ -30,7 +30,7 @@ export function OrderHistoryTab({ phone }: Readonly<{ phone: string }>) {
           </Badge>
         ),
       },
-      { key: 'total', header: 'Total', align: 'end', cell: (o) => <Text>{formatMoneyWhole(o.total)}</Text> },
+      { key: 'total', header: 'Total', cell: (o) => <Text>{formatMoneyWhole(o.total)}</Text> },
     ],
     [],
   )
@@ -46,7 +46,9 @@ export function OrderHistoryTab({ phone }: Readonly<{ phone: string }>) {
         return (
           <Stack gap={3}>
             <DataTable<CustomerOrderRow> columns={columns} rows={data.orders} rowKey={(o) => o.id} />
-            <Row gap={2} align="center">
+            {/* Figma footer (6329:118134): "Showing 6 of 12 orders · View all" — "View all" is an
+                inline blue text link, not a filled button. */}
+            <Row gap={1} align="center">
               <Text tone="text-muted" size="sm">
                 Showing {shownSoFar} of {data.total} orders
               </Text>
@@ -54,7 +56,11 @@ export function OrderHistoryTab({ phone }: Readonly<{ phone: string }>) {
                 <Text tone="text-muted" size="sm">
                   ·
                 </Text>
-                <LinkButton onClick={() => setPage((p) => p + 1)}>View all</LinkButton>
+                <button type="button" onClick={() => setPage((p) => p + 1)}>
+                  <Text size="sm" weight="medium" tone="text-link">
+                    View all
+                  </Text>
+                </button>
               </Show>
             </Row>
           </Stack>

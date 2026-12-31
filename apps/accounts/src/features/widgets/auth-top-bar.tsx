@@ -33,6 +33,13 @@ export function AuthTopBar({ action }: { action?: ReactNode }) {
       </Row>
 
       <Row gap={3} align="center">
+        {/* "Need help? Contact support" — matches the Figma auth header (6129:7422). */}
+        <Text size="body-sm" tone="text-muted" style={{ whiteSpace: 'nowrap' }}>
+          Need help?{' '}
+          <a href="/contact-support" style={{ color: 'var(--color-text-link)', fontWeight: 500, textDecoration: 'none' }}>
+            Contact support
+          </a>
+        </Text>
         <button
           type="button"
           aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}

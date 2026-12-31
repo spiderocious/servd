@@ -20,8 +20,18 @@ export interface HandoffParams {
   redirectUri: string
 }
 
+/**
+ * Login has two modes (sprint 021 F2):
+ *  - `handoff`: a valid `?target`+`redirect_uri` (an app redirected here) → verify OTP, mint a code for
+ *    that target, redirect back. The original, unchanged flow.
+ *  - `direct`: NO target (landing-page "Log in", or a bare visit) → verify OTP, then show the
+ *    access-selection screen (F3). A missing target is now a VALID state, not a dead-end.
+ * A *malformed* target/redirect (present but wrong) is still an error, so a hostile link shows a clean
+ * message and is never forwarded.
+ */
 export type HandoffParseResult =
-  | { ok: true; params: HandoffParams }
+  | { ok: true; mode: 'handoff'; params: HandoffParams }
+  | { ok: true; mode: 'direct' }
   | { ok: false; reason: string }
 
 /** The app label shown to the user ("Continue to <App>"). */
@@ -54,9 +64,24 @@ export function correctedCallbackUrl(target: HandoffApp, code: string): string {
   return url.toString()
 }
 
+/**
+ * The bare `<app origin>/auth/callback` URL for an app (no code) — the `redirectUri` the access picker
+ * (sprint 021 F3) sends to `/auth/authorize`. Origin comes from the accounts app's OWN env, never user
+ * input, so authorizing a picked access is not an open redirect (same property `correctedCallbackUrl`
+ * relies on). The backend re-validates it against its allow-list.
+ */
+export function callbackUrlFor(target: HandoffApp): string {
+  const base = APP_BASE_URL[target].replace(/\/$/, '')
+  return `${base}${ROUTES.AUTH_CALLBACK.absPath}`
+}
+
 export function parseHandoff(search: URLSearchParams): HandoffParseResult {
   const target = (search.get('target') ?? '').trim().toLowerCase()
   const redirectUri = (search.get('redirect_uri') ?? '').trim()
+
+  // No target at all ⇒ DIRECT mode (landing-page "Log in" / bare visit). Not a dead-end: after OTP we
+  // show the access picker. A target that's present-but-wrong is still an error (hostile/broken link).
+  if (!target && !redirectUri) return { ok: true, mode: 'direct' }
 
   if (!target) return { ok: false, reason: 'This sign-in link is missing its target app.' }
   if (!isHandoffApp(target)) {
@@ -80,5 +105,5 @@ export function parseHandoff(search: URLSearchParams): HandoffParseResult {
     return { ok: false, reason: 'This sign-in link has an unexpected return address.' }
   }
 
-  return { ok: true, params: { target, redirectUri } }
+  return { ok: true, mode: 'handoff', params: { target, redirectUri } }
 }

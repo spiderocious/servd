@@ -17,6 +17,8 @@ export const EP = {
   /* Identity — auth, users, roles */
   AUTH_OTP: '/auth/otp',
   AUTH_SIGNUP: '/auth/signup',
+  // Sprint 021 F5: identity-only signup (slimmed) — {email,name,code} → identity token for the wizard.
+  AUTH_SIGNUP_IDENTITY: '/auth/signup/identity',
   AUTH_LOGIN: '/auth/login',
   AUTH_REFRESH: '/auth/refresh',
   AUTH_LOGOUT: '/auth/logout',
@@ -27,6 +29,19 @@ export const EP = {
   // app burns it for tokens (/exchange, with an X-Servd-App header).
   AUTH_AUTHORIZE: '/auth/authorize',
   AUTH_EXCHANGE: '/auth/exchange',
+  // Sprint 021 (F3 direct-mode login): one OTP → the identity's flattened access list + a short-lived
+  // identity token the picker uses to authorize each pick.
+  AUTH_ACCESSES: '/auth/accesses',
+  // Sprint 021 (F8 in-app switcher): the authenticated identity's accesses (no OTP; resolved from the
+  // session). Powers the restaurant/access switcher in the owner + staff shells.
+  AUTH_MY_ACCESSES: '/auth/me/accesses',
+  // Sprint 021 (F5/F6/F7 onboarding wizard): identity-token-authorized (no session yet).
+  ONBOARDING_BUSINESSES: '/auth/onboarding/businesses',
+  ONBOARDING_PROGRESS: '/auth/onboarding/progress',
+  ONBOARDING_ADVANCE: '/auth/onboarding/advance',
+  ONBOARDING_COMPLETE: '/auth/onboarding/complete',
+  ONBOARDING_PLANS: '/auth/onboarding/plans',
+  ONBOARDING_SUBSCRIBE: '/auth/onboarding/subscribe',
   OWNER_PERMISSIONS: '/owner/permissions',
   OWNER_ROLES: '/owner/roles',
   OWNER_ROLE: (roleId: string) => `/owner/roles/${roleId}`,

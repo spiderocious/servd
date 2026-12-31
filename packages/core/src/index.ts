@@ -19,7 +19,7 @@ export { ROUTES } from './routes'
 // ── API + auth types (ported from frontend/src/shared/types/*)
 export type { ApiEnvelope, ApiSeverity } from './types/api-envelope'
 export { ApiError } from './types/api-error'
-export type { AuthUser, AuthAudience, ChallengeView, AuthTokens } from './types/auth'
+export type { AuthUser, AuthAudience, ChallengeView, AuthTokens, Access, AccessesView } from './types/auth'
 
 // ── Error resolution (ported from frontend/src/shared/api/codes.ts)
 export { resolveError } from './codes'

@@ -51,7 +51,10 @@ function headerFor(phone: string) {
     name: c.name,
     status: c.status,
     firstVisit: c.firstVisit,
+    firstVisitTable: 'Table 4',
     visits: c.visits,
+    usualCount: USUAL.items.length,
+    notesCount: NOTES.length,
     totalSpent: c.totalSpent,
     averageOrder: ngn(avg),
     lastOrder: c.lastOrder,
@@ -69,9 +72,9 @@ const ORDERS = [
 
 const USUAL = {
   items: [
-    { dish: 'Suya', timesOrdered: 9, spent: ngn(5400000), lastOrdered: '2026-12-31T18:46:00Z', topPick: true },
-    { dish: 'Fried rice', timesOrdered: 7, spent: ngn(3150000), lastOrdered: '2026-12-22T20:10:00Z', topPick: false },
-    { dish: 'Chapman', timesOrdered: 6, spent: ngn(2100000), lastOrdered: '2026-12-31T18:46:00Z', topPick: false },
+    { dish: 'Suya', timesOrdered: 9, usualChoice: 'Beef · extra yaji', spent: ngn(5400000), lastOrdered: '2026-12-31T18:46:00Z', topPick: true },
+    { dish: 'Fried rice', timesOrdered: 7, usualChoice: 'With chicken', spent: ngn(3150000), lastOrdered: '2026-12-22T20:10:00Z', topPick: false },
+    { dish: 'Chapman', timesOrdered: 6, usualChoice: 'Large', spent: ngn(2100000), lastOrdered: '2026-12-31T18:46:00Z', topPick: false },
   ],
   summary: { usualTable: 'Table 4', usualTableVisits: 8, takeawayVisits: 1 },
 }

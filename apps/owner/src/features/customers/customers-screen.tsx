@@ -10,6 +10,7 @@ import {
   DataTable,
   EmptyState,
   Input,
+  LinkButton,
   NumberedPagination,
   QueryState,
   Row,
@@ -23,6 +24,7 @@ import { useCustomers } from './api/use-customers'
 import type { CustomerRow } from './types/customers'
 import { formatWhen } from './helpers/format-when'
 import { downloadCustomersCsv } from './helpers/customers-csv'
+import { avatarToneFor } from './helpers/avatar-tone'
 
 const customerPath = (phone: string) =>
   ROUTES.OWNER.CUSTOMER_DETAIL.absPath.replace(':phone', encodeURIComponent(phone))
@@ -50,7 +52,7 @@ export function CustomersScreen() {
         cardTitle: true,
         cell: (c) => (
           <Row gap={2} align="center">
-            <Avatar name={c.name || c.phone} tone="neutral" size="sm" />
+            <Avatar name={c.name || c.phone} tone={avatarToneFor(c.phone)} size="sm" />
             <Text weight="medium">{c.name || '—'}</Text>
           </Row>
         ),
@@ -76,6 +78,27 @@ export function CustomersScreen() {
         header: 'Last order',
         cell: (c) => <Text tone="text-muted">{formatWhen(c.lastOrder)}</Text>,
       },
+      {
+        key: 'open',
+        header: '',
+        align: 'end',
+        cell: (c) => (
+          // Real <a href> for link semantics; click is intercepted for SPA nav (same pattern as the
+          // shell nav). stopPropagation so it doesn't also fire the row's onRowClick.
+          <LinkButton
+            variant="ghost"
+            size="sm"
+            href={customerPath(c.phone)}
+            onClick={(e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              navigate(customerPath(c.phone))
+            }}
+          >
+            Orders
+          </LinkButton>
+        ),
+      },
     ],
     [],
   )
@@ -86,14 +109,14 @@ export function CustomersScreen() {
   return (
     <Box
       style={{
-        paddingInline: 'clamp(24px, 4vw, 64px)',
+        paddingInline: 'clamp(24px, 6vw, 96px)',
         paddingTop: 48,
-        paddingBottom: 48,
+        paddingBottom: 24,
       }}
     >
       <Stack gap={6}>
         <Stack gap={2}>
-          <Text as="h1" size="display" weight="bold">
+          <Text as="h1" size="display" weight="medium">
             Customers
           </Text>
           <Text tone="text-muted">

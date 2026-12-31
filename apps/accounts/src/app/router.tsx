@@ -10,6 +10,9 @@ const LoginScreen = lazy(() =>
 const SignupScreen = lazy(() =>
   import('../features/signup').then((m) => ({ default: m.SignupScreen })),
 )
+const OnboardingScreen = lazy(() =>
+  import('../features/onboarding').then((m) => ({ default: m.OnboardingScreen })),
+)
 
 function RouteFallback() {
   return (
@@ -31,6 +34,7 @@ export function AccountsRouter() {
       <Routes>
         <Route path={ROUTES.ACCOUNTS.LOGIN.absPath} element={<LoginScreen />} />
         <Route path={ROUTES.ACCOUNTS.SIGN_UP.absPath} element={<SignupScreen />} />
+        <Route path={ROUTES.ACCOUNTS.ONBOARDING.absPath} element={<OnboardingScreen />} />
         <Route path="/" element={<Navigate to={ROUTES.ACCOUNTS.LOGIN.absPath} replace />} />
         <Route path="*" element={<NotFoundScreen />} />
       </Routes>

@@ -1,12 +1,14 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ApiError, ROUTES } from '@servd/core'
-import { Button, Flex, FormField, Input, OtpInput, ResendTimer, Stack, Text } from '@servd/ui'
+import { Button, Flex, FormField, Input, OtpInput, ResendTimer, Spinner, Stack, Text } from '@servd/ui'
+import type { HandoffApp } from '@servd/api'
 import { Mail } from '@icons'
 import { AuthCard } from '../widgets/auth-card'
 import { HeaderLink } from '../widgets/header-link'
+import { AccessSelectScreen, useListAccesses, usePickAccess } from '../access-select'
 import { useAuthorize, useLoginStart } from './api/use-login'
-import { APP_LABEL, correctedCallbackUrl, parseHandoff, type HandoffParams } from './lib/handoff-target'
+import { APP_LABEL, callbackUrlFor, correctedCallbackUrl, parseHandoff, type HandoffParams } from './lib/handoff-target'
 import { AudienceMismatch } from './audience-mismatch'
 
 const AUDIENCE_MISMATCH_CODE = 'SV-AUTH-ERR-0125'
@@ -46,7 +48,134 @@ export function LoginScreen() {
     )
   }
 
+  if (handoff.mode === 'direct') {
+    return <DirectLoginFlow />
+  }
+
   return <LoginFlow params={handoff.params} query={search.toString()} />
+}
+
+/**
+ * Direct-mode login (sprint 021 F2/F3): no target app. Verify the OTP via `/auth/accesses`, then show
+ * the access-selection screen (every business × role/app the identity can open). This is what makes a
+ * target-less visit (landing-page "Log in") terminate somewhere useful instead of the old dead-end.
+ */
+function DirectLoginFlow() {
+  const [phase, setPhase] = useState<'email' | 'code'>('email')
+  const [email, setEmail] = useState('')
+  const [code, setCode] = useState('')
+
+  const start = useLoginStart()
+  const accesses = useListAccesses()
+
+  function submitEmail(e: React.FormEvent) {
+    e.preventDefault()
+    const value = email.trim()
+    if (!value) return
+    start.mutate(value, { onSuccess: () => { setPhase('code'); setCode('') } })
+  }
+
+  function submitCode(value: string) {
+    accesses.mutate({ email: email.trim(), code: value })
+  }
+
+  function resend() {
+    start.mutate(email.trim(), { onSuccess: () => setCode('') })
+  }
+
+  // OTP verified → render the access picker (or its single-access shortcut / zero-access nudge).
+  if (accesses.data) {
+    const list = accesses.data
+    // Single-access shortcut: skip the picker and hand straight off, so today's single-business users
+    // see no new screen. The picker only appears when there's a genuine choice.
+    if (list.accesses.length === 1) {
+      return <SingleAccessRedirect data={list} />
+    }
+    return <AccessSelectScreen data={list} />
+  }
+
+  if (phase === 'email') {
+    const error = messageFor(start.error)
+    return (
+      <AuthCard
+        title="Log in"
+        subtitle="Enter your email and we’ll send you a one-time code — no password needed."
+      >
+        <form onSubmit={submitEmail} noValidate>
+          <Stack gap={5}>
+            <FormField label="Email" htmlFor="direct-email" error={error}>
+              <Input
+                id="direct-email"
+                type="email"
+                autoComplete="email"
+                autoFocus
+                placeholder="you@restaurant.ng"
+                value={email}
+                leftElement={<Mail size={16} aria-hidden="true" />}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </FormField>
+            <Button type="submit" variant="primary" fullWidth loading={start.isPending} disabled={!email.trim()}>
+              Send code
+            </Button>
+          </Stack>
+        </form>
+      </AuthCard>
+    )
+  }
+
+  const error = messageFor(accesses.error)
+  return (
+    <AuthCard title="Enter your code" subtitle={<>We sent a 6-digit code to <strong>{email.trim()}</strong>.</>}>
+      <Stack gap={5}>
+        <OtpInput
+          value={code}
+          onChange={(next) => {
+            setCode(next)
+            if (next.length === 6) submitCode(next)
+          }}
+          disabled={accesses.isPending}
+        />
+        {error ? (
+          <Text tone="text-danger" size="body-sm" role="alert">{error}</Text>
+        ) : null}
+        <ResendTimer secondsLeft={start.isPending ? 30 : 0} onResend={resend} />
+        <Flex justify="start">
+          <Button variant="ghost" size="sm" style={{ marginInlineStart: -12 }} onClick={() => { setPhase('email'); setCode('') }}>
+            Use a different email
+          </Button>
+        </Flex>
+      </Stack>
+    </AuthCard>
+  )
+}
+
+/** Single-access shortcut: one access ⇒ mint the handoff code immediately and redirect, no picker. */
+function SingleAccessRedirect({ data }: { data: import('@servd/core').AccessesView }) {
+  const pick = usePickAccess()
+  const a = data.accesses[0]!
+  const fired = useRef(false)
+  // Fire the handoff exactly once on mount (the ref guards StrictMode's double-invoke). The "fetch" here
+  // is the TanStack mutation (allowed); the effect only performs the redirect on success.
+  useEffect(() => {
+    if (fired.current) return
+    fired.current = true
+    pick.mutate(
+      { identityToken: data.identityToken, businessId: a.businessId, target: a.app as HandoffApp, redirectUri: callbackUrlFor(a.app as HandoffApp) },
+      {
+        onSuccess: (result) => {
+          const url = new URL(result.redirectUri || callbackUrlFor(a.app as HandoffApp))
+          url.searchParams.set('code', result.code)
+          window.location.assign(url.toString())
+        },
+      },
+    )
+  }, [a, data.identityToken, pick])
+  return (
+    <AuthCard title="Signing you in" subtitle={<>Taking you to <strong>{a.businessName}</strong>…</>}>
+      <Flex justify="center"><Spinner size="lg" /></Flex>
+    </AuthCard>
+  )
 }
 
 function LoginFlow({ params, query }: { params: HandoffParams; query: string }) {
@@ -139,7 +268,7 @@ function LoginFlow({ params, query }: { params: HandoffParams; query: string }) 
       >
         <form onSubmit={submitEmail} noValidate>
           <Stack gap={5}>
-            <FormField label="Work email" htmlFor="accounts-email" error={error}>
+            <FormField label="Email address" htmlFor="accounts-email" error={error}>
               <Input
                 id="accounts-email"
                 type="email"

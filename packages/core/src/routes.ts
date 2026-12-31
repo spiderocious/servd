@@ -44,6 +44,7 @@ export const ROUTES = {
     LOGIN: route("login"),
     VERIFY: route("verify"),
     SIGN_UP: route("signup"),
+    ONBOARDING: route("onboarding"), // sprint 021 F6: the resumable setup wizard
   },
 
   OWNER: {
