@@ -25,6 +25,8 @@ export interface PhotoTileProps {
   label?: string
   /** Cropper dialog heading. Default "Adjust your photo". */
   cropperTitle?: string
+  /** Cropper save-button label. Default "Save photo". */
+  cropperSaveLabel?: string
   /** Exported square edge in px. Default 800 (menu-grade; well under the 8 MB upload cap). */
   outputSize?: number
   /** Accessible name of the dish/thing, used for the image alt + button label. */
@@ -48,6 +50,7 @@ export function PhotoTile({
   size = 132,
   label = 'Add photo',
   cropperTitle = 'Adjust your photo',
+  cropperSaveLabel = 'Save photo',
   outputSize = 800,
   alt = 'Photo',
   disabled = false,
@@ -142,6 +145,7 @@ export function PhotoTile({
         onCropped={handleCropped}
         busy={uploading}
         title={cropperTitle}
+        saveLabel={cropperSaveLabel}
         outputSize={outputSize}
         fileName="photo"
       />

@@ -28,7 +28,8 @@ export function AuthCard({
         minHeight: '100dvh',
         display: 'flex',
         flexDirection: 'column',
-        background: 'var(--color-page)',
+        // White content surface (Figma 6129:7422), not the greyish page bg.
+        background: 'var(--color-panel-bg)',
       }}
     >
       <AuthTopBar action={headerAction} />
@@ -39,17 +40,20 @@ export function AuthCard({
           flex: 1,
           display: 'flex',
           justifyContent: 'center',
-          paddingTop: 48,
+          // Figma: the form column sits 80px below the 72px nav (≈152px from the viewport top). The old
+          // 48px felt cramped — this matches the design's breathing room.
+          paddingTop: 80,
           paddingBottom: 64,
-          paddingInline: 16,
+          paddingInline: 24,
         }}
       >
-        <Stack gap={5} style={{ width: '100%', maxWidth: 440 }}>
+        <Stack gap={6} style={{ width: '100%', maxWidth: 440 }}>
+          {/* Title block: 30px/medium heading + a muted 2-line subtitle, matching the Figma Title frame. */}
           <Stack gap={2}>
-            <Text as="h1" size="2xl" weight="medium">
+            <Text as="h1" size="title" weight="semibold" style={{ letterSpacing: '-0.01em' }}>
               {title}
             </Text>
-            <Text tone="text-muted">{subtitle}</Text>
+            <Text tone="text-muted" size="body-lg">{subtitle}</Text>
           </Stack>
 
           {children}

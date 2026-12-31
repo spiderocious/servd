@@ -38,7 +38,7 @@ export function AccessRow({
         textAlign: 'left',
         border: '1px solid var(--color-border)',
         borderRadius: 12,
-        background: 'var(--color-panel)',
+        background: 'var(--color-panel-bg)',
         padding: '14px 16px',
         cursor: disabled || pending ? 'default' : 'pointer',
         opacity: disabled && !pending ? 0.55 : 1,

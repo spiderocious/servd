@@ -18,9 +18,9 @@ export function AuthTopBar({ action }: { action?: ReactNode }) {
         alignItems: 'center',
         justifyContent: 'space-between',
         width: '100%',
-        height: 64,
+        height: 72,
         paddingInline: 'clamp(16px, 5vw, 78px)',
-        background: 'var(--color-panel)',
+        background: 'var(--color-panel-bg)',
         borderBottom: '1px solid var(--color-border)',
       }}
     >

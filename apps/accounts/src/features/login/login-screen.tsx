@@ -96,20 +96,22 @@ function DirectLoginFlow() {
 
   if (phase === 'email') {
     const error = messageFor(start.error)
+    const signupHref = ROUTES.ACCOUNTS.SIGN_UP.absPath
     return (
       <AuthCard
-        title="Log in"
-        subtitle="Enter your email and we’ll send you a one-time code — no password needed."
+        title="Welcome back"
+        subtitle="Log in to manage orders, tables and staff. We’ll send you a one-time code, no password needed."
+        headerAction={<HeaderLink to={signupHref}>Sign up</HeaderLink>}
       >
         <form onSubmit={submitEmail} noValidate>
           <Stack gap={5}>
-            <FormField label="Email" htmlFor="direct-email" error={error}>
+            <FormField label="Email address" htmlFor="direct-email" error={error}>
               <Input
                 id="direct-email"
                 type="email"
                 autoComplete="email"
                 autoFocus
-                placeholder="you@restaurant.ng"
+                placeholder="adaeze@peppersoupvilla.ng"
                 value={email}
                 leftElement={<Mail size={16} aria-hidden="true" />}
                 onChange={(e) => setEmail(e.target.value)}
@@ -118,6 +120,12 @@ function DirectLoginFlow() {
             <Button type="submit" variant="primary" fullWidth loading={start.isPending} disabled={!email.trim()}>
               Send code
             </Button>
+            <Text size="body-sm" tone="text-muted" align="center">
+              New to Servd?{' '}
+              <Link to={signupHref} style={{ color: 'var(--color-text-link)', fontWeight: 500 }}>
+                Create an account
+              </Link>
+            </Text>
           </Stack>
         </form>
       </AuthCard>
@@ -126,25 +134,40 @@ function DirectLoginFlow() {
 
   const error = messageFor(accesses.error)
   return (
-    <AuthCard title="Enter your code" subtitle={<>We sent a 6-digit code to <strong>{email.trim()}</strong>.</>}>
+    <AuthCard
+      title="Check your email"
+      subtitle={<>We sent a 6-digit code to <strong>{email.trim()}</strong>. It expires in 10 minutes.</>}
+    >
       <Stack gap={5}>
-        <OtpInput
-          value={code}
-          onChange={(next) => {
-            setCode(next)
-            if (next.length === 6) submitCode(next)
-          }}
-          disabled={accesses.isPending}
-        />
+        <FormField label="Enter code" htmlFor="direct-code">
+          <OtpInput
+            value={code}
+            onChange={(next) => {
+              setCode(next)
+              if (next.length === 6) submitCode(next)
+            }}
+            disabled={accesses.isPending}
+          />
+        </FormField>
         {error ? (
           <Text tone="text-danger" size="body-sm" role="alert">{error}</Text>
         ) : null}
-        <ResendTimer secondsLeft={start.isPending ? 30 : 0} onResend={resend} />
-        <Flex justify="start">
-          <Button variant="ghost" size="sm" style={{ marginInlineStart: -12 }} onClick={() => { setPhase('email'); setCode('') }}>
-            Use a different email
-          </Button>
+        <Button type="button" variant="primary" fullWidth loading={accesses.isPending} disabled={code.length !== 6} onClick={() => submitCode(code)}>
+          Verify email
+        </Button>
+        <Flex justify="center">
+          <ResendTimer secondsLeft={start.isPending ? 24 : 0} onResend={resend} />
         </Flex>
+        <Text size="body-sm" tone="text-muted" align="center">
+          Wrong email?{' '}
+          <button
+            type="button"
+            onClick={() => { setPhase('email'); setCode('') }}
+            style={{ color: 'var(--color-text-link)', fontWeight: 600, background: 'none', border: 'none', padding: 0, cursor: 'pointer', font: 'inherit' }}
+          >
+            Change it
+          </button>
+        </Text>
       </Stack>
     </AuthCard>
   )
@@ -263,7 +286,7 @@ function LoginFlow({ params, query }: { params: HandoffParams; query: string }) 
     return (
       <AuthCard
         title="Welcome back"
-        subtitle={`Sign in to ${appLabel}. We’ll email you a one-time code, no password needed.`}
+        subtitle="Log in to manage orders, tables and staff. We’ll send you a one-time code, no password needed."
         headerAction={target === 'owner' ? <HeaderLink to={signupHref}>Sign up</HeaderLink> : undefined}
       >
         <form onSubmit={submitEmail} noValidate>
@@ -274,7 +297,7 @@ function LoginFlow({ params, query }: { params: HandoffParams; query: string }) 
                 type="email"
                 autoComplete="email"
                 autoFocus
-                placeholder="you@restaurant.ng"
+                placeholder="adaeze@peppersoupvilla.ng"
                 value={email}
                 leftElement={<Mail size={16} aria-hidden="true" />}
                 onChange={(e) => setEmail(e.target.value)}
@@ -284,7 +307,7 @@ function LoginFlow({ params, query }: { params: HandoffParams; query: string }) 
               Send code
             </Button>
             {target === 'owner' ? (
-              <Text size="body-sm" tone="text-muted">
+              <Text size="body-sm" tone="text-muted" align="center">
                 New to Servd?{' '}
                 <Link to={signupHref} style={{ color: 'var(--color-text-link)', fontWeight: 500 }}>
                   Create an account
@@ -300,39 +323,41 @@ function LoginFlow({ params, query }: { params: HandoffParams; query: string }) 
   const error = messageFor(authorizeMut.error)
   return (
     <AuthCard
-      title="Enter your code"
-      subtitle={<>We sent a 6-digit code to <strong>{email.trim()}</strong>.</>}
+      title="Check your email"
+      subtitle={<>We sent a 6-digit code to <strong>{email.trim()}</strong>. It expires in 10 minutes.</>}
     >
       <Stack gap={5}>
-        <OtpInput
-          value={code}
-          onChange={(next) => {
-            setCode(next)
-            if (next.length === 6) submitCode(next)
-          }}
-          disabled={authorizeMut.isPending}
-        />
+        <FormField label="Enter code" htmlFor="accounts-code">
+          <OtpInput
+            value={code}
+            onChange={(next) => {
+              setCode(next)
+              if (next.length === 6) submitCode(next)
+            }}
+            disabled={authorizeMut.isPending}
+          />
+        </FormField>
         {error ? (
           <Text tone="text-danger" size="body-sm" role="alert">
             {error}
           </Text>
         ) : null}
-        <ResendTimer secondsLeft={start.isPending ? 30 : 0} onResend={resend} />
-        {/* Left-aligned with the rest of the form (A-14). The ghost button has 12px of inner padding, so
-            pull it back by that much and its LABEL lines up with "Didn't get it?" above. */}
-        <Flex justify="start">
-          <Button
-            variant="ghost"
-            size="sm"
-            style={{ marginInlineStart: -12 }}
-            onClick={() => {
-              setPhase('email')
-              setCode('')
-            }}
-          >
-            Use a different email
-          </Button>
+        <Button type="button" variant="primary" fullWidth loading={authorizeMut.isPending} disabled={code.length !== 6} onClick={() => submitCode(code)}>
+          Verify email
+        </Button>
+        <Flex justify="center">
+          <ResendTimer secondsLeft={start.isPending ? 24 : 0} onResend={resend} />
         </Flex>
+        <Text size="body-sm" tone="text-muted" align="center">
+          Wrong email?{' '}
+          <button
+            type="button"
+            onClick={() => { setPhase('email'); setCode('') }}
+            style={{ color: 'var(--color-text-link)', fontWeight: 600, background: 'none', border: 'none', padding: 0, cursor: 'pointer', font: 'inherit' }}
+          >
+            Change it
+          </button>
+        </Text>
       </Stack>
     </AuthCard>
   )

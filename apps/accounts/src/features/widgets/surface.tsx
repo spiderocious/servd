@@ -18,7 +18,7 @@ export function Surface({
   return (
     <div
       style={{
-        background: 'var(--color-panel)',
+        background: 'var(--color-panel-bg)',
         border: '1px solid var(--color-border)',
         borderRadius: 16,
         padding,

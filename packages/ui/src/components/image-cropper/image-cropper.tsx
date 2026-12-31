@@ -21,6 +21,8 @@ export interface ImageCropperProps {
   onCropped: (file: File) => void | Promise<void>
   /** Dialog heading. Default "Update your logo". */
   title?: string
+  /** Save-button label. Default "Save logo" (override for non-logo crops, e.g. "Save photo"). */
+  saveLabel?: string
   /** Accept filter for the initial picker. Default images only. */
   accept?: string
   /** Output edge length in px for the exported square (the crop is re-sampled to this). Default 512. */
@@ -61,6 +63,7 @@ export function ImageCropper({
   onClose,
   onCropped,
   title = 'Update your logo',
+  saveLabel = 'Save logo',
   accept = 'image/png,image/jpeg,image/webp',
   outputSize = 512,
   fileName = 'logo',
@@ -324,7 +327,7 @@ export function ImageCropper({
             Cancel
           </Button>
           <Button variant="primary" onClick={exportCrop} loading={working} disabled={!loaded}>
-            Save logo
+            {saveLabel}
           </Button>
         </div>
       </div>

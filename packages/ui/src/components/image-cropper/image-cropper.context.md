@@ -10,6 +10,7 @@ props:
   - { name: onClose, type: "() => void", default: undefined }
   - { name: onCropped, type: "(file: File) => void | Promise<void>", default: undefined }
   - { name: title, type: string, default: "Adjust your logo" }
+  - { name: saveLabel, type: string, default: "Save logo" }
   - { name: accept, type: string, default: "image/png,image/jpeg,image/webp" }
   - { name: outputSize, type: number, default: 512 }
   - { name: fileName, type: string, default: "logo" }

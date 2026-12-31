@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ApiError, ROUTES } from '@servd/core'
 import { signupIdentity } from '@servd/api'
-import { Button, Flex, FormField, Input, OtpInput, ResendTimer, Spinner, Stack, Text } from '@servd/ui'
+import { Button, Checkbox, Flex, FormField, Input, OtpInput, ResendTimer, Spinner, Stack, Text } from '@servd/ui'
 import { useMutation } from '@tanstack/react-query'
 import { Mail } from '@icons'
 import { AuthCard } from '../widgets/auth-card'
@@ -37,14 +37,21 @@ export function SignupScreen() {
   const [phase, setPhase] = useState<'details' | 'code'>('details')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
+  const [phone, setPhone] = useState('')
+  const [consent, setConsent] = useState(false)
   const [code, setCode] = useState('')
 
   const start = useSignupStart()
   const signup = useMutation({
-    mutationFn: (input: { email: string; name: string; code: string }) => signupIdentity(input),
+    mutationFn: (input: { email: string; name: string; phone?: string; code: string }) => signupIdentity(input),
   })
 
-  const detailsValid = name.trim() !== '' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+  // Phone is collected + validated (NG 10-digit local number) and saved on the identity — we just don't
+  // send an OTP to it (email-OTP-first). Optional-but-validated: blank is fine, junk is not.
+  const phoneDigits = phone.replace(/\D/g, '')
+  const phoneValid = phoneDigits === '' || phoneDigits.length === 10
+  const detailsValid =
+    name.trim() !== '' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) && phoneValid && consent
 
   function submitDetails(e: React.FormEvent) {
     e.preventDefault()
@@ -54,7 +61,7 @@ export function SignupScreen() {
 
   function submitCode(value: string) {
     signup.mutate(
-      { email: email.trim(), name: name.trim(), code: value },
+      { email: email.trim(), name: name.trim(), phone: phoneDigits ? `+234${phoneDigits}` : undefined, code: value },
       {
         onSuccess: (res) => {
           // Into the onboarding wizard with the identity token. A brand-new identity has no accesses, so
@@ -83,17 +90,17 @@ export function SignupScreen() {
     const error = messageFor(start.error)
     return (
       <AuthCard
-        title="Create your account"
-        subtitle="Set up your Servd account in a minute. We’ll email you a one-time code — no password needed."
-        headerAction={<HeaderLink to={loginHref}>Sign in</HeaderLink>}
+        title="Create your Servd account"
+        subtitle="Start your 14-day free trial. No card needed, and you’ll be taking orders today."
+        headerAction={<HeaderLink to={loginHref}>Log in</HeaderLink>}
       >
         <form onSubmit={submitDetails} noValidate>
           <Stack gap={5}>
-            <FormField label="Your name" htmlFor="su-owner">
+            <FormField label="Full name" htmlFor="su-owner">
               <Input
                 id="su-owner"
                 autoFocus
-                placeholder="e.g. Ada Okafor"
+                placeholder="Adaeze Okafor"
                 value={name}
                 autoComplete="name"
                 onChange={(e) => setName(e.target.value)}
@@ -104,19 +111,48 @@ export function SignupScreen() {
                 id="su-email"
                 type="email"
                 autoComplete="email"
-                placeholder="you@restaurant.ng"
+                placeholder="adaeze@peppersoupvilla.ng"
                 value={email}
                 leftElement={<Mail size={16} aria-hidden="true" />}
                 onChange={(e) => setEmail(e.target.value)}
               />
             </FormField>
+            <FormField
+              label="Phone number"
+              htmlFor="su-phone"
+              hint="We’ll text you when a big order comes in."
+              error={phone.trim() !== '' && !phoneValid ? 'Enter a valid 10-digit number' : undefined}
+            >
+              <Input
+                id="su-phone"
+                type="tel"
+                inputMode="numeric"
+                autoComplete="tel"
+                placeholder="803 412 7781"
+                value={phone}
+                leftElement={<Text size="body-sm" tone="text-muted">+234</Text>}
+                onChange={(e) => setPhone(e.target.value)}
+              />
+            </FormField>
+            <Checkbox
+              checked={consent}
+              onChange={(e) => setConsent(e.target.checked)}
+              label={
+                <>
+                  I agree to Servd’s{' '}
+                  <a href="/terms" style={{ color: 'var(--color-text-link)', fontWeight: 500 }}>Terms of service</a>
+                  {' '}and{' '}
+                  <a href="/privacy" style={{ color: 'var(--color-text-link)', fontWeight: 500 }}>Privacy policy</a>
+                </>
+              }
+            />
             <Button type="submit" variant="primary" fullWidth loading={start.isPending} disabled={!detailsValid}>
-              Send code
+              Create account
             </Button>
-            <Text size="body-sm" tone="text-muted">
+            <Text size="body-sm" tone="text-muted" align="center">
               Already have an account?{' '}
               <Link to={loginHref} style={{ color: 'var(--color-text-link)', fontWeight: 500 }}>
-                Sign in
+                Log in
               </Link>
             </Text>
           </Stack>
@@ -127,27 +163,49 @@ export function SignupScreen() {
 
   const error = messageFor(signup.error)
   return (
-    <AuthCard title="Enter your code" subtitle={<>We sent a 6-digit code to <strong>{email.trim()}</strong>.</>}>
+    <AuthCard
+      title="Check your email"
+      subtitle={<>We sent a 6-digit code to <strong>{email.trim()}</strong>. It expires in 10 minutes.</>}
+    >
       <Stack gap={5}>
-        <OtpInput
-          value={code}
-          onChange={(next) => {
-            setCode(next)
-            if (next.length === 6) submitCode(next)
-          }}
-          disabled={signup.isPending}
-        />
+        <FormField label="Enter code" htmlFor="su-code">
+          <OtpInput
+            value={code}
+            onChange={(next) => {
+              setCode(next)
+              if (next.length === 6) submitCode(next)
+            }}
+            disabled={signup.isPending}
+          />
+        </FormField>
         {error ? (
           <Text tone="text-danger" size="body-sm" role="alert">
             {error}
           </Text>
         ) : null}
-        <ResendTimer secondsLeft={start.isPending ? 30 : 0} onResend={resend} />
-        <Flex justify="start">
-          <Button variant="ghost" size="sm" style={{ marginInlineStart: -12 }} onClick={() => { setPhase('details'); setCode('') }}>
-            Use a different email
-          </Button>
+        <Button
+          type="button"
+          variant="primary"
+          fullWidth
+          loading={signup.isPending}
+          disabled={code.length !== 6}
+          onClick={() => submitCode(code)}
+        >
+          Verify email
+        </Button>
+        <Flex justify="center">
+          <ResendTimer secondsLeft={start.isPending ? 24 : 0} onResend={resend} />
         </Flex>
+        <Text size="body-sm" tone="text-muted" align="center">
+          Wrong email?{' '}
+          <button
+            type="button"
+            onClick={() => { setPhase('details'); setCode('') }}
+            style={{ color: 'var(--color-text-link)', fontWeight: 600, background: 'none', border: 'none', padding: 0, cursor: 'pointer', font: 'inherit' }}
+          >
+            Change it
+          </button>
+        </Text>
       </Stack>
     </AuthCard>
   )

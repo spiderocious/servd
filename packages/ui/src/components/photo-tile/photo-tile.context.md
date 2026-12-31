@@ -14,6 +14,7 @@ props:
   - { name: size, type: number, default: "132" }
   - { name: label, type: string, default: "Add photo" }
   - { name: cropperTitle, type: string, default: "Adjust your photo" }
+  - { name: cropperSaveLabel, type: string, default: "Save photo" }
   - { name: outputSize, type: number, default: "800" }
   - { name: alt, type: string, default: "Photo" }
   - { name: disabled, type: boolean, default: "false" }
