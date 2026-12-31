@@ -115,3 +115,24 @@ export function useCreateCategory(groupId: string) {
     onSuccess: () => void qc.invalidateQueries({ queryKey: menuKeys.categories(groupId) }),
   })
 }
+
+/**
+ * Rename a menu group (sprint 019 B2). The backend PATCH takes the full GroupInput, so we merge the
+ * new name onto the group's existing fields (branch/color/zOrder/live/schedule) to avoid wiping them.
+ * Invalidates the groups list so the header + Menus list re-render with the new name.
+ */
+export function useRenameGroup() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ group, name }: { group: MenuGroup; name: string }) =>
+      apiClient.patch<MenuGroup>(EP.OWNER_MENU_GROUP(group.id), {
+        branchId: group.branchId,
+        name: name.trim(),
+        color: group.color,
+        zOrder: group.zOrder,
+        live: group.live,
+        schedule: group.schedule || '[]',
+      }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: menuKeys.groups() }),
+  })
+}

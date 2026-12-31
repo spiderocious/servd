@@ -21,7 +21,7 @@ import type { CallReasonView } from '../../data/types'
 import { useCart, useMenu } from '../../data/use-cart'
 import { useWaiterCall } from '../../data/use-waiter-call'
 import { useGuestOrders } from '../../data/use-guest-orders'
-import { useGuestName } from '../../data/use-guest-name'
+import { useGuestDetails } from '../../data/use-guest-details'
 import { QrScanner } from '../entry'
 import { MealView } from './widgets/meal-view'
 import { Basket } from './widgets/basket'
@@ -33,7 +33,7 @@ import { CategoryNav } from './widgets/category-nav'
 import { filterMenu } from './helpers/filter-menu'
 import { tableDisplayName } from './helpers/table-name'
 import { AppearanceControl } from './widgets/appearance-control'
-import { NameGate } from './widgets/name-gate'
+import { GuestDetailsGate } from './widgets/guest-details-gate'
 
 type Overlay = 'none' | 'cart' | 'summary' | 'meal'
 
@@ -90,7 +90,7 @@ export function MenuScreen({ demo = false }: { demo?: boolean } = {}) {
   const menu = useMenu(tableToken, { demo })
   const cart = useCart(tableToken, menu.getItem, menu.hasItem, menu.status === 'ready')
   const guestOrders = useGuestOrders(demo ? undefined : tableToken)
-  const guestName = useGuestName()
+  const guestDetails = useGuestDetails()
   const { call, request, callAgain, cancel, reset } = useWaiterCall(demo ? undefined : tableToken)
 
   const [callReasons, setCallReasons] = useState<CallReasonView[]>([])
@@ -337,7 +337,8 @@ export function MenuScreen({ demo = false }: { demo?: boolean } = {}) {
           tableToken={tableToken}
           demo={demo}
           cart={cart}
-          guestName={menu.requireGuestName ? guestName.name : ''}
+          guestName={menu.requireGuestName ? guestDetails.name : ''}
+          guestPhone={menu.requireGuestName ? guestDetails.phone : ''}
           getItem={menu.getItem}
           onBack={() => setOverlay('cart')}
           onPlaced={(ref) => {
@@ -347,10 +348,15 @@ export function MenuScreen({ demo = false }: { demo?: boolean } = {}) {
         />
       )}
 
-      {/* The owner turned on "Ask for the guest's name before ordering": gate the menu until one is saved
-          (after the welcome card, so two modals never stack). */}
-      {!demo && welcomed && menu.requireGuestName && !guestName.name && (
-        <NameGate restaurantName={menu.business?.name ?? ''} onSave={guestName.save} />
+      {/* The owner turned on "Ask for guest details": a one-time consent step for name + phone (both
+          optional, skippable). Shown after the welcome card so two modals never stack, and only until the
+          guest has answered once on this device (shared or skipped). */}
+      {!demo && welcomed && menu.requireGuestName && !guestDetails.seen && (
+        <GuestDetailsGate
+          restaurantName={menu.business?.name ?? ''}
+          onSave={guestDetails.save}
+          onSkip={guestDetails.skip}
+        />
       )}
 
       <CallFlow

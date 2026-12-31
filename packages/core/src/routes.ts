@@ -61,6 +61,8 @@ export const ROUTES = {
     MENU_GROUP_CATEGORIES: route("menu/:groupId/categories", OWNER_BASE),
     MENU_GROUP_ADDONS: route("menu/:groupId/add-ons", OWNER_BASE),
     TABLES: route("tables", OWNER_BASE),
+    CUSTOMERS: route("customers", OWNER_BASE),
+    CUSTOMER_DETAIL: route("customers/:phone", OWNER_BASE),
     REPORTS: route("reports", OWNER_BASE),
     REPORTS_SALES: route("reports/sales", OWNER_BASE),
     REPORTS_ORDERS: route("reports/orders", OWNER_BASE),

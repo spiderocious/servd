@@ -12,6 +12,7 @@ export interface TableDraft {
   qr: QrStyle
   note: string
   requireGuestName: boolean
+  payTiming: 'before' | 'after'
   menuGroupIds: string[]
 }
 
@@ -28,6 +29,7 @@ function fromTable(t: OwnerTable): TableDraft {
     qr: { ...qr, label: qr.label || t.label },
     note: t.note ?? '',
     requireGuestName: t.requireGuestName ?? false,
+    payTiming: t.payTiming ?? 'after',
     menuGroupIds: [...(t.menuGroupIds ?? [])],
   }
 }
@@ -98,6 +100,7 @@ export function useTableDraft(table: OwnerTable): TableDraftApi {
       const patch: TableUpdate = {}
       if (next.note !== prev.note) patch.note = next.note
       if (next.requireGuestName !== prev.requireGuestName) patch.requireGuestName = next.requireGuestName
+      if (next.payTiming !== prev.payTiming) patch.payTiming = next.payTiming
       if (!sameStyle(next.qr, prev.qr)) {
         // Only store a custom QR label; one equal to the table's name follows renames.
         patch.qrStyle = { ...next.qr, label: next.qr.label === table.label ? '' : next.qr.label }
@@ -118,6 +121,7 @@ export function useTableDraft(table: OwnerTable): TableDraftApi {
             ...prev,
             note: next.note,
             requireGuestName: next.requireGuestName,
+            payTiming: next.payTiming,
             qr: next.qr,
             menuGroupIds: next.menuGroupIds,
             slug: slugChanged ? next.slug : prev.slug,

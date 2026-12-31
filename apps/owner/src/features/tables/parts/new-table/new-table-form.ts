@@ -14,6 +14,7 @@ export interface NewTableForm {
   menuGroupsTouched: boolean
   acceptOrders: boolean
   requireGuestName: boolean
+  payTiming: 'before' | 'after'
   qr: QrStyle
 }
 
@@ -27,6 +28,7 @@ export function initialNewTableForm(): NewTableForm {
     menuGroupsTouched: false,
     acceptOrders: true,
     requireGuestName: false,
+    payTiming: 'after',
     qr: { ...DEFAULT_QR_STYLE },
   }
 }

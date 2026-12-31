@@ -73,6 +73,7 @@ export function NewTableSheet({ areas, branchId, branchName, onClose, onCreated 
           slug,
           qrStyle: form.qr,
           requireGuestName: form.requireGuestName,
+          payTiming: form.payTiming,
         },
         menuGroupIds: form.menuGroupsTouched ? form.menuGroupIds : [],
         acceptOrders: form.acceptOrders,

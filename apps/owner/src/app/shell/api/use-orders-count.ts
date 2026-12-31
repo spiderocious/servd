@@ -1,6 +1,17 @@
 import { useEffect } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiClient, EP, sseClient } from '@servd/api'
+import { playChime } from '@servd/ui'
+
+/** The owner sound preference lives in localStorage under this key (see use-sound.ts). Read directly
+ * here so the SSE handler can decide whether to chime without threading the hook through. */
+function soundOn(): boolean {
+  try {
+    return window.localStorage.getItem('servd.owner.sound') !== 'off'
+  } catch {
+    return false
+  }
+}
 
 /** Query key for the live incoming-orders count (the Orders nav badge). */
 export const ordersCountKey = (branchId: string) => ['owner', 'orders-count', branchId] as const
@@ -30,8 +41,12 @@ export function useOrdersCount(branchId: string | null | undefined): number {
     const invalidate = () => {
       void queryClient.invalidateQueries({ queryKey: ordersCountKey(id) })
     }
+    const onNewOrder = () => {
+      invalidate()
+      if (soundOn()) playChime('order')
+    }
     const unsubs = [
-      sseClient.subscribe('order.order.created', invalidate),
+      sseClient.subscribe('order.order.created', onNewOrder),
       sseClient.subscribe('order.order.status_changed', invalidate),
     ]
     return () => unsubs.forEach((u) => u())

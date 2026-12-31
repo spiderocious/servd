@@ -1,0 +1,27 @@
+{
+  "name": "partner",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/partner/src",
+  "projectType": "application",
+  "tags": ["type:app", "scope:app"],
+  "targets": {
+    "dev": {
+      "command": "vite --port 5179",
+      "options": { "cwd": "apps/partner" }
+    },
+    "build": {
+      "command": "vite build",
+      "options": { "cwd": "apps/partner" }
+    },
+    "typecheck": {
+      "command": "tsc -p apps/partner/tsconfig.json --noEmit"
+    },
+    "lint": {
+      "command": "eslint apps/partner/src"
+    },
+    "test": {
+      "command": "vitest run",
+      "options": { "cwd": "apps/partner" }
+    }
+  }
+}

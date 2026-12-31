@@ -4,7 +4,7 @@ import { ApiError, ROUTES, resolveError } from '@servd/core'
 import { Box, Center, ErrorState, Spinner, Stack, Text, useToast } from '@servd/ui'
 import { useOpenMenuPreview } from '@servd/api'
 import { useMenuCategories, useMenuGroups, useMenuItems } from './api/use-menu-group'
-import { useDeleteItem, useDuplicateItem, useUpdateItem } from './api/use-menu-group'
+import { useDeleteItem, useDuplicateItem, useUpdateItem, useRenameGroup } from './api/use-menu-group'
 import { GroupHeader } from './parts/group-header'
 import { MenuGroupTools } from './parts/menu-group-tools'
 import { AllItemsTable } from './parts/all-items-table'
@@ -91,6 +91,7 @@ export function MenuGroupScreen() {
   const update = useUpdateItem(groupId)
   const duplicate = useDuplicateItem(groupId)
   const remove = useDeleteItem(groupId)
+  const renameGroup = useRenameGroup()
 
   const group = useMemo(() => groupsQ.data?.find((g) => g.id === groupId) ?? null, [groupsQ.data, groupId])
   const items = itemsQ.data ?? []
@@ -169,6 +170,13 @@ export function MenuGroupScreen() {
         onPreview={() => preview.open(groupId, { onError: (e) => errToast(e, 'Could not open the guest preview.') })}
         onTypeIn={() => addManual()}
         onSnap={() => navigate(ROUTES.OWNER.MENU_AI_SNAP_PHOTOS.absPath, { state: { groupId } })}
+        renaming={renameGroup.isPending}
+        onRename={(next) =>
+          renameGroup.mutate(
+            { group, name: next },
+            { onError: (e) => errToast(e, 'Could not rename the menu group.') },
+          )
+        }
       />
 
       <MenuGroupTools

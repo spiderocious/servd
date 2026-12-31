@@ -40,6 +40,12 @@ const MoreScreen = lazy(() =>
 const TablesScreen = lazy(() =>
   import('../features/tables').then((m) => ({ default: m.TablesScreen })),
 )
+const CustomersScreen = lazy(() =>
+  import('../features/customers').then((m) => ({ default: m.CustomersScreen })),
+)
+const CustomerDetailScreen = lazy(() =>
+  import('../features/customers').then((m) => ({ default: m.CustomerDetailScreen })),
+)
 const OrdersScreen = lazy(() =>
   import('../features/orders').then((m) => ({ default: m.OrdersScreen })),
 )
@@ -164,6 +170,8 @@ export function OwnerRouter() {
             <Route path={R.MENU_GROUP_CATEGORIES.relativePath} element={<MenuGroupScreen />} />
             <Route path={R.MENU_GROUP_ADDONS.relativePath} element={<MenuGroupScreen />} />
             <Route path={R.TABLES.relativePath} element={<TablesScreen />} />
+            <Route path={R.CUSTOMERS.relativePath} element={<CustomersScreen />} />
+            <Route path={R.CUSTOMER_DETAIL.relativePath} element={<CustomerDetailScreen />} />
             <Route path={R.MORE.relativePath} element={<MoreScreen />} />
             <Route path={R.PAYOUTS.relativePath} element={<FinanceSalesScreen />} />
             <Route path={R.PAYOUT_REQUESTS.relativePath} element={<PayoutRequestsScreen />} />

@@ -120,10 +120,17 @@ async function request<T>(
   // skipAuth) carries the admin token, never the owner/staff access token. Admin has no refresh
   // token, so the 401→refresh→retry dance below is owner/staff-only.
   const isAdminPath = path.startsWith('/admin/') || path === '/admin'
+  // The referral partner app (aud:partner) is likewise a separate realm: authed `/partner/*` paths
+  // carry the partner token. The public sign-up/login endpoints pass skipAuth, so they are unaffected.
+  const isPartnerPath = path.startsWith('/partner/') || path === '/partner'
 
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
   if (!options.skipAuth) {
-    const token = isAdminPath ? tokenStore.getAdminToken() : tokenStore.getAccessToken()
+    const token = isAdminPath
+      ? tokenStore.getAdminToken()
+      : isPartnerPath
+        ? tokenStore.getPartnerToken()
+        : tokenStore.getAccessToken()
     if (token) headers['Authorization'] = `Bearer ${token}`
   }
   if (options.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey

@@ -1,6 +1,17 @@
 import { useEffect } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiClient, EP, sseClient, useAuth } from '@servd/api'
+import { playChime } from '@servd/ui'
+
+/** Waiter notification-sound preference (localStorage; defaults on). A new waiter call and a new order
+ * each play a distinct tone. */
+function waiterSoundOn(): boolean {
+  try {
+    return window.localStorage.getItem('servd.waiter.sound') !== 'off'
+  } catch {
+    return false
+  }
+}
 import type {
   CallView,
   FloorTableRow,
@@ -127,13 +138,21 @@ export function useWaiterLiveSync(branchId: string | null) {
         void qc.invalidateQueries({ queryKey: waiterKeys.floor(branchId) })
       }, 150)
     }
+    const onNewCall = () => {
+      bump()
+      if (waiterSoundOn()) playChime('call')
+    }
+    const onNewOrder = () => {
+      bump()
+      if (waiterSoundOn()) playChime('order')
+    }
     const unsubs = [
-      sseClient.subscribe('call.call.created', bump),
+      sseClient.subscribe('call.call.created', onNewCall),
       sseClient.subscribe('call.call.accepted', bump),
       sseClient.subscribe('call.call.passed', bump),
       sseClient.subscribe('call.call.done', bump),
       sseClient.subscribe('call.call.cancelled', bump),
-      sseClient.subscribe('order.order.created', bump),
+      sseClient.subscribe('order.order.created', onNewOrder),
       sseClient.subscribe('order.order.status_changed', bump),
     ]
     return () => {

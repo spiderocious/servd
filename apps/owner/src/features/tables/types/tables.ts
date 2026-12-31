@@ -25,6 +25,8 @@ export interface OwnerTable {
   qrStyle?: QrStyle
   /** The table asks guests for their name before an order. */
   requireGuestName?: boolean
+  /** When guests pay: 'before' (prepaid in-app) or 'after' (dine-in default). Sprint 019 S1. */
+  payTiming?: 'before' | 'after'
 }
 
 export type QrFrameOption = 'none' | 'card' | 'tent' | 'sticker'
@@ -86,6 +88,7 @@ export interface TableInput {
   slug?: string | null
   qrStyle?: QrStyle
   requireGuestName?: boolean
+  payTiming?: 'before' | 'after'
 }
 
 /** PATCH /owner/tables/:id body — the editable fields (the details modal autosaves these). */
@@ -98,4 +101,5 @@ export interface TableUpdate {
   slug?: string
   qrStyle?: QrStyle
   requireGuestName?: boolean
+  payTiming?: 'before' | 'after'
 }

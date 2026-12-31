@@ -1,4 +1,4 @@
-import { Box, Stack, Text } from '@servd/ui'
+import { Box, FieldLabel, Select, Stack, Text } from '@servd/ui'
 import type { TableMenuGroup } from '../../api/use-tables'
 import { MenuGroupChecklist } from '../../widgets/menu-group-checklist'
 import { SwitchRow } from '../../widgets/switch-row'
@@ -37,11 +37,28 @@ export function StepOrdering({ form, groups, selectedGroupIds, summary, onChange
       </Box>
 
       <SwitchRow
-        label="Ask for the guest’s name before ordering"
-        help="Guests type their name before they can place an order, so staff know who it's for."
+        label="Ask for guest details"
+        help="Guests are invited to share their name and phone when ordering — both optional, and they see why before they share. Appears in Customers."
         checked={form.requireGuestName}
         onChange={(requireGuestName) => onChange({ requireGuestName })}
       />
+
+      <Stack gap={2}>
+        <FieldLabel
+          htmlFor="new-table-pay-timing"
+          help="“After service” is the dine-in default. “Before service” asks guests to pay in-app before the kitchen gets the order."
+        >
+          When guests pay
+        </FieldLabel>
+        <Select
+          id="new-table-pay-timing"
+          value={form.payTiming}
+          onChange={(e) => onChange({ payTiming: e.target.value === 'before' ? 'before' : 'after' })}
+        >
+          <option value="after">After service</option>
+          <option value="before">Before service</option>
+        </Select>
+      </Stack>
 
       <Text size="xs" tone="text-muted">
         You can change these any time from the table’s QR page.

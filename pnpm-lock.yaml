@@ -220,6 +220,27 @@ importers:
         specifier: ^7.18.7
         version: 7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
 
+  apps/partner:
+    dependencies:
+      '@servd/api':
+        specifier: workspace:*
+        version: link:../../packages/api
+      '@servd/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@servd/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+      react-router-dom:
+        specifier: ^7.18.7
+        version: 7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+
   apps/ui-preview:
     dependencies:
       '@servd/core':

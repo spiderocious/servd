@@ -234,6 +234,23 @@ export const EP = {
   // GAP 3: staff-reachable table list (take-orders) for real labels on Kitchen/Waiter boards.
   STAFF_BRANCH_TABLES: (branchId: string) => `/staff/branches/${branchId}/tables`,
 
+  /* Customers section (sprint 019 F3) — phone-grouped guests who shared their details. The :phone
+   * segment is URL-encoded by the caller (phones can contain '+'). */
+  OWNER_CUSTOMERS: '/owner/customers',
+  OWNER_CUSTOMER: (phone: string) => `/owner/customers/${encodeURIComponent(phone)}`,
+  OWNER_CUSTOMER_ORDERS: (phone: string) => `/owner/customers/${encodeURIComponent(phone)}/orders`,
+  OWNER_CUSTOMER_USUAL: (phone: string) => `/owner/customers/${encodeURIComponent(phone)}/usual`,
+  OWNER_CUSTOMER_NOTES: (phone: string) => `/owner/customers/${encodeURIComponent(phone)}/notes`,
+
+  /* Referral partner app (sprint 019 F2, aud:partner). Public sign-up/login + authed dashboard/profile. */
+  PARTNER_SIGNUP: '/partner/signup',
+  PARTNER_LOGIN_START: '/partner/login/start',
+  PARTNER_LOGIN_VERIFY: '/partner/login/verify',
+  PARTNER_ME: '/partner/me',
+  PARTNER_DASHBOARD: '/partner/dashboard',
+  PARTNER_PROFILE: '/partner/profile',
+  PARTNER_CLOSE: '/partner/close',
+
   /** FLAG-14: presigned upload target; kind/contentType/filename in, uploadUrl+publicUrl out. */
   OWNER_UPLOADS: '/owner/uploads',
 

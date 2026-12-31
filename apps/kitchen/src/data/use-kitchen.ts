@@ -1,6 +1,16 @@
 import { useEffect } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiClient, EP, sseClient, useAuth } from '@servd/api'
+import { playChime } from '@servd/ui'
+
+/** Kitchen notification-sound preference (localStorage; defaults on). A new order plays the order tone. */
+function kitchenSoundOn(): boolean {
+  try {
+    return window.localStorage.getItem('servd.kitchen.sound') !== 'off'
+  } catch {
+    return false
+  }
+}
 import type {
   AvailabilityInput,
   KitchenItemView,
@@ -126,8 +136,12 @@ export function useKitchenLiveSync(branchId: string | null) {
         qc.invalidateQueries({ queryKey: kitchenKeys.tickets(branchId) })
       }, 150)
     }
+    const onNewOrder = () => {
+      refresh()
+      if (kitchenSoundOn()) playChime('order')
+    }
     const unsubs = [
-      sseClient.subscribe('order.order.created', refresh),
+      sseClient.subscribe('order.order.created', onNewOrder),
       sseClient.subscribe('order.order.status_changed', refresh),
       sseClient.subscribe('order.ticket.updated', refresh),
     ]

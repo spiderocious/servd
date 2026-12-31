@@ -17,6 +17,11 @@ let listeners: Array<() => void> = []
 // a separate store) so the single apiClient module can read whichever token a request needs.
 let adminToken: string | null = null
 
+// The referral partner app (aud:partner) is a separate auth realm too: a single opaque session token,
+// no refresh (OTP re-login on expiry), in its own slot so it never collides with the owner/admin
+// tokens. apiClient picks it for `/partner/*` paths.
+let partnerToken: string | null = null
+
 export const tokenStore = {
   getAccessToken(): string | null {
     return accessToken
@@ -49,6 +54,19 @@ export const tokenStore = {
   },
   clearAdmin() {
     adminToken = null
+    listeners.forEach((l) => l())
+  },
+
+  // ── Partner realm (aud:partner): a single opaque token, no refresh. ──
+  getPartnerToken(): string | null {
+    return partnerToken
+  },
+  setPartnerToken(token: string) {
+    partnerToken = token
+    listeners.forEach((l) => l())
+  },
+  clearPartner() {
+    partnerToken = null
     listeners.forEach((l) => l())
   },
 

@@ -11,6 +11,7 @@ import {
   ClipboardList,
   Utensils,
   QrCode,
+  Users,
   Wallet,
   BarChart2,
   Settings,
@@ -35,6 +36,7 @@ const NAV: NavEntry[] = [
   { label: 'Orders', icon: <ClipboardList size={16} />, path: ROUTES.OWNER.ORDERS.absPath },
   { label: 'Menus', icon: <Utensils size={16} />, path: ROUTES.OWNER.MENU.absPath, end: true },
   { label: 'Tables & QR', icon: <QrCode size={16} />, path: ROUTES.OWNER.TABLES.absPath },
+  { label: 'Customers', icon: <Users size={16} />, path: ROUTES.OWNER.CUSTOMERS.absPath },
   { label: 'Finance', icon: <Wallet size={16} />, path: ROUTES.OWNER.PAYOUTS.absPath },
   {
     label: 'Reports',

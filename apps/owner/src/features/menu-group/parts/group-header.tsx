@@ -5,6 +5,7 @@ import { Clock, Eye, Plus } from '@icons'
 import { scheduleLabel } from '@servd/core'
 import type { MenuGroup } from '../types/menu'
 import { MetaPill } from '../widgets/meta-pill'
+import { EditableGroupTitle } from './editable-group-title'
 
 /**
  * The menu-group page header: breadcrumb → title + live badge → schedule meta pill, with trailing
@@ -17,12 +18,16 @@ export function GroupHeader({
   onPreview,
   onTypeIn,
   onSnap,
+  onRename,
+  renaming = false,
 }: {
   group: MenuGroup
   onBreadcrumb: () => void
   onPreview: () => void
   onTypeIn: () => void
   onSnap: () => void
+  onRename?: (next: string) => void
+  renaming?: boolean
 }) {
   const addItems: MenuItem[] = [
     { label: 'Type dishes in', onSelect: onTypeIn },
@@ -44,9 +49,13 @@ export function GroupHeader({
         </Text>
       </Row>
       <Row gap={3} align="center">
-        <Text as="h1" size="display" weight="medium">
-          {group.name}
-        </Text>
+        {onRename ? (
+          <EditableGroupTitle name={group.name} saving={renaming} onRename={onRename} />
+        ) : (
+          <Text as="h1" size="display" weight="medium">
+            {group.name}
+          </Text>
+        )}
         <Badge variant={group.live ? 'positive' : 'default'}>{group.live ? 'Live' : 'Not live'}</Badge>
       </Row>
       <Box>

@@ -112,11 +112,27 @@ export function DetailsFields({ groups, draftApi, domain, accepting, onAccepting
           onChange={onAcceptingChange}
         />
         <SwitchRow
-          label="Ask for the guest’s name before ordering"
-          help="Guests type their name before they can place an order, so staff know who it's for."
+          label="Ask for guest details"
+          help="Guests are invited to share their name and phone when ordering — both optional, and they see why before they share. Appears in Customers."
           checked={draft.requireGuestName}
           onChange={(requireGuestName) => update({ requireGuestName })}
         />
+        <Stack gap={2}>
+          <FieldLabel
+            htmlFor="details-pay-timing"
+            help="“After service” is the dine-in default. “Before service” asks guests to pay in-app before the kitchen gets the order."
+          >
+            When guests pay
+          </FieldLabel>
+          <Select
+            id="details-pay-timing"
+            value={draft.payTiming}
+            onChange={(e) => update({ payTiming: e.target.value === 'before' ? 'before' : 'after' })}
+          >
+            <option value="after">After service</option>
+            <option value="before">Before service</option>
+          </Select>
+        </Stack>
       </Stack>
     </Stack>
   )

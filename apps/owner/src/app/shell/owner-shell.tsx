@@ -17,6 +17,7 @@ const TITLES: ReadonlyArray<readonly [string, string]> = [
   [ROUTES.OWNER.SETTINGS.absPath, 'Settings'],
   [ROUTES.OWNER.REPORTS.absPath, 'Reports'],
   [ROUTES.OWNER.PAYOUTS.absPath, 'Finance'],
+  [ROUTES.OWNER.CUSTOMERS.absPath, 'Customers'],
   [ROUTES.OWNER.TABLES.absPath, 'Tables & QR'],
   [ROUTES.OWNER.MENU.absPath, 'Menus'],
   [ROUTES.OWNER.ORDERS.absPath, 'Orders'],
