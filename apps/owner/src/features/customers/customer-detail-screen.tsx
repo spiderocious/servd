@@ -4,13 +4,13 @@ import { ROUTES } from '@servd/core'
 import {
   Box,
   Button,
+  FilterTabs,
   Grid,
   QueryState,
   Row,
   Spacer,
   Stack,
   StatCard,
-  Tabs,
   Text,
   useToast,
 } from '@servd/ui'
@@ -121,20 +121,22 @@ export function CustomerDetailScreen() {
                 <StatCard label="Last order" value={formatWhenTime(c.lastOrder)} />
               </Grid>
 
-              <Tabs
+              <FilterTabs<TabId>
                 label="Customer detail"
                 value={tab}
-                onChange={(id) => setTab(id as TabId)}
+                onChange={setTab}
                 tabs={[
                   { id: 'orders', label: 'Order history', count: c.visits },
-                  { id: 'usual', label: 'Usually orders' },
-                  { id: 'notes', label: 'Notes' },
+                  { id: 'usual', label: 'Usually orders', count: c.usualCount },
+                  { id: 'notes', label: 'Notes', count: c.notesCount },
                   { id: 'details', label: 'Details' },
                 ]}
               />
 
               {tab === 'orders' ? <OrderHistoryTab phone={phone} /> : null}
-              {tab === 'usual' ? <UsualOrdersTab phone={phone} /> : null}
+              {tab === 'usual' ? (
+                <UsualOrdersTab phone={phone} averageOrder={c.averageOrder} />
+              ) : null}
               {tab === 'notes' ? <NotesTab phone={phone} /> : null}
               {tab === 'details' ? (
                 <DetailsTab customer={c} onDelete={() => setConfirmOpen(true)} />

@@ -26,7 +26,13 @@ export interface CustomerHeader {
   name: string
   status: 'new' | 'returning'
   firstVisit: string
+  /** Table label of the guest's earliest order; "" when that first visit was takeaway. */
+  firstVisitTable: string
   visits: number
+  /** Distinct dishes (the "Usually orders" tab count). */
+  usualCount: number
+  /** Orders with a kitchen note (the "Notes" tab count). */
+  notesCount: number
   totalSpent: Money
   averageOrder: Money
   lastOrder: string
@@ -55,6 +61,8 @@ export interface CustomerOrders {
 export interface UsualItemRow {
   dish: string
   timesOrdered: number
+  /** The dish's most-frequent variation/modifier (e.g. "Beef · extra yaji"); "" if none. */
+  usualChoice: string
   spent: Money
   lastOrdered: string
   topPick: boolean

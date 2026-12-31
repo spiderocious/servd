@@ -1,14 +1,19 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
+import { Show } from 'meemaw'
 import { formatMoneyWhole } from '@servd/core'
-import { Badge, DataTable, QueryState, Stack, Text } from '@servd/ui'
+import { Badge, DataTable, LinkButton, QueryState, Row, Stack, Text } from '@servd/ui'
 import type { DataTableColumn } from '@servd/ui'
 import { useCustomerOrders } from '../api/use-customers'
 import type { CustomerOrderRow } from '../types/customers'
 import { formatWhenTime } from '../helpers/format-when'
 
-/** Detail tab · Order history (Figma 6329:117959): the customer's recent orders (first page). */
+/**
+ * Detail tab · Order history (Figma 6329:117959): the customer's recent orders. Shows the first page
+ * with "Showing N of M orders · View all"; "View all" reveals the remaining pages.
+ */
 export function OrderHistoryTab({ phone }: Readonly<{ phone: string }>) {
-  const query = useCustomerOrders(phone, 1)
+  const [page, setPage] = useState(1)
+  const query = useCustomerOrders(phone, page)
 
   const columns = useMemo<DataTableColumn<CustomerOrderRow>[]>(
     () => [
@@ -35,14 +40,26 @@ export function OrderHistoryTab({ phone }: Readonly<{ phone: string }>) {
       query={query}
       skeleton={<DataTable<CustomerOrderRow> columns={columns} rows={[]} rowKey={(o) => o.id} loading />}
     >
-      {(data) => (
-        <Stack gap={3}>
-          <DataTable<CustomerOrderRow> columns={columns} rows={data.orders} rowKey={(o) => o.id} />
-          <Text tone="text-muted" size="sm">
-            Showing {data.orders.length} of {data.total} orders
-          </Text>
-        </Stack>
-      )}
+      {(data) => {
+        const shownSoFar = (page - 1) * data.pageSize + data.orders.length
+        const hasMore = shownSoFar < data.total
+        return (
+          <Stack gap={3}>
+            <DataTable<CustomerOrderRow> columns={columns} rows={data.orders} rowKey={(o) => o.id} />
+            <Row gap={2} align="center">
+              <Text tone="text-muted" size="sm">
+                Showing {shownSoFar} of {data.total} orders
+              </Text>
+              <Show when={hasMore}>
+                <Text tone="text-muted" size="sm">
+                  ·
+                </Text>
+                <LinkButton onClick={() => setPage((p) => p + 1)}>View all</LinkButton>
+              </Show>
+            </Row>
+          </Stack>
+        )
+      }}
     </QueryState>
   )
 }

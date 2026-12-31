@@ -50,7 +50,7 @@ export function CustomersScreen() {
         cardTitle: true,
         cell: (c) => (
           <Row gap={2} align="center">
-            <Avatar name={c.name || c.phone} tone="brand" size="sm" />
+            <Avatar name={c.name || c.phone} tone="neutral" size="sm" />
             <Text weight="medium">{c.name || '—'}</Text>
           </Row>
         ),

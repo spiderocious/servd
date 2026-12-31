@@ -113,7 +113,7 @@ export interface ScreenRule {
   file: string
   route?: string
   /** Page name the frames live on. */
-  page: string
+  page: string | string[]
   /** Regexes over the frame name (breakpoint/theme stripped). First rule to match wins. */
   match: string[]
   /** Optional per-state reproduction recipes for the checks (§7.3). Key = state slug or "*". */
@@ -138,6 +138,9 @@ export interface MappingRules {
   ignoreFrames: string[]
   /** Figma component name (regex) → @servd/ui component name. */
   components: Array<{ match: string; ui: string }>
+  /** Per-frame corrections when a frame's name can't say it (e.g. two frames both named
+   * "Customer · Welcome · Web", one of them dark). Keyed by frame id. */
+  frameOverrides?: Record<string, { theme?: 'light' | 'dark'; breakpoint?: 'desktop' | 'tablet' | 'mobile'; state?: string }>
 }
 
 export interface ManifestScreen {
@@ -191,3 +194,7 @@ export interface LedgerItem {
   status: 'open' | 'applied' | 'wont-fix' | 'needs-design'
   note?: string
 }
+
+/** A rule's page(s) include this page name. */
+export const onPage = (rulePage: string | string[] | undefined, page: string): boolean =>
+  Array.isArray(rulePage) ? rulePage.includes(page) : rulePage === page

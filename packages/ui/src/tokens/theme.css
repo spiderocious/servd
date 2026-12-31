@@ -134,6 +134,52 @@
   --shadow-toast: var(--shadow-toast);
   --shadow-drawer: var(--shadow-drawer);
   --shadow-w-switch: var(--shadow-w-switch);
+
+  /* ── Component-scoped: WelcomeSheet (values below, outside tokens.css on purpose) ── */
+  --color-welcome-scrim: var(--welcome-scrim);
+  --color-welcome-card: var(--welcome-card);
+  --color-welcome-title: var(--welcome-title);
+  --color-welcome-body: var(--welcome-body);
+  --color-welcome-box: var(--welcome-box);
+  --color-welcome-pin-bg: var(--welcome-pin-bg);
+  --color-welcome-pin: var(--welcome-pin);
+  --color-welcome-cta: var(--welcome-cta);
+  --color-welcome-cta-hover: var(--welcome-cta-hover);
+  --color-welcome-cta-fg: var(--welcome-cta-fg);
+}
+
+/* `dark:` follows the app's theme attribute (tokens.css keys dark mode off [data-theme="dark"]), not the
+ * OS preference — a guest who picks Light on a dark phone gets light art too. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ── WelcomeSheet palette (Figma "Customer updates" · Welcome card 6244:107304 light / 6244:109286 dark).
+ * The redesigned guest welcome card carries a dark palette of its own that nothing else uses (checked
+ * across the whole Figma page), so it is scoped to this card instead of changing the shared tokens in
+ * tokens.css. Light values match the shared tokens except the body copy. */
+[data-theme="light"],
+:root {
+  --welcome-scrim: rgb(34 34 34 / 0.16);
+  --welcome-card: #ffffff;
+  --welcome-title: #1f1d1a;
+  --welcome-body: #5f5c56;
+  --welcome-box: #f5f5f4;
+  --welcome-pin-bg: #dce6fb;
+  --welcome-pin: #1e3a8a;
+  --welcome-cta: #1e3a8a;
+  --welcome-cta-hover: #1e40af;
+  --welcome-cta-fg: #ffffff;
+}
+[data-theme="dark"] {
+  --welcome-scrim: rgb(0 0 0 / 0.6);
+  --welcome-card: #141414;
+  --welcome-title: #ededec;
+  --welcome-body: #a8a6a0;
+  --welcome-box: #1f1f1f;
+  --welcome-pin-bg: #1b2645;
+  --welcome-pin: #8ea6f0;
+  --welcome-cta: #8ea6f0;
+  --welcome-cta-hover: #a3b6f3; /* no hover in the design — a step lighter than the fill */
+  --welcome-cta-fg: #0b1430;
 }
 
 /* ── Utilities ──

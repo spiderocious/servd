@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative } from 'node:path'
 import type { ComponentMeta, Config, Inventory, Manifest, ManifestScreen, MappingRules } from '../lib/contract.ts'
+import { onPage } from '../lib/contract.ts'
 import { log, readJson, readJsonOr, writeJson } from '../lib/io.ts'
 import { matchName, slug } from '../lib/parse-name.ts'
 import { P, WEB_ROOT } from '../lib/paths.ts'
@@ -37,14 +38,15 @@ export function map(cfg: Config, opts: { dryRun?: boolean } = {}): Manifest {
     const mn = matchName(f.name)
     if (ignore.some((re) => re.test(mn))) continue
     const page = pageName.get(f.pageId) ?? f.pageId
-    const hit = compiled.find(({ rule, res }) => rule.page === page && res.some((re) => re.test(mn)))
+    const hit = compiled.find(({ rule, res }) => onPage(rule.page, page) && res.some((re) => re.test(mn)))
     if (!hit) {
       framesWithoutCode.push({ id: f.id, name: f.name, page })
       continue
     }
     const s = screens.get(hit.rule.key)
     if (!s) continue
-    s.frames.push({ id: f.id, name: f.name, state: slug(f.parsed.state.join(' ')) || 'default', breakpoint: f.parsed.breakpoint, theme: f.parsed.theme })
+    const o = rules.frameOverrides?.[f.id]
+    s.frames.push({ id: f.id, name: f.name, state: o?.state ?? (slug(f.parsed.state.join(' ')) || 'default'), breakpoint: o?.breakpoint ?? f.parsed.breakpoint, theme: o?.theme ?? f.parsed.theme })
     const set = sectionsByKey.get(s.key) ?? new Set<string>()
     for (const sec of f.sections ?? []) set.add(sec)
     sectionsByKey.set(s.key, set)

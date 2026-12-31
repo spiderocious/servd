@@ -28,14 +28,14 @@ beforeAll(async () => {
 })
 beforeEach(() => window.sessionStorage.clear())
 
-describe('Welcome card (Figma 1:4533)', () => {
+describe('Welcome card (Figma 6244:107304)', () => {
   it('shows after a scan with the branch address, and Continue dismisses it for the visit', async () => {
     const view = renderMenu('T9')
     const card = await screen.findByRole('dialog', { name: 'Welcome to The Peppersoup Villa' }, { timeout: 5000 })
-    expect(card).toHaveTextContent('Your current location')
+    expect(card).toHaveTextContent('You’re at Table 2')
     expect(card).toHaveTextContent('12 Bodija Market Road, Bodija, Ibadan')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    await userEvent.click(screen.getByRole('button', { name: 'See the menu' }))
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /Welcome to/ })).not.toBeInTheDocument())
 
     // a refresh within the same visit does not show it again

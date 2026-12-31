@@ -17,7 +17,10 @@ export function DetailsTab({
           <Stack gap={1}>
             <Text weight="medium">{customer.name || '—'}</Text>
             <Text>{customer.phone}</Text>
-            <Text tone="text-muted">First visit · {formatWhen(customer.firstVisit)}</Text>
+            <Text tone="text-muted">
+              First visit · {formatWhen(customer.firstVisit)}
+              {customer.firstVisitTable ? ` at ${customer.firstVisitTable}` : ''}
+            </Text>
             <Text tone="text-muted">Shared through · Ask for guest details</Text>
           </Stack>
         </Stack>

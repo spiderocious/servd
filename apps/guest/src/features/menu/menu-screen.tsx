@@ -52,6 +52,7 @@ type Overlay = 'none' | 'cart' | 'summary' | 'meal'
  * @figma-frame 2036:3458 menu-with-call-waiter-and-theme/desktop/light
  * @figma-frame 1:4611 shop-closed/desktop/light
  * @figma-frame 1:4015 welcome/desktop/light
+ * @figma-frame 6244:106785 welcome/desktop/light
  * @figma-frame 6:14825 menu/mobile/light
  * @figma-frame 6:15158 menu-items-in-basket/mobile/light
  * @figma-frame 105:25792 menu-order-in-progress/mobile/light
@@ -63,6 +64,7 @@ type Overlay = 'none' | 'cart' | 'summary' | 'meal'
  * @figma-frame 2033:493 menu-with-call-waiter-and-theme/desktop/dark
  * @figma-frame 2016:4369 shop-closed/desktop/dark
  * @figma-frame 2016:3796 welcome/desktop/dark
+ * @figma-frame 6244:108767 welcome/desktop/dark
  * @figma-frame 2015:726 menu/mobile/dark
  * @figma-frame 2016:6685 menu-items-in-basket/mobile/dark
  * @figma-frame 2016:7031 menu-order-in-progress/mobile/dark
@@ -254,6 +256,7 @@ export function MenuScreen({ demo = false }: { demo?: boolean } = {}) {
       {!welcomed && (
         <WelcomeSheet
           restaurantName={restaurantName}
+          tableName={tableDisplayName(menu.table?.label)}
           address={menu.business?.address || menu.business?.location || ''}
           onContinue={() => {
             window.sessionStorage.setItem(welcomeKey, '1')

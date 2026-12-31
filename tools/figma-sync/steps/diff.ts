@@ -2,6 +2,7 @@ import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Flags } from '../cli.ts'
 import type { Config, FrameChange, Impact, Inventory, LedgerItem, Manifest, MappingRules, Snapshot } from '../lib/contract.ts'
+import { onPage } from '../lib/contract.ts'
 import { diffTrees, guessImpact } from '../lib/diff.ts'
 import { NothingToDo } from '../lib/errors.ts'
 import { FigmaRest, type FigmaVersion } from '../lib/figma-rest.ts'
@@ -133,7 +134,7 @@ function loadDir(version: string): Map<string, Snap> {
 
 function screenForName(rules: MappingRules | null, page: string, name: string): { key: string; file: string } | undefined {
   const mn = matchName(name)
-  const r = rules?.screens.find((x) => x.page === page && x.match.some((m) => new RegExp(m).test(mn)))
+  const r = rules?.screens.find((x) => onPage(x.page, page) && x.match.some((m) => new RegExp(m).test(mn)))
   return r ? { key: r.key, file: r.file } : undefined
 }
 
