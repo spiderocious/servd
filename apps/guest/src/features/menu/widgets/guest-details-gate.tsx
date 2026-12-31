@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { GuestDetailsSheet } from '@servd/ui'
-import { cleanGuestPhone, isValidGuestPhone } from '../../../data/use-guest-details'
+import { cleanGuestPhone, isValidGuestEmail, isValidGuestPhone } from '../../../data/use-guest-details'
 
 /**
  * The "Can we take your details?" gate: shown over the menu while the table asks for guest details and the
@@ -15,12 +15,14 @@ export function GuestDetailsGate({
   onSkip,
 }: Readonly<{
   restaurantName?: string
-  onSave: (name: string, phone: string) => void
+  onSave: (name: string, phone: string, email: string) => void
   onSkip: () => void
 }>) {
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
+  const [email, setEmail] = useState('')
   const [phoneError, setPhoneError] = useState<string | null>(null)
+  const [emailError, setEmailError] = useState<string | null>(null)
 
   return (
     <GuestDetailsSheet
@@ -33,13 +35,23 @@ export function GuestDetailsGate({
         if (phoneError) setPhoneError(null)
       }}
       phoneError={phoneError}
+      email={email}
+      onEmailChange={(v) => {
+        setEmail(v)
+        if (emailError) setEmailError(null)
+      }}
+      emailError={emailError}
       onSubmit={() => {
         const cleaned = cleanGuestPhone(phone)
         if (!isValidGuestPhone(cleaned)) {
           setPhoneError('Enter a valid phone number, or leave it blank.')
           return
         }
-        onSave(name, phone)
+        if (!isValidGuestEmail(email)) {
+          setEmailError('Enter a valid email, or leave it blank.')
+          return
+        }
+        onSave(name, phone, email)
       }}
       onSkip={onSkip}
     />

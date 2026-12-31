@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { QueryProvider, installMocks } from '@servd/api'
+import { EP, QueryProvider, apiClient, installMocks } from '@servd/api'
 import { ToastProvider } from '@servd/ui'
 import { DashboardScreen } from './dashboard-screen'
 
@@ -66,5 +66,32 @@ describe('DashboardScreen (mock mode)', () => {
     // DateRangePicker options render as menuitemradio (each carries a selected state).
     await userEvent.click(await screen.findByRole('menuitemradio', { name: /Last 30 days/ }))
     expect(screen.getByRole('button', { name: /Last 30 days/ })).toBeInTheDocument()
+  })
+
+  // A-04: the setup card. Kept last — the mock backend's `dismissed` flag is module state.
+  it('replaces the checklist with a one-time "all set" card once every step is done, then never shows again', async () => {
+    // Finish the only open mock step (the logo) so all four steps are done.
+    await apiClient.patch(EP.OWNER_BUSINESS_PROFILE, { logoUrl: 'https://cdn.example/logo.png' })
+
+    const first = renderScreen()
+    expect(await screen.findByRole('status', { name: 'Setup complete' })).toBeInTheDocument()
+    expect(screen.getByText('You’re all set')).toBeInTheDocument()
+    expect(screen.queryByText(/Finish setting up/)).not.toBeInTheDocument()
+
+    // The visit it appeared in keeps showing it until the owner closes it…
+    await userEvent.click(screen.getByRole('button', { name: 'Got it' }))
+    expect(screen.queryByText('You’re all set')).not.toBeInTheDocument()
+    // The dismissal is persisted as soon as the card appears — wait for it to land before leaving.
+    await waitFor(async () => {
+      const view = await apiClient.get<{ dismissed: boolean }>(EP.OWNER_ONBOARDING)
+      expect(view.dismissed).toBe(true)
+    })
+    first.unmount()
+
+    // …and the next visit has no setup card at all (it was persisted as dismissed on first sight).
+    renderScreen()
+    await screen.findByText('Gross sales')
+    expect(screen.queryByText('You’re all set')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Finish setting up/)).not.toBeInTheDocument()
   })
 })

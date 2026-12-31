@@ -12,7 +12,12 @@ export interface GuestDetailsSheetProps {
   onPhoneChange: (value: string) => void
   /** Inline problem on the phone field ("Enter a valid phone number."). */
   phoneError?: string | null
-  /** Save whatever was entered (both optional) and continue. */
+  /** The email being typed (optional — used to send a receipt). */
+  email?: string
+  onEmailChange?: (value: string) => void
+  /** Inline problem on the email field. */
+  emailError?: string | null
+  /** Save whatever was entered (all optional) and continue. */
   onSubmit: () => void
   /** Continue without sharing anything. */
   onSkip: () => void
@@ -36,6 +41,9 @@ export function GuestDetailsSheet({
   phone,
   onPhoneChange,
   phoneError,
+  email,
+  onEmailChange,
+  emailError,
   onSubmit,
   onSkip,
 }: Readonly<GuestDetailsSheetProps>) {
@@ -98,6 +106,28 @@ export function GuestDetailsSheet({
         {phoneError ? (
           <p role="alert" className="text-sm text-text-danger">
             {phoneError}
+          </p>
+        ) : null}
+
+        {onEmailChange ? (
+          <label className="flex flex-col gap-1 rounded-xl bg-page px-4 py-3.5">
+            <span className="text-sm font-medium leading-5 text-text">Email for a receipt</span>
+            <input
+              value={email ?? ''}
+              maxLength={254}
+              inputMode="email"
+              autoComplete="email"
+              onChange={(e) => onEmailChange(e.target.value)}
+              placeholder="e.g. you@email.com"
+              aria-invalid={emailError ? true : undefined}
+              className="bg-transparent text-[15px] leading-5 text-text outline-none placeholder:text-text-muted"
+            />
+          </label>
+        ) : null}
+
+        {emailError ? (
+          <p role="alert" className="text-sm text-text-danger">
+            {emailError}
           </p>
         ) : null}
 

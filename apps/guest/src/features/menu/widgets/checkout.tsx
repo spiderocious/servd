@@ -29,6 +29,7 @@ export function Checkout({
   cart,
   guestName,
   guestPhone,
+  guestEmail,
   getItem,
   onBack,
   onPlaced,
@@ -40,6 +41,8 @@ export function Checkout({
   guestName: string
   /** The saved guest phone when this table asks for details, else '' — the Customers grouping key. */
   guestPhone: string
+  /** The saved guest email, else '' — sent with the order so a receipt can be emailed (email 17). */
+  guestEmail: string
   getItem: (id: string) => MenuItem
   onBack: () => void
   /** Called with the new order's ref once it is placed. */
@@ -60,7 +63,7 @@ export function Checkout({
       return
     }
     try {
-      const order = await place({ lines: cart.lines, note: cart.note, guestName, guestPhone })
+      const order = await place({ lines: cart.lines, note: cart.note, guestName, guestPhone, guestEmail })
       cart.clear()
       toast('Order sent to the kitchen', 'success')
       onPlaced(order.ref)

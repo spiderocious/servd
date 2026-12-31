@@ -50,4 +50,20 @@ describe('OrdersScreen (mock mode)', () => {
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText('Total')).toBeInTheDocument()
   })
+
+  it('cancels an order through a "Cancel order" confirmation (C-01), with no "Void" wording left', async () => {
+    renderScreen()
+    await screen.findByText('SV-2491')
+    expect(screen.queryByRole('button', { name: /void/i })).not.toBeInTheDocument()
+    const [cancelBtn] = screen.getAllByRole('button', { name: 'Cancel order' })
+    await userEvent.click(cancelBtn!)
+    const dialog = await screen.findByRole('alertdialog')
+    expect(within(dialog).getByText(/^Cancel this order for /)).toBeInTheDocument()
+    expect(within(dialog).queryByText(/void/i)).not.toBeInTheDocument()
+    // The dismiss button says "Keep order" so it can't be confused with the destructive "Cancel order".
+    expect(within(dialog).getByRole('button', { name: 'Keep order' })).toBeInTheDocument()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel order' }))
+    // The order leaves the board and the toast says cancelled.
+    expect(await screen.findByText(/order was cancelled/)).toBeInTheDocument()
+  })
 })

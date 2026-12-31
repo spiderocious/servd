@@ -49,7 +49,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
       { id: 'table-calls', name: 'Answer table calls', description: 'Accept, pass and mark guest calls as done' },
       { id: 'mark-served', name: 'Mark orders as served', description: 'Close orders once food reaches the table' },
       { id: 'edit-orders', name: 'Edit placed orders', description: 'Change items after the kitchen has the ticket' },
-      { id: 'cancel-orders', name: 'Cancel orders', description: 'Void an order and send it back to the kitchen' },
+      { id: 'cancel-orders', name: 'Cancel orders', description: 'Cancel an order and send it back to the kitchen' },
     ],
   },
   {

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiClient, EP } from '@servd/api'
 import type {
   ItemSalesView,
@@ -82,5 +82,19 @@ export function useOnboarding() {
     queryKey: dashboardKeys.onboarding(),
     queryFn: () => apiClient.get<OnboardingView>(EP.OWNER_ONBOARDING),
     staleTime: 60 * 1000,
+  })
+}
+
+/**
+ * Persist "the owner has seen the setup card finish" (POST /owner/onboarding/dismiss) and write the
+ * server's fresh snapshot (now `dismissed: true`) into the cache, so leaving Home and coming back inside
+ * the stale window doesn't resurrect the card. The screen that triggered it keeps showing "You're all
+ * set" for the rest of its visit via its own `celebrating` state, so writing the cache is safe.
+ */
+export function useDismissOnboarding() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => apiClient.post<OnboardingView>(EP.OWNER_ONBOARDING_DISMISS, {}),
+    onSuccess: (view) => qc.setQueryData(dashboardKeys.onboarding(), view),
   })
 }

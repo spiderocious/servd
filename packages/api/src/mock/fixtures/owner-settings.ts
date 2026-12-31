@@ -211,22 +211,26 @@ interface RoleView {
   kind: RoleKind
   permissions: string[]
   branchOnly: boolean
+  /** Staff apps the role may sign in to (kitchen | waiter); [] for the owner. */
+  apps: string[]
 }
 
 interface RoleInput {
   name: string
   permissions: string[]
   branchOnly: boolean
+  apps?: string[]
 }
 
 const ROLES: RoleView[] = [
-  { id: 'role_owner', name: 'Owner', kind: 'owner', permissions: ALL_KEYS, branchOnly: false },
+  { id: 'role_owner', name: 'Owner', kind: 'owner', permissions: ALL_KEYS, branchOnly: false, apps: [] },
   {
     id: 'role_manager',
     name: 'Manager',
     kind: 'builtin',
     permissions: ALL_KEYS.filter((k) => k !== 'manage-branches'),
     branchOnly: false,
+    apps: ['kitchen', 'waiter'],
   },
   {
     id: 'role_cashier',
@@ -234,13 +238,15 @@ const ROLES: RoleView[] = [
     kind: 'builtin',
     permissions: ['collect-payments', 'print-bills', 'issue-refunds', 'view-reports'],
     branchOnly: true,
+    apps: ['waiter'],
   },
   {
     id: 'role_kitchen',
     name: 'Kitchen',
     kind: 'builtin',
-    permissions: ['mark-served', 'sold-out'],
+    permissions: ['take-orders', 'table-calls', 'mark-served', 'sold-out'],
     branchOnly: true,
+    apps: ['kitchen'],
   },
   {
     id: 'role_waiter',
@@ -248,6 +254,7 @@ const ROLES: RoleView[] = [
     kind: 'builtin',
     permissions: ['take-orders', 'table-calls', 'mark-served'],
     branchOnly: true,
+    apps: ['waiter'],
   },
   {
     id: 'role_supervisor_custom',
@@ -255,8 +262,17 @@ const ROLES: RoleView[] = [
     kind: 'custom',
     permissions: ['take-orders', 'table-calls', 'mark-served', 'cancel-orders', 'collect-payments', 'view-reports'],
     branchOnly: true,
+    apps: ['kitchen', 'waiter'],
   },
 ]
+
+/** Mirrors the backend: omitted apps → default from permissions; an explicit empty list is a 422. */
+function resolveApps(apps: string[] | undefined, perms: string[]): string[] {
+  if (apps === undefined) return perms.includes('take-orders') ? ['kitchen', 'waiter'] : ['waiter']
+  const out = [...new Set(apps.filter((a) => a === 'kitchen' || a === 'waiter'))].sort()
+  if (out.length === 0) throw mockError({ status: 422, code: 'SV-VAL-ERR-0001', message: 'Pick at least one app.' })
+  return out
+}
 
 let roleSeq = 0
 const CUSTOM_ROLE_LIMIT = 20
@@ -442,9 +458,10 @@ registerMocks([
         kind: 'custom',
         permissions: [...input.permissions],
         branchOnly: input.branchOnly,
+        apps: resolveApps(input.apps, input.permissions),
       }
       ROLES.push(created)
-      return { ...created, permissions: [...created.permissions] }
+      return { ...created, permissions: [...created.permissions], apps: [...created.apps] }
     },
   },
   {
@@ -462,9 +479,10 @@ registerMocks([
         name: input.name.trim(),
         permissions: [...input.permissions],
         branchOnly: input.branchOnly,
+        apps: input.apps === undefined ? ROLES[idx]!.apps : resolveApps(input.apps, input.permissions),
       }
       ROLES[idx] = updated
-      return { ...updated, permissions: [...updated.permissions] }
+      return { ...updated, permissions: [...updated.permissions], apps: [...updated.apps] }
     },
   },
 

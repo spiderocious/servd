@@ -339,6 +339,7 @@ export function MenuScreen({ demo = false }: { demo?: boolean } = {}) {
           cart={cart}
           guestName={menu.requireGuestName ? guestDetails.name : ''}
           guestPhone={menu.requireGuestName ? guestDetails.phone : ''}
+          guestEmail={menu.requireGuestName ? guestDetails.email : ''}
           getItem={menu.getItem}
           onBack={() => setOverlay('cart')}
           onPlaced={(ref) => {

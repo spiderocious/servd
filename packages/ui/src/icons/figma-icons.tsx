@@ -61,3 +61,17 @@ export function Storefront({ size = 16, ...rest }: Readonly<FigmaIconProps>) {
     </svg>
   )
 }
+
+/** A dining table seen from the side — a top and two legs. Not in the icon library (its "table" icons are
+ * spreadsheet grids). Used by the owner Orders table tile. Draws in `currentColor`. */
+export function DiningTable({ size = 16, ...rest }: Readonly<FigmaIconProps>) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" {...rest}>
+      <path d="M1.5 5.5H14.5" {...stroke} />
+      <path d="M3.5 5.5V13" {...stroke} />
+      <path d="M12.5 5.5V13" {...stroke} />
+      <path d="M6 5.5V9.5" {...stroke} />
+      <path d="M10 5.5V9.5" {...stroke} />
+    </svg>
+  )
+}

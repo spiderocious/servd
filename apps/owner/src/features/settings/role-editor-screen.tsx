@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
-import { Badge, Box, Button, ConfirmDialog, ErrorState, FormField, Input, Row, Select, Spinner, Textarea, useToast } from '@servd/ui'
-import { Globe, Lock, Store } from '@icons'
+import { Badge, Box, Button, ConfirmDialog, ErrorState, FormField, Input, Row, Select, Spinner, Text, Textarea, useToast } from '@servd/ui'
+import { ChefHat, Globe, Lock, Store, Utensils } from '@icons'
 import { useCreateRole, useRole, useTeam, useUpdateRole } from './api/use-team'
 import {
   ALL_PERMISSIONS,
@@ -11,13 +11,17 @@ import {
   TOTAL_PERMISSIONS,
   peopleLabel,
 } from './parts/permission-catalogue'
+import type { StaffApp } from './types/team'
 import { PermissionTables } from './widgets/permission-tables'
 import { RolePageHeader } from './widgets/role-page-header'
 import { FormActions, SettingsSection, ToggleTile } from './widgets/settings-chrome'
 import { SettingsPage } from './widgets/settings-chrome'
 
-const sameSet = (a: PermissionId[], b: PermissionId[]) =>
+const sameSet = <T extends string>(a: readonly T[], b: readonly T[]) =>
   a.length === b.length && a.every((p) => b.includes(p))
+
+const toggleApp = (cur: StaffApp[], app: StaffApp, on: boolean): StaffApp[] =>
+  on ? (cur.includes(app) ? cur : [...cur, app]) : cur.filter((a) => a !== app)
 
 const rolePath = (id: string) => ROUTES.OWNER.SETTINGS_ROLE.absPath.replace(':roleId', id)
 
@@ -46,6 +50,9 @@ export function RoleEditorScreen() {
   const [startFrom, setStartFrom] = useState('blank')
   const [perms, setPerms] = useState<PermissionId[]>((existing?.permissions as PermissionId[]) ?? [])
   const [branchOnly, setBranchOnly] = useState(existing?.branchOnly ?? false)
+  // A-02: which staff apps this role may sign in to. A new role starts with both on.
+  const [apps, setApps] = useState<StaffApp[]>(existing?.apps ?? ['kitchen', 'waiter'])
+  const [appsTried, setAppsTried] = useState(false)
   const [nameTried, setNameTried] = useState(false)
   const [confirmLeave, setConfirmLeave] = useState(false)
   const [confirmUpdate, setConfirmUpdate] = useState(false)
@@ -57,6 +64,7 @@ export function RoleEditorScreen() {
     setName(existing.name)
     setPerms((existing.permissions as PermissionId[]) ?? [])
     setBranchOnly(!!existing.branchOnly)
+    setApps(existing.apps ?? [])
   }, [existing])
 
   // Editing an existing role whose load failed: show an honest error with retry instead of falling
@@ -102,7 +110,10 @@ export function RoleEditorScreen() {
   const dirty = isNew
     ? trimmedName !== '' || perms.length > 0
     : !!existing &&
-      (!sameSet(perms, existingPerms) || branchOnly !== !!existing.branchOnly || trimmedName !== existing.name)
+      (!sameSet(perms, existingPerms) ||
+        branchOnly !== !!existing.branchOnly ||
+        trimmedName !== existing.name ||
+        !sameSet(apps, existing.apps ?? []))
   const added = existing ? perms.filter((p) => !existingPerms.includes(p)) : []
   const removed = existing ? existingPerms.filter((p) => !perms.includes(p)) : []
 
@@ -111,7 +122,11 @@ export function RoleEditorScreen() {
   function onStartFrom(id: string) {
     setStartFrom(id)
     if (id === 'blank') setPerms([])
-    else setPerms((roles.find((r) => r.id === id)?.permissions as PermissionId[]) ?? [])
+    else {
+      const source = roles.find((r) => r.id === id)
+      setPerms((source?.permissions as PermissionId[]) ?? [])
+      if (source?.apps?.length) setApps(source.apps)
+    }
   }
 
   function onCancel() {
@@ -122,7 +137,7 @@ export function RoleEditorScreen() {
   function commit() {
     if (isNew) {
       createRole.mutate(
-        { name: trimmedName, permissions: perms, branchOnly },
+        { name: trimmedName, permissions: perms, branchOnly, apps },
         {
           onSuccess: (role) => {
             toast(`${role.name} created`, 'success')
@@ -134,7 +149,7 @@ export function RoleEditorScreen() {
       return
     }
     updateRole.mutate(
-      { name: editableDetails ? trimmedName : existing!.name, permissions: perms, branchOnly },
+      { name: editableDetails ? trimmedName : existing!.name, permissions: perms, branchOnly, apps },
       {
         onSuccess: () => {
           toast(`${existing!.name} updated`, 'success')
@@ -148,6 +163,10 @@ export function RoleEditorScreen() {
   function save() {
     if (editableDetails && nameError) {
       setNameTried(true)
+      return
+    }
+    if (editableDetails && apps.length === 0) {
+      setAppsTried(true)
       return
     }
     if (!isNew && members.length > 0 && (added.length > 0 || removed.length > 0)) {
@@ -228,6 +247,34 @@ export function RoleEditorScreen() {
           </FormField>
         </SettingsSection>
       ) : null}
+
+      <SettingsSection
+        title="Apps"
+        description="Which staff apps people with this role can sign in to. If a role can open one app, signing in sends them straight there."
+        stacked
+      >
+        <ToggleTile
+          icon={<ChefHat size={18} />}
+          title="Kitchen screen"
+          description="The ticket board where orders are prepared"
+          checked={apps.includes('kitchen')}
+          disabled={readOnly}
+          onCheckedChange={(v) => setApps((cur) => toggleApp(cur, 'kitchen', v))}
+        />
+        <ToggleTile
+          icon={<Utensils size={18} />}
+          title="Waiter app"
+          description="Tables, orders, payments and calls on the floor"
+          checked={apps.includes('waiter')}
+          disabled={readOnly}
+          onCheckedChange={(v) => setApps((cur) => toggleApp(cur, 'waiter', v))}
+        />
+        {appsTried && apps.length === 0 ? (
+          <Text size="body-sm" tone="text-danger" role="alert">
+            Pick at least one app — a role that can open none can’t sign in anywhere.
+          </Text>
+        ) : null}
+      </SettingsSection>
 
       <SettingsSection
         title="Access"

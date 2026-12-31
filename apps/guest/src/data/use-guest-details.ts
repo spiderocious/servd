@@ -4,6 +4,8 @@ import { GUEST_NAME_KEY, cleanGuestName } from './use-guest-name'
 /** Where the guest's phone lives: ONE key per device (a guest's phone is theirs, not per table), so they are
  * only asked once even if they scan several tables. */
 export const GUEST_PHONE_KEY = 'servd.guest.phone'
+/** The guest's email (optional) — used to send them a receipt (email 17). One key per device. */
+export const GUEST_EMAIL_KEY = 'servd.guest.email'
 /** Set once the guest has answered the details step (shared something or skipped), so we don't re-ask. */
 export const GUEST_DETAILS_SEEN_KEY = 'servd.guest.details-seen'
 
@@ -39,13 +41,23 @@ export function isValidGuestPhone(cleaned: string): boolean {
   return /^\d+$/.test(digits) && digits.length >= 4
 }
 
+/** True when the email looks valid (or is empty — optional). Matches the backend's lenient check. */
+export function isValidGuestEmail(input: string): boolean {
+  const email = input.trim()
+  if (!email) return true // empty is allowed (optional field)
+  if (email.length > 254) return false
+  const at = email.indexOf('@')
+  return at > 0 && at < email.length - 1 && email.slice(at).includes('.')
+}
+
 export interface GuestDetails {
   name: string
   phone: string
+  email: string
   /** Whether the guest has already answered the details step on this device. */
   seen: boolean
-  /** Persist whatever was given (both optional) and mark the step seen. */
-  save: (rawName: string, rawPhone: string) => void
+  /** Persist whatever was given (all optional) and mark the step seen. */
+  save: (rawName: string, rawPhone: string, rawEmail?: string) => void
   /** Continue without sharing; still mark the step seen so we don't re-ask. */
   skip: () => void
 }
@@ -58,6 +70,7 @@ export interface GuestDetails {
 export function useGuestDetails(): GuestDetails {
   const [name, setName] = useState<string>(() => readKey(GUEST_NAME_KEY))
   const [phone, setPhone] = useState<string>(() => readKey(GUEST_PHONE_KEY))
+  const [email, setEmail] = useState<string>(() => readKey(GUEST_EMAIL_KEY))
   const [seen, setSeen] = useState<boolean>(() => readKey(GUEST_DETAILS_SEEN_KEY) === '1')
 
   const markSeen = useCallback(() => {
@@ -70,17 +83,20 @@ export function useGuestDetails(): GuestDetails {
   }, [])
 
   const save = useCallback(
-    (rawName: string, rawPhone: string) => {
+    (rawName: string, rawPhone: string, rawEmail?: string) => {
       const cleanName = cleanGuestName(rawName)
       const cleanPhone = cleanGuestPhone(rawPhone)
+      const cleanEmail = (rawEmail ?? '').trim()
       try {
         if (cleanName) window.localStorage.setItem(GUEST_NAME_KEY, cleanName)
         if (cleanPhone) window.localStorage.setItem(GUEST_PHONE_KEY, cleanPhone)
+        if (cleanEmail) window.localStorage.setItem(GUEST_EMAIL_KEY, cleanEmail)
       } catch {
         // storage blocked: session-only via state below
       }
       setName(cleanName)
       setPhone(cleanPhone)
+      setEmail(cleanEmail)
       markSeen()
     },
     [markSeen],
@@ -90,5 +106,5 @@ export function useGuestDetails(): GuestDetails {
     markSeen()
   }, [markSeen])
 
-  return { name, phone, seen, save, skip }
+  return { name, phone, email, seen, save, skip }
 }

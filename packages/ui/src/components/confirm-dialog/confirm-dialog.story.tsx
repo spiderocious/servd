@@ -22,9 +22,9 @@ function Demo() {
       />
       <ConfirmDialog
         open={which === 'danger'}
-        title="Void this order?"
+        title="Cancel this order?"
         description="This can't be undone."
-        confirmLabel="Void order"
+        confirmLabel="Cancel order"
         danger
         onConfirm={() => setWhich(null)}
         onCancel={() => setWhich(null)}

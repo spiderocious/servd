@@ -63,6 +63,7 @@ export function RoleDetailScreen() {
     { label: 'People', value: peopleLabel(members.length) },
     { label: 'Permissions', value: isOwner ? 'Everything' : `${role.permissions.length} of ${TOTAL_PERMISSIONS}` },
     { label: 'Branches', value: isOwner || !role.branchOnly ? 'All branches' : 'Own branches only' },
+    { label: 'Apps', value: appsLabel(role.apps, isOwner) },
   ]
 
   return (
@@ -90,7 +91,7 @@ export function RoleDetailScreen() {
       />
 
       <Box border="border" radius="card" bg="panel" style={{ overflow: 'hidden' }}>
-        <Grid cols={3} gap={1}>
+        <Grid cols={{ base: 2, md: 4 }} gap={1}>
           {stats.map((s) => (
             <Box key={s.label} px={5} py={4}>
               <Stack gap={1}>
@@ -208,4 +209,12 @@ export function RoleDetailScreen() {
       </Grid>
     </SettingsPage>
   )
+}
+
+/** "Kitchen + Waiter", "Kitchen only", … The owner signs in to the owner app, not a staff app. */
+function appsLabel(apps: readonly string[] | undefined, isOwner: boolean): string {
+  if (isOwner) return 'Owner app'
+  const names = (apps ?? []).map((a) => (a === 'kitchen' ? 'Kitchen' : 'Waiter'))
+  if (names.length === 0) return 'None'
+  return names.length === 1 ? `${names[0]} only` : names.join(' + ')
 }

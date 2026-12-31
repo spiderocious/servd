@@ -12,11 +12,13 @@ export function usePlaceOrder(tableToken: string | undefined) {
       note,
       guestName,
       guestPhone,
+      guestEmail,
     }: {
       lines: CartLine[]
       note: string
       guestName?: string
       guestPhone?: string
+      guestEmail?: string
     }) =>
       apiClient.post<OrderView>(
         EP.GUEST_ORDER(tableToken ?? ''),
@@ -25,6 +27,7 @@ export function usePlaceOrder(tableToken: string | undefined) {
           note: note || undefined,
           guestName: guestName || undefined,
           guestPhone: guestPhone || undefined,
+          guestEmail: guestEmail || undefined,
         },
         { skipAuth: true },
       ),

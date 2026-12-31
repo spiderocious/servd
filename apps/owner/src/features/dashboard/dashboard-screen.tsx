@@ -29,9 +29,12 @@ import {
   useSummary,
   useSummaryCompare,
   useOnboarding,
+  useDismissOnboarding,
 } from "./api/use-dashboard";
 import type { ItemSales, ReportRange, SummaryDelta } from "./types/dashboard";
 import { SetupChecklist } from "./widgets/setup-checklist";
+import { SetupComplete } from "./widgets/setup-complete";
+import { setupCardState } from "./helpers/setup-card-state";
 import type { SetupStep } from "./widgets/setup-checklist";
 import { SellerCard } from "./widgets/seller-card";
 import { PromoBanner } from "./widgets/promo-banner";
@@ -233,9 +236,21 @@ export function DashboardScreen() {
       }),
     [onboardingQ.data],
   );
-  // Hide the card once the owner dismisses it (persisted server-side) — matches the original dashboard.
-  const showChecklist =
-    !!onboardingQ.data && !onboardingQ.data.dismissed && steps.length > 0;
+  // Setup card (A-04): checklist while any step is open; the moment every step is done it flips to a
+  // one-time "You're all set" card, which we persist as dismissed straight away so the NEXT visit has no
+  // card at all. `celebrating` keeps it on screen for the rest of this visit even after the dismissal
+  // lands (the mutation does not touch the onboarding query).
+  const cardState = setupCardState(onboardingQ.data);
+  const dismissOnboarding = useDismissOnboarding();
+  const [celebrating, setCelebrating] = useState(false);
+  const [celebrationClosed, setCelebrationClosed] = useState(false);
+  useEffect(() => {
+    if (cardState !== "all-set" || celebrating) return;
+    setCelebrating(true);
+    dismissOnboarding.mutate();
+  }, [cardState, celebrating, dismissOnboarding]);
+  const showChecklist = cardState === "steps";
+  const showAllSet = (cardState === "all-set" || celebrating) && !celebrationClosed;
 
   const deltas = compareQ.data?.deltas;
   const busiest = useMemo(() => busiestDay(salesQ.data ?? []), [salesQ.data]);
@@ -308,8 +323,14 @@ export function DashboardScreen() {
           <PromoBanner onDismiss={() => setShowBanner(false)} />
         ) : null}
 
-        {/* Setup checklist (Figma 173:6867), driven by GET /owner/onboarding: shown until every step
-            is done or the owner dismisses the card (both decided server-side). */}
+        {/* Setup card (Figma 173:6867), driven by GET /owner/onboarding: the checklist while any step is
+            open, a one-time "You're all set" card when the last one lands, then nothing (A-04). */}
+        {showAllSet ? (
+          <SetupComplete
+            businessName={business?.name ?? "your restaurant"}
+            onClose={() => setCelebrationClosed(true)}
+          />
+        ) : null}
         {showChecklist ? (
           <SetupChecklist
             businessName={business?.name ?? "your restaurant"}

@@ -8,12 +8,17 @@ export interface PermissionItem {
  * presets (also immutable server-side); `custom` is anything the owner creates. */
 export type RoleKind = 'owner' | 'builtin' | 'custom'
 
+/** A staff app a role can be allowed into. (Owner/admin are audiences of their own, not role-selectable.) */
+export type StaffApp = 'kitchen' | 'waiter'
+
 export interface RoleView {
   id: string
   name: string
   kind: RoleKind
   permissions: string[]
   branchOnly: boolean
+  /** Which staff apps this role may sign in to; `[]` for the owner role. */
+  apps: StaffApp[]
 }
 
 /** `POST/PATCH /owner/roles[/:id]` body — creates or edits a custom role only. */
@@ -21,6 +26,8 @@ export interface RoleInput {
   name: string
   permissions: string[]
   branchOnly: boolean
+  /** Omit to keep a role's apps on update / get the permission-based default on create. */
+  apps?: StaffApp[]
 }
 
 /** `GET/POST /owner/staff` — safe projection of a user row. The owner is excluded from the roster. */

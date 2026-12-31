@@ -34,7 +34,7 @@ bottom sheet on mobile, with a title, description, and Cancel / Confirm buttons.
 
 ## When to use / not use
 
-- **Use** before anything destructive or irreversible (delete, void, end shift).
+- **Use** before anything destructive or irreversible (delete, cancel an order, end shift).
 - For a general modal use `Modal`; for a side panel use `Drawer`.
 
 ## Props
@@ -59,8 +59,8 @@ bottom sheet on mobile, with a title, description, and Cancel / Confirm buttons.
 import { ConfirmDialog } from '@servd/ui'
 
 <ConfirmDialog
-  open={open} title="Void this order?" description="This can't be undone."
-  confirmLabel="Void order" danger loading={voiding}
+  open={open} title="Cancel this order?" description="This can't be undone."
+  confirmLabel="Cancel order" danger loading={voiding}
   onConfirm={voidOrder} onCancel={close}
 />
 ```

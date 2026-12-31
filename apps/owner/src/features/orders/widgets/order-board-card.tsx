@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react'
 import { formatMoney } from '@servd/core'
 import { Box, Button, Divider, Flex, Row, Spacer, Stack, Text } from '@servd/ui'
-import { Play, Check, CheckCircle2, Timer, Clock } from '@icons'
+import { Play, Check, CheckCircle2, Timer, Clock, DiningTable } from '@icons'
 import type { OrderView } from '../types/orders'
 import { OrderLines } from './order-lines'
+import { formatCountdown } from '../helpers/format-countdown'
+import { useNow } from '../utils/use-now'
 
 /* ── Time helpers ─────────────────────────────────────────────────────────────────────────────── */
 
@@ -68,6 +70,7 @@ function Chip({
 export function OrderBoardCard({
   order,
   tableLabel,
+  tableSerial,
   now,
   busy,
   onStart,
@@ -80,6 +83,8 @@ export function OrderBoardCard({
 }: Readonly<{
   order: OrderView
   tableLabel: string
+  /** Short number for the TABLE tile (see `tableSerial`) — never the table's name. */
+  tableSerial: string
   now: number
   busy: boolean
   onStart: () => void
@@ -90,9 +95,14 @@ export function OrderBoardCard({
   onView: () => void
   onCollectCash: () => void
 }>) {
-  const elapsed = order.startedAt ? minsBetween(order.startedAt, now) : 0
-  const overBy = order.status === 'preparing' ? elapsed - order.prepTargetMinutes : 0
-  const overTime = order.status === 'preparing' && overBy > 0
+  // Preparing orders run a live mm:ss countdown (C-02), so they tick once a second on their own clock;
+  // every other stage keeps using the screen's coarse 15s `now`.
+  const preparing = order.status === 'preparing'
+  const liveNow = useNow(preparing)
+  const startMs = new Date(order.startedAt ?? order.placedAt).getTime()
+  const leftMs = startMs + order.prepTargetMinutes * 60_000 - liveNow
+  const overTime = preparing && leftMs <= 0
+  const overBy = overTime ? Math.max(1, Math.floor(-leftMs / 60_000)) : 0
 
   let meta = ''
   let status: ReactNode = null
@@ -105,7 +115,9 @@ export function OrderBoardCard({
       <Chip tone="red">Paused · {plural(overBy, 'min')} over</Chip>
     ) : (
       <Chip tone="amber" icon={<Timer size={14} />}>
-        {plural(Math.max(0, order.prepTargetMinutes - elapsed), 'min')} left
+        <span aria-label={`${formatCountdown(leftMs)} left`} style={{ fontVariantNumeric: 'tabular-nums' }}>
+          {formatCountdown(leftMs)}
+        </span>
       </Chip>
     )
   } else if (order.status === 'ready') {
@@ -116,7 +128,6 @@ export function OrderBoardCard({
     status = <Chip tone="green">Served {clock(order.servedAt ?? order.placedAt)}</Chip>
   }
 
-  const tileNumber = tableLabel.replace(/^Table\s*/i, '')
   const showActions = order.status !== 'served' || order.paymentState !== 'paid'
 
   return (
@@ -148,8 +159,8 @@ export function OrderBoardCard({
               lineHeight: 1.2,
             }}
           >
-            <span style={{ fontSize: 10, fontWeight: 600 }}>TABLE</span>
-            <span style={{ fontSize: 16, fontWeight: 500 }}>{tileNumber}</span>
+            <DiningTable size={14} />
+            <span style={{ fontSize: 16, fontWeight: 500 }}>{tableSerial}</span>
           </span>
           <Stack gap={1}>
             {/* Identity line wraps on narrow widths so the payment chip drops under the name+ref
@@ -207,7 +218,7 @@ export function OrderBoardCard({
                   View order
                 </Button>
                 <Button variant="danger" size="sm" onClick={onVoid} disabled={busy}>
-                  Void
+                  Cancel order
                 </Button>
               </>
             ) : null}
@@ -220,7 +231,7 @@ export function OrderBoardCard({
                   Add 5 mins
                 </Button>
                 <Button variant="danger" size="sm" onClick={onVoid} disabled={busy}>
-                  Void
+                  Cancel order
                 </Button>
               </>
             ) : null}
