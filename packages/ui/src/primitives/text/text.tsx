@@ -10,8 +10,13 @@ export type TextSize =
   | 'base'
   | 'lg'
   | 'xl'
+  | 'value'
   | 'stat'
   | '2xl'
+  | 'promo'
+  | 'title-sm'
+  | 'title'
+  | 'title-lg'
   | 'heading'
   | 'display'
 export type TextWeight = 'normal' | 'medium' | 'semibold' | 'bold'
@@ -26,9 +31,14 @@ export type TextAlign = 'start' | 'center' | 'end'
 //   base     16·24  card / section titles    (Card/Title, -0.6%)
 //   lg       18·24  larger headings
 //   xl       20·28  section headlines
+//   value    28·38  balance/stat value       (Partner Balance value, -2%)
 //   stat     30·38  stat values              (Card/Value, -2%)
 //   2xl      24·30  legacy large
-//   heading  34·42  section heading          (Page/Heading, -2.5%) e.g. "Sales history"
+//   promo    24·32  promo title              (Servd/Promo/Title, -2%) e.g. "Become a Servd partner"
+//   title-sm 26·32  small page/done title    (Partner "You're now a Servd partner", -2%)
+//   title    30·38  auth title               (Partner "Partner log in" / "Check your email")
+//   title-lg 32·42  wizard title             (Partner "Where should we send…", -2.5%)
+//   heading  34·42  section heading          (Page/Heading, -2.5%) e.g. "Your restaurants"
 //   display  44·52  page title               (Page/Title, -2.5%) — body font (Geist), NOT Staatliches
 const SIZE: Record<TextSize, string> = {
   xs: 'text-[12px] leading-[16px]',
@@ -38,8 +48,13 @@ const SIZE: Record<TextSize, string> = {
   base: 'text-[16px] leading-[24px] tracking-[-0.006em]',
   lg: 'text-[18px] leading-[24px] tracking-[-0.01em]',
   xl: 'text-[20px] leading-[28px] tracking-[-0.01em]',
+  value: 'text-[28px] leading-[38px] tracking-[-0.02em]',
   stat: 'text-[30px] leading-[38px] tracking-[-0.02em]',
   '2xl': 'text-[24px] leading-[30px] tracking-[-0.015em]',
+  promo: 'text-[24px] leading-[32px] tracking-[-0.02em]',
+  'title-sm': 'text-[26px] leading-[32px] tracking-[-0.02em]',
+  title: 'text-[30px] leading-[38px] tracking-[-0.02em]',
+  'title-lg': 'text-[32px] leading-[42px] tracking-[-0.025em]',
   heading: 'text-[34px] leading-[42px] tracking-[-0.025em]',
   display: 'text-[44px] leading-[52px] tracking-[-0.025em]',
 }

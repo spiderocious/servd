@@ -133,6 +133,17 @@ export const ROUTES = {
     SETTINGS_PROVIDERS: route("settings/providers", ADMIN_BASE),
   },
 
+  // The referral-partner app (partners.getservd.io) — a separate aud:partner principal with its own
+  // origin root (like accounts/admin). Logged out: LOGIN / SIGN_UP. Logged in: the three sections
+  // Referrals (the dashboard, at the origin root), Payouts, Settings. Sprint 019 F2.
+  PARTNER: {
+    LOGIN: route("login"),
+    SIGN_UP: route("signup"),
+    REFERRALS: { absPath: "/", relativePath: "/" },
+    PAYOUTS: route("payouts"),
+    SETTINGS: route("settings"),
+  },
+
   CUSTOMER: {
     // Guest entry: the landing screen at "/" (code field + Scan QR). The table code is a SHORT, flat
     // top-level path — "/<code>" — so an owner's QR can encode the shortest possible URL

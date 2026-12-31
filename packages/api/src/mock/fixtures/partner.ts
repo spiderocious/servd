@@ -43,7 +43,17 @@ const DASHBOARD_POPULATED = {
   ],
 }
 
+const ACCOUNTS = [
+  { id: 'acc_1', bankCode: '058', accountMasked: '••••4567', accountName: 'HelloIbadan Ltd', verified: true, isDefault: true },
+]
+
+const PAYOUTS = [
+  { id: 'po_1', amount: ngn(1250000), status: 'completed', createdAt: '2026-12-01T09:00:00Z' },
+  { id: 'po_2', amount: ngn(980000), status: 'processing', createdAt: '2026-12-28T09:00:00Z' },
+]
+
 registerMocks([
+  { method: 'POST', pattern: '/partner/signup', handler: () => PARTNER },
   { method: 'POST', pattern: '/partner/login/start', handler: () => ({}) },
   {
     method: 'POST',
@@ -56,6 +66,17 @@ registerMocks([
   },
   { method: 'GET', pattern: '/partner/me', handler: () => PARTNER },
   { method: 'GET', pattern: '/partner/dashboard', handler: () => DASHBOARD_POPULATED },
+  { method: 'PATCH', pattern: '/partner/profile', handler: () => PARTNER },
+  // payouts
+  { method: 'GET', pattern: '/partner/payout-balance', handler: () => ({ available: ngn(4820000) }) },
+  { method: 'GET', pattern: '/partner/payouts', handler: () => PAYOUTS },
+  { method: 'GET', pattern: '/partner/payout-accounts', handler: () => ACCOUNTS },
+  { method: 'POST', pattern: '/partner/payout-accounts', handler: () => ACCOUNTS[0] },
+  { method: 'PATCH', pattern: '/partner/payout-accounts/:id/default', handler: () => null },
+  { method: 'POST', pattern: '/partner/resolve-account', handler: () => ({ accountName: 'HelloIbadan Ltd' }) },
+  { method: 'GET', pattern: '/partner/payout-pin', handler: () => ({ hasPin: true }) },
+  { method: 'PUT', pattern: '/partner/payout-pin', handler: () => ({ hasPin: true }) },
+  { method: 'POST', pattern: '/partner/payouts', handler: () => ({ id: 'po_new', amount: ngn(500000), status: 'processing', createdAt: new Date().toISOString() }) },
 ])
 
 /** The mock partner token (the app seeds it so the dashboard renders signed-in). */

@@ -249,7 +249,25 @@ export const EP = {
   PARTNER_ME: '/partner/me',
   PARTNER_DASHBOARD: '/partner/dashboard',
   PARTNER_PROFILE: '/partner/profile',
+  PARTNER_LOGO: '/partner/logo',
   PARTNER_CLOSE: '/partner/close',
+  /* Partner security (Settings → Security): 2FA, login alerts, signed-in devices. */
+  PARTNER_SECURITY: '/partner/security',
+  PARTNER_2FA_ENROL: '/partner/security/2fa/enrol',
+  PARTNER_2FA_VERIFY: '/partner/security/2fa/verify',
+  PARTNER_2FA_DISABLE: '/partner/security/2fa/disable',
+  PARTNER_LOGIN_ALERTS: '/partner/security/login-alerts',
+  PARTNER_DEVICES: '/partner/security/devices',
+  PARTNER_DEVICE: (id: string) => `/partner/security/devices/${id}`,
+  PARTNER_DEVICES_SIGN_OUT_OTHERS: '/partner/security/devices/sign-out-others',
+  /* Partner payouts (same rails as business). */
+  PARTNER_PAYOUT_BALANCE: '/partner/payout-balance',
+  PARTNER_PAYOUTS: '/partner/payouts',
+  PARTNER_PAYOUT_ACCOUNTS: '/partner/payout-accounts',
+  PARTNER_PAYOUT_ACCOUNT_DEFAULT: (id: string) => `/partner/payout-accounts/${id}/default`,
+  PARTNER_RESOLVE_ACCOUNT: '/partner/resolve-account',
+  PARTNER_PAYOUT_PIN: '/partner/payout-pin',
+  PARTNER_AUTO_PAYOUT: '/partner/auto-payout',
 
   /** FLAG-14: presigned upload target; kind/contentType/filename in, uploadUrl+publicUrl out. */
   OWNER_UPLOADS: '/owner/uploads',
