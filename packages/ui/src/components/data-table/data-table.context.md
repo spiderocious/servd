@@ -76,6 +76,8 @@ grid, that is a bespoke one.
 
 - **Responsive (owned here):** `useIsMobile()` switches table ↔ cards at `md`. On cards, the `cardTitle`
   column (or first) is the heading; the rest render as label/value rows; row actions stay in the card header.
+  The heading never leaves the card or covers the `⋮`: everything in it may shrink, the `⋮` keeps its width,
+  and text the cell marks `truncate` (one line + … in the table) wraps to **2 lines** on the card instead.
 - **Selection:** header checkbox toggles all; selected rows get the brand-muted background; checkbox and
   actions cells `stopPropagation` so they don't trigger `onRowClick`.
 - **Row menu:** the `⋮` opens the upgraded `Menu` with `positioning="fixed"`, so it escapes the table's

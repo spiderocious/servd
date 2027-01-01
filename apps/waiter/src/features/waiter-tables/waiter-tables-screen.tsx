@@ -1,4 +1,4 @@
-import { Can } from '@servd/cosmos'
+import { Allow } from '@servd/cosmos'
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
@@ -200,11 +200,11 @@ export function WaiterTablesScreen() {
           title="Tables"
           subtitle={`${mineCount} table${mineCount === 1 ? '' : 's'} yours · ${rows.length} open`}
           trailing={
-            <Can perm="waiter.seat-walk-in">
+            <Allow perm="waiter.seat-walk-in">
             <Button variant="primary" size="sm" onClick={() => setSeatOpen(true)}>
               Seat walk-in
             </Button>
-            </Can>
+            </Allow>
           }
         />
 
@@ -395,11 +395,11 @@ function TableDetail({
         </Select>
       </Stack>
 
-      <Can perm="session.close">
+      <Allow perm="session.close">
       <Button variant="primary" size="md" fullWidth onClick={onClear}>
         Clear table
       </Button>
-      </Can>
+      </Allow>
     </Stack>
   )
 }

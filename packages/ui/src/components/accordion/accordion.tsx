@@ -48,7 +48,7 @@ export function AccordionItem({
         onClick={onToggle}
         className={cn(
           'flex w-full items-center gap-[12px] px-[16px] py-[14px] text-left transition-colors',
-          'focus-visible:outline-none focus-visible:bg-page',
+          'focus-visible:outline-none focus-visible:bg-page focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-1',
           'disabled:cursor-not-allowed disabled:opacity-50',
           !disabled && 'hover:bg-page',
         )}

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Allow } from '@servd/cosmos'
 import { presignAndUpload } from '@servd/api'
 import { Avatar, Box, Button, FormField, ImageCropper, Input, Row, Select, Spinner, Stack, Text, Textarea, useToast } from '@servd/ui'
 import { useBranches, useBusinessProfile, useSaveProfile } from '../api/use-business'
@@ -205,17 +206,21 @@ export function ProfileTab() {
           {/* Opens the cropper modal: pick → zoom/pan → square crop. On save the cropper hands back a
               square PNG File which we presign (POST /owner/uploads kind "logo"), PUT, and store as the
               business logoUrl. */}
-          <Button
-            variant="secondary"
-            loading={logoBusy}
-            onClick={() => setCropOpen(true)}
-          >
-            {form.logoUrl ? 'Replace' : 'Upload new'}
-          </Button>
-          {form.logoUrl ? (
-            <Button variant="ghost" disabled={logoBusy} onClick={onRemoveLogo}>
-              Remove
+          <Allow perm="org.logo.change">
+            <Button
+              variant="secondary"
+              loading={logoBusy}
+              onClick={() => setCropOpen(true)}
+            >
+              {form.logoUrl ? 'Replace' : 'Upload new'}
             </Button>
+          </Allow>
+          {form.logoUrl ? (
+            <Allow perm="org.logo.change">
+              <Button variant="ghost" disabled={logoBusy} onClick={onRemoveLogo}>
+                Remove
+              </Button>
+            </Allow>
           ) : null}
         </Row>
 
@@ -308,18 +313,22 @@ export function ProfileTab() {
                 Owner · {extras.email}
               </Text>
             </Stack>
-            <Button variant="secondary" onClick={() => toast('Account details open from your profile menu.', 'info')}>
-              Edit details
-            </Button>
+            <Allow perm="org.profile.edit">
+              <Button variant="secondary" onClick={() => toast('Account details open from your profile menu.', 'info')}>
+                Edit details
+              </Button>
+            </Allow>
           </Row>
         </Box>
       </SettingsSection>
 
-      <FormActions
-        onCancel={() => setForm(saved)}
-        onSave={onSave}
-        busy={save.isPending}
-      />
+      <Allow anyOf={['org.profile.edit', 'org.logo.change', 'org.legal.edit']}>
+        <FormActions
+          onCancel={() => setForm(saved)}
+          onSave={onSave}
+          busy={save.isPending}
+        />
+      </Allow>
     </Stack>
   )
 }

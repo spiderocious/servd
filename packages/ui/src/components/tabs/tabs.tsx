@@ -62,7 +62,7 @@ export function Tabs({ tabs, value, onChange, label, stepper = false, className 
               onClick={() => onChange(t.id)}
               className={cn(
                 '-mb-px flex shrink-0 items-center gap-[8px] border-b-2 px-[6px] pb-[10px] pt-[8px] text-sm font-medium leading-5 whitespace-nowrap transition-colors',
-                'focus-visible:outline-none focus-visible:text-text',
+                'focus-visible:outline-none focus-visible:text-text focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-1',
                 active ? 'border-text text-text' : 'border-transparent text-text-muted hover:text-text',
               )}
             >

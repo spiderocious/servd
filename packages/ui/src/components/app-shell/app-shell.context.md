@@ -42,6 +42,8 @@ Three real shapes, one per console (cited from the extraction):
   `onSidebarOpenChange` control the phone drawer (or omit for uncontrolled). At the tablet rail AppShell
   renders `primaryNav` collapsed — the app's nav reads `useAppShellNav().collapsed` to render icons only
   (labels, sub-navs and badges hidden); nav supplied outside a shell defaults to not-collapsed.
+  The top bar has no bottom border at rest (Figma); once the content scrolls, a hairline `border-border`
+  appears so content sliding under the bar reads as scrolled rather than as a stray strip.
 - **`tabs`** — **kitchen** (`kitchen-app.md`): a top tab-switch in the header, no sidebar (tablet/kiosk).
   `headerExtra` carries the glanceable header stats.
 - **`bottom-bar`** — **waiter** (`waiter-app.md`): a **bottom tab bar on phone, a left rail on tablet+**

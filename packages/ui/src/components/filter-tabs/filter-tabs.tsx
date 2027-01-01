@@ -41,7 +41,7 @@ export function FilterTabs<T extends string>({ tabs, value, onChange, label, cla
             aria-selected={active}
             onClick={() => onChange(t.id)}
             className={cn(
-              'flex items-center gap-1.5 rounded-[7px] px-3 py-1.5 transition-colors focus-visible:outline-none',
+              'flex items-center gap-1.5 rounded-[7px] px-3 py-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-1',
               active ? 'bg-panel shadow-[0_1px_2px_rgba(0,0,0,0.06)]' : 'hover:bg-panel/50',
             )}
           >

@@ -1,4 +1,4 @@
-import { Can } from '@servd/cosmos'
+import { Allow } from '@servd/cosmos'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ApiError, ROUTES, resolveError } from '@servd/core'
@@ -213,6 +213,7 @@ export function MenuListScreen() {
         Menus
       </Text>
       <Row gap={2} align="center">
+        <Allow perm="menu.preview.create-link">
         <Button
           variant="secondary"
           leftIcon={<Eye size={16} />}
@@ -225,11 +226,12 @@ export function MenuListScreen() {
         >
           {isPhone ? 'Preview' : 'Preview all menus'}
         </Button>
-        <Can perm="menu.add.entry">
+        </Allow>
+        <Allow perm="menu.add.entry">
           <Button variant="primary" leftIcon={<Plus size={16} />} onClick={addMenu}>
             Add menu
           </Button>
-        </Can>
+        </Allow>
       </Row>
     </Row>
   )

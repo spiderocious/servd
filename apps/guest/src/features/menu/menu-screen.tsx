@@ -226,7 +226,7 @@ export function MenuScreen({ demo = false }: { demo?: boolean } = {}) {
   const resultCount = results.reduce((n, c) => n + c.items.length, 0)
 
   return (
-    <Box bg="panel" style={{ minHeight: '100dvh' }}>
+    <Box as="main" bg="panel" style={{ minHeight: '100dvh' }}>
       {/* Sticky top: header + category chips */}
       <Box bg="panel" style={{ position: 'sticky', top: 0, zIndex: 30 }}>
         <StorefrontHeader

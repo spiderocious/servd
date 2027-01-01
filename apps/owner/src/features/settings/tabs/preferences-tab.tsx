@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Allow } from '@servd/cosmos'
 import { AppearancePreviewCard, Box, Checkbox, FormField, Input, Select, Spinner, Stack, Text, useToast } from '@servd/ui'
 import { useTheme } from '../../../app/theme/theme-provider'
 import { useSaveSettings, useSettings } from '../api/use-business'
@@ -247,7 +248,9 @@ export function PreferencesTab() {
         </Stack>
       </SettingsSection>
 
-      <FormActions onCancel={() => setPrefs(saved)} onSave={onSave} busy={saveSettings.isPending} />
+      <Allow anyOf={['org.settings.orders.edit', 'org.settings.guest-menu.edit', 'org.settings.notifications.edit', 'org.settings.kitchen.edit', 'org.settings.payment-timing.edit', 'finance.auto-payout.edit', 'settings.payouts.managers-request']}>
+        <FormActions onCancel={() => setPrefs(saved)} onSave={onSave} busy={saveSettings.isPending} />
+      </Allow>
     </Stack>
   )
 }

@@ -283,6 +283,7 @@ export function KitchenMenuScreen() {
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Search dishes and add-ons"
+                    aria-label="Search dishes and add-ons"
                     leftElement={<Search size={16} />}
                   />
                 </Box>

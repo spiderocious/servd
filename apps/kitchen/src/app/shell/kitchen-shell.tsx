@@ -6,6 +6,19 @@ import type { KitchenHeaderStats, KitchenView } from './kitchen-top-bar'
 export type KitchenTab = KitchenView
 export type { KitchenHeaderStats }
 
+/** Visually hidden but read by screen readers: every page needs one h1 and the shell has no visible page title. */
+const SR_ONLY = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  padding: 0,
+  margin: -1,
+  overflow: 'hidden',
+  clip: 'rect(0, 0, 0, 0)',
+  whiteSpace: 'nowrap',
+  border: 0,
+} as const
+
 interface KitchenShellProps {
   active: KitchenTab
   restaurantName: string
@@ -35,7 +48,10 @@ export function KitchenShell({
         branchName={branchName}
         headerStats={headerStats}
       />
-      <Box style={{ flex: 1, minHeight: 0 }}>{children}</Box>
+      <main style={{ flex: 1, minHeight: 0 }}>
+        <h1 style={SR_ONLY}>{`Kitchen ${active}`}</h1>
+        {children}
+      </main>
     </Box>
   )
 }

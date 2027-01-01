@@ -339,6 +339,7 @@ export function KitchenDashboardScreen() {
                             if (e.key === 'Enter') createStation()
                           }}
                           placeholder="New station name"
+                          aria-label="New station name"
                         />
                       </Box>
                       <Button

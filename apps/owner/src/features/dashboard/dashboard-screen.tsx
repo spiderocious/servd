@@ -1,4 +1,5 @@
 // @figma-part "Dropdown · Date range" (owner.dashboard)
+import { Allow } from '@servd/cosmos'
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { formatMoneyWhole, formatMoney, ROUTES } from "@servd/core";
@@ -285,14 +286,16 @@ export function DashboardScreen() {
                 />
               </Box>
               <Box style={{ flex: 1, minWidth: 0 }}>
-                <Button
-                  variant="primary"
-                  leftIcon={<Download size={16} />}
-                  onClick={() => navigate(ROUTES.OWNER.REPORTS.absPath)}
-                  fullWidth
-                >
-                  Download sales report
-                </Button>
+                <Allow perm="dashboard.sales-report.download">
+                  <Button
+                    variant="primary"
+                    leftIcon={<Download size={16} />}
+                    onClick={() => navigate(ROUTES.OWNER.REPORTS.absPath)}
+                    fullWidth
+                  >
+                    Download sales report
+                  </Button>
+                </Allow>
               </Box>
             </Row>
           </Stack>
@@ -307,20 +310,24 @@ export function DashboardScreen() {
               onChange={(v) => setRange(v as ReportRange)}
               options={RANGES}
             />
-            <Button
-              variant="primary"
-              leftIcon={<Download size={16} />}
-              onClick={() => navigate(ROUTES.OWNER.REPORTS.absPath)}
-            >
-              Download sales report
-            </Button>
+            <Allow perm="dashboard.sales-report.download">
+              <Button
+                variant="primary"
+                leftIcon={<Download size={16} />}
+                onClick={() => navigate(ROUTES.OWNER.REPORTS.absPath)}
+              >
+                Download sales report
+              </Button>
+            </Allow>
           </Row>
         )}
 
         {/* AI-Snap promo banner (Figma 176:7300), above the setup checklist as in the original
             dashboard. Full-width, dismissible for the session. */}
         {showBanner ? (
-          <PromoBanner onDismiss={() => setShowBanner(false)} />
+          <Allow perm="aisnap.use">
+            <PromoBanner onDismiss={() => setShowBanner(false)} />
+          </Allow>
         ) : null}
 
         {/* Setup card (Figma 173:6867), driven by GET /owner/onboarding: the checklist while any step is

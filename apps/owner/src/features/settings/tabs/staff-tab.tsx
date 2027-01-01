@@ -1,4 +1,4 @@
-import { Can } from '@servd/cosmos'
+import { Allow } from '@servd/cosmos'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ApiError, ROUTES, resolveError } from '@servd/core'
@@ -209,7 +209,7 @@ export function StaffTab() {
             <Button variant="secondary" onClick={() => navigate(ROUTES.OWNER.SETTINGS_ROLES.absPath)}>
               Edit roles
             </Button>
-            <Can perm="team.staff.invite">
+            <Allow perm="team.staff.invite">
               <Button
                 variant="primary"
                 leftIcon={<Plus size={16} />}
@@ -217,7 +217,7 @@ export function StaffTab() {
               >
                 Invite staff
               </Button>
-            </Can>
+            </Allow>
           </>
         }
       />
@@ -236,7 +236,7 @@ export function StaffTab() {
           title="No staff yet"
           message="Invite your team and choose what each person can do — waiters, kitchen staff or managers."
           action={
-            <Can perm="team.staff.invite">
+            <Allow perm="team.staff.invite">
               <Button
                 variant="primary"
                 leftIcon={<Plus size={16} />}
@@ -244,7 +244,7 @@ export function StaffTab() {
               >
                 Invite staff
               </Button>
-            </Can>
+            </Allow>
           }
           minHeight={320}
         />

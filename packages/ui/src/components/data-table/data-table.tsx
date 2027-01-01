@@ -190,7 +190,7 @@ export function DataTable<Row>({
               onClick={onRowClick ? () => onRowClick(row) : undefined}
             >
               <div className="flex items-start justify-between gap-[12px]">
-                <div className="flex min-w-0 items-center gap-[10px]">
+                <div className="flex min-w-0 flex-1 items-center gap-[10px]">
                   {selectable && (
                     <input
                       type="checkbox"
@@ -201,12 +201,20 @@ export function DataTable<Row>({
                       className="size-[16px] shrink-0 accent-[var(--color-brand-primary)]"
                     />
                   )}
-                  {cardTitleCol && <div className="min-w-0 text-sm font-medium text-text">{cardTitleCol.cell(row)}</div>}
+                  {cardTitleCol && (
+                    // Long titles must stay inside the card: every box in the title may shrink (flex items
+                    // default to min-width:auto, which lets a long name push past the card edge and under
+                    // the ⋮), and text the cell marks `truncate` wraps to 2 lines here instead — a phone
+                    // card has room for the full name, a table row doesn't.
+                    <div className="min-w-0 flex-1 text-sm font-medium text-text [&_*]:min-w-0 [&_.truncate]:line-clamp-2 [&_.truncate]:whitespace-normal [&_.truncate]:break-words">
+                      {cardTitleCol.cell(row)}
+                    </div>
+                  )}
                 </div>
                 {rowActions && (
                   // Card layout: the whole card is the row-click target, so the ⋮ (and the portalled menu,
                   // whose clicks bubble through React's tree) must not also open the row.
-                  <div onClick={(e) => e.stopPropagation()}>
+                  <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
                     <RowMenu items={rowActions(row)} />
                   </div>
                 )}

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Allow } from '@servd/cosmos'
 import { Badge, Box, Button, type DataTableColumn, DataTable, Input, PageNav, Row, Select, Stack, Text } from '@servd/ui'
 import { Download } from '@icons'
 import { useAuditExport } from '../api/use-audit-export'
@@ -81,15 +82,17 @@ export function AuditTab() {
         title="Audit log"
         description="Every change made in Servd: who made it, when and where. Kept for 12 months."
         actions={
-          <Button
-            variant="secondary"
-            leftIcon={<Download size={16} />}
-            loading={exporting}
-            disabled={exporting}
-            onClick={startExport}
-          >
-            {exporting ? 'Preparing…' : 'Export PDF'}
-          </Button>
+          <Allow perm="audit.export">
+            <Button
+              variant="secondary"
+              leftIcon={<Download size={16} />}
+              loading={exporting}
+              disabled={exporting}
+              onClick={startExport}
+            >
+              {exporting ? 'Preparing…' : 'Export PDF'}
+            </Button>
+          </Allow>
         }
       />
 

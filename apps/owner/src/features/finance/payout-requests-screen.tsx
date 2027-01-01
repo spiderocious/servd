@@ -1,5 +1,6 @@
 // @figma-part "Modal · Confirm payout" (owner.payout-requests)
 // @figma-part "Modal · Request a payout" (owner.payout-requests)
+import { Allow } from '@servd/cosmos'
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { formatMoneyWhole, ROUTES } from '@servd/core'
@@ -193,9 +194,11 @@ export function PayoutRequestsScreen() {
                 onChange={setTab}
               />
               <Spacer grow />
-              <Button variant="secondary" leftIcon={<Download size={16} />} onClick={downloadHistory} disabled={rows.length === 0}>
-                Download CSV
-              </Button>
+              <Allow perm="finance.payouts.export.csv">
+                <Button variant="secondary" leftIcon={<Download size={16} />} onClick={downloadHistory} disabled={rows.length === 0}>
+                  Download CSV
+                </Button>
+              </Allow>
             </Row>
 
             <DataTable

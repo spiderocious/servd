@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Allow } from '@servd/cosmos'
 import { formatMoney } from '@servd/core'
 import {
   Badge,
@@ -220,9 +221,11 @@ export function FinanceSalesScreen() {
                 options={pillOptions(range)}
                 rangeLabel={rangeSpan(range)}
               />
+              <Allow anyOf={['report.export.csv', 'report.export.pdf']}>
               <Button variant="primary" leftIcon={<Download size={16} />} loading={exportBusy} disabled={exportBusy || !exportSupported} title={exportSupported ? undefined : 'Export is available for the preset ranges (not Yesterday or a custom range).'} onClick={startExport}>
                 Export report
               </Button>
+              </Allow>
             </>
           }
         />
@@ -463,9 +466,11 @@ export function FinanceSalesScreen() {
                 </Box>
               )
               const csvButton = (
-                <Button variant="secondary" loading={csvBusy} disabled={total === 0} onClick={() => void downloadSalesCsv()}>
-                  Download CSV
-                </Button>
+                <Allow perm="finance.sales.export.csv">
+                  <Button variant="secondary" loading={csvBusy} disabled={total === 0} onClick={() => void downloadSalesCsv()}>
+                    Download CSV
+                  </Button>
+                </Allow>
               )
               return isPhone ? (
                 // Phone: the segment control on its own row, then search + filters below (Figma mobile 2061:8514).

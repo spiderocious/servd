@@ -20,6 +20,9 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    // Tests run against the mock seam, never a live API. Pinned here so a dev `.env` / `.env.local`
+    // with VITE_USE_MOCK=false (pointing `vite dev` at a real backend) can't flip the suite live.
+    env: { VITE_USE_MOCK: 'true' },
     globals: true,
     setupFiles: [r('./src/test/setup.ts')],
     include: ['src/**/*.{test,spec}.{ts,tsx}'],

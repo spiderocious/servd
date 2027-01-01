@@ -1,4 +1,4 @@
-import { Can } from '@servd/cosmos'
+import { Allow } from '@servd/cosmos'
 import { useNavigate } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
 import { Badge, Box, Button, Divider, Row, Spinner, Stack, Text } from '@servd/ui'
@@ -110,7 +110,7 @@ export function RolesTab() {
               : 'Build a role with exactly the permissions you need, like Supervisor or Bartender. Custom roles are on the Pro plan and above.'}
           </Text>
           <Row gap={3} align="center" style={{ flexWrap: 'wrap' }}>
-            <Can perm="team.roles.create">
+            <Allow perm="team.roles.create">
               <Button
                 variant="primary"
                 leftIcon={<Plus size={16} />}
@@ -119,7 +119,7 @@ export function RolesTab() {
               >
                 Create role
               </Button>
-            </Can>
+            </Allow>
             <Button variant="secondary" onClick={() => navigate(ROUTES.OWNER.SETTINGS_BILLING_PLAN.absPath)}>
               Compare plans
             </Button>

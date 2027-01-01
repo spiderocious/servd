@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Allow } from '@servd/cosmos'
 import { useNavigate } from 'react-router-dom'
 import { Show } from 'meemaw'
 import { formatMoneyWhole, ROUTES } from '@servd/core'
@@ -143,16 +144,18 @@ export function CustomersScreen() {
               Filter view
             </Button>
           </Box>
-          <Box style={{ flexShrink: 0 }}>
-            <Button
-              variant="secondary"
-              leftIcon={<Download size={16} />}
-              onClick={() => downloadCustomersCsv(query.data?.customers ?? [])}
-              disabled={!query.data || query.data.customers.length === 0}
-            >
-              Download CSV
-            </Button>
-          </Box>
+          <Allow perm="customer.export.csv">
+            <Box style={{ flexShrink: 0 }}>
+              <Button
+                variant="secondary"
+                leftIcon={<Download size={16} />}
+                onClick={() => downloadCustomersCsv(query.data?.customers ?? [])}
+                disabled={!query.data || query.data.customers.length === 0}
+              >
+                Download CSV
+              </Button>
+            </Box>
+          </Allow>
         </Row>
 
         <QueryState

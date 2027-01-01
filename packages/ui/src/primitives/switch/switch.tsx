@@ -43,6 +43,8 @@ export function Switch({
       }}
       className={cn(
         'relative block h-[20px] w-[36px] shrink-0 rounded-full transition-colors',
+        // WCAG 2.2 target size (24px): the visual stays 20px, the tappable area grows 3px on each side.
+        "before:absolute before:-inset-[3px] before:content-['']",
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-2',
         'disabled:cursor-not-allowed disabled:opacity-50',
         checked ? 'bg-brand' : 'bg-border',

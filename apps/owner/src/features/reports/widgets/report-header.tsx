@@ -1,4 +1,5 @@
 import { DateRangePicker, Row, Spacer, Stack, Text, Button, useBreakpoint } from '@servd/ui'
+import { useCan } from '@servd/cosmos'
 import type { DateRangeOption } from '@servd/ui'
 import { Download } from '@icons'
 import { useReportExport } from '../api/use-report-export'
@@ -35,7 +36,8 @@ export function ReportHeader({
 }>) {
   const isPhone = useBreakpoint() === 'base'
   const { start, busy } = useReportExport(exportKind ?? 'summary', range)
-  const showExport = exportKind !== undefined
+  const canExport = useCan('report.export.pdf')
+  const showExport = exportKind !== undefined && canExport
   const exportLabel = busy ? 'Preparing…' : 'Export PDF'
 
   if (isPhone) {

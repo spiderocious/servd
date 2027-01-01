@@ -68,7 +68,7 @@ export function SegmentedControl<T extends string>({
             disabled={disabled}
             onClick={() => onChange(opt.value)}
             className={cn(
-              'font-medium transition-colors focus-visible:outline-none',
+              'font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-1',
               pill
                 ? 'rounded-pill px-3.5 py-1.5 text-[13px] leading-[18px]'
                 : cn(

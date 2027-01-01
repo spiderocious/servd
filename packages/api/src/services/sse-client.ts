@@ -20,6 +20,8 @@ class SseClient {
   private handlers = new Map<string, Set<SseHandler>>()
   private lastEventId: string | null = null
   private reconnectAttempt = 0
+  /** Set when the server answered 403: this person holds no realtime permission, so do not hammer the stream. */
+  private refusedUntil = 0
   private stopped = false
   // `connect()` is async and only assigns `this.controller` once it begins. Under React StrictMode the
   // subscribing effect mounts → unmounts → remounts, and a fresh login/restore also fires
@@ -46,12 +48,17 @@ class SseClient {
   /** Called when a token appears (fresh login, or a refresh completed) — (re)connects only if
    * there's an active subscriber waiting and no connection already in flight. */
   restartIfSubscribed() {
+    this.refusedUntil = 0 // a fresh token may carry new permissions: give the stream another chance
     if (this.handlers.size > 0 && !this.controller && !this.connecting) this.connect()
   }
 
   private async connect() {
     if (this.connecting) return // a concurrent connect() is already standing up the stream
     this.connecting = true
+    if (Date.now() < this.refusedUntil) {
+      this.connecting = false
+      return
+    }
     this.stopped = false
     this.controller = new AbortController()
     const token = tokenStore.getAccessToken()
@@ -73,6 +80,14 @@ class SseClient {
         headers,
         signal: this.controller.signal,
       })
+      if (res.status === 403) {
+        // A permission refusal is a verdict, not an outage (QA 2026-12-31: a view-only person retried /stream
+        // every 30 s forever). Stay quiet for 10 minutes; a token refresh after a role change gets another try.
+        this.refusedUntil = Date.now() + 10 * 60_000
+        this.controller = null
+        this.connecting = false
+        return
+      }
       if (!res.ok || !res.body) throw new Error(`SSE connect failed: ${res.status}`)
 
       // Handshake done — the connection is live and `controller` now guards against a second connect.

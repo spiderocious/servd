@@ -25,7 +25,7 @@ function renderScreen(groupId: string) {
 }
 
 beforeAll(async () => {
-  // The seam reads ENV.USE_MOCK; the test env forces it on (see src/test/setup.ts).
+  // The seam reads ENV.USE_MOCK; the test env forces it on (`test.env` in vitest.config.ts).
   await installMocks()
 })
 

@@ -75,3 +75,19 @@ export function Can({
   }
   return <>{a.effect === 'hide' ? null : fallback}</>
 }
+
+/**
+ * Show a control ONLY to people who hold the permission. Unlike `Can` (which honours the permission's own
+ * "lock" look and leaves a disabled button), this removes the control entirely. A refusal because of the PLAN
+ * (not_entitled) keeps the upsell look, since that prompts an upgrade rather than reflecting a missing permission.
+ */
+export function Allow({ perm, anyOf, children }: { perm?: PermKey; anyOf?: readonly PermKey[]; children: ReactNode }) {
+  const { held, features } = useContext(Ctx)
+  const keys = anyOf ?? (perm ? [perm] : [])
+  if (keys.some((k) => decide(held, k, features).allowed)) return <>{children}</>
+  const upsell = keys.some((k) => decide(held, k, features).reason === 'not_entitled')
+  if (upsell && isValidElement<{ disabled?: boolean; title?: string }>(children)) {
+    return cloneElement(children, { disabled: true, title: 'Your plan does not include this. Upgrade to use it.' })
+  }
+  return null
+}

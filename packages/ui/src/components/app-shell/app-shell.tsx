@@ -152,8 +152,11 @@ const headerRow = 'flex shrink-0 items-center gap-[12px] border-b border-border 
 const contentCol = 'flex min-h-0 flex-1 flex-col overflow-auto'
 
 // The owner top bar sits *inside* the floating content panel (Figma 170:6680): a 64px-tall row,
-// 16px left / 20px right padding, no bottom border — the page below owns its own top padding.
-const panelHeaderRow = 'flex h-[64px] shrink-0 items-center gap-[16px] bg-panel pl-[16px] pr-[20px]'
+// 16px left / 20px right padding, no bottom border at rest — the page below owns its own top padding.
+// Once the page scrolls, a hairline appears so content sliding under the bar reads as scrolled
+// (without it, the clipped bottom of a button looks like a stray bar under the header).
+const panelHeaderRow =
+  'flex h-[64px] shrink-0 items-center gap-[16px] border-b border-transparent bg-panel pl-[16px] pr-[20px] transition-colors'
 
 /** owner/admin: top bar + a nav that is a drawer (or a phone bottom bar) on phone, an icon rail on tablet, a full sidebar on desktop. */
 function SidebarShell({
@@ -207,6 +210,8 @@ function SidebarShell({
   // desktop and the toggle is never a no-op. The override resets when the breakpoint changes, so a
   // tablet→desktop resize returns to that width's sensible default.
   const [railOverride, setRailOverride] = useState<boolean | null>(null)
+  // Hairline under the top bar only once the page has scrolled (see panelHeaderRow).
+  const [scrolled, setScrolled] = useState(false)
   useEffect(() => {
     const toggle = () => setRailOverride((prev) => !(prev ?? defaultCollapsed))
     window.addEventListener('servd:toggle-rail', toggle)
@@ -286,7 +291,7 @@ function SidebarShell({
           )}
         >
           {(header || headerExtra || (isMobile && !useMobileBottomBar)) && (
-            <header className={panelHeaderRow}>
+            <header className={cn(panelHeaderRow, scrolled && 'border-border')}>
               {isMobile && !useMobileBottomBar && (
                 <button
                   type="button"
@@ -302,7 +307,12 @@ function SidebarShell({
               {headerExtra && <div className="flex shrink-0 items-center gap-[12px]">{headerExtra}</div>}
             </header>
           )}
-          <main className={cn(contentCol, useMobileBottomBar && 'pb-[calc(60px+env(safe-area-inset-bottom))]')}>{content}</main>
+          <main
+            className={cn(contentCol, useMobileBottomBar && 'pb-[calc(60px+env(safe-area-inset-bottom))]')}
+            onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}
+          >
+            {content}
+          </main>
           {footer && <div className="shrink-0">{footer}</div>}
         </div>
       </div>
