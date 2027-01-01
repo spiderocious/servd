@@ -3,13 +3,10 @@ import { Allow } from '@servd/cosmos'
 import { Badge, Box, Button, type DataTableColumn, DataTable, Input, PageNav, Row, Select, Stack, Text } from '@servd/ui'
 import { Download } from '@icons'
 import { useAuditExport } from '../api/use-audit-export'
-import {
-  AUDIT_ACTIONS,
-  AUDIT_EVENTS,
-  AUDIT_PEOPLE,
-  AUDIT_TOTAL,
-  type AuditEvent,
-} from '../parts/audit-events'
+import { useAuth } from '@servd/api'
+import { useAuditLog } from '../api/use-audit-log'
+import { useTeam } from '../api/use-team'
+import type { AuditEvent } from '../parts/audit-events'
 import { toneForId, PersonCell } from '../widgets/person-cell'
 import { SettingsHeader } from '../widgets/settings-chrome'
 
@@ -38,6 +35,19 @@ function dateLabel(daysAgo: number): string {
  */
 export function AuditTab() {
   const { start: startExport, busy: exporting } = useAuditExport()
+  const { user } = useAuth()
+  const { staff, roles } = useTeam()
+  const people = useMemo(() => {
+    const roleName = new Map(roles.map((r) => [r.id, r.name]))
+    const m = new Map<string, { name: string; role: string }>()
+    for (const s of staff) m.set(s.id, { name: s.name, role: (s.roleId && roleName.get(s.roleId)) || '' })
+    if (user) m.set(user.id, { name: user.name, role: m.get(user.id)?.role ?? 'Owner' })
+    return m
+  }, [staff, roles, user])
+  const auditQ = useAuditLog(people)
+  const events: AuditEvent[] = useMemo(() => auditQ.data ?? [], [auditQ.data])
+  const auditPeople = useMemo(() => [...new Set(events.map((e) => e.person))].sort(), [events])
+  const auditActions = useMemo(() => [...new Set(events.map((e) => e.action))].sort(), [events])
   const [query, setQuery] = useState('')
   const [person, setPerson] = useState('all')
   const [action, setAction] = useState('all')
@@ -47,14 +57,14 @@ export function AuditTab() {
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase()
     const maxDays = RANGE_DAYS[range] ?? 365
-    return AUDIT_EVENTS.filter(
+    return events.filter(
       (e) =>
         (person === 'all' || e.person === person) &&
         (action === 'all' || e.action === action) &&
         e.day <= maxDays &&
         (!q || [e.person, e.action, e.details, e.where].some((v) => v.toLowerCase().includes(q))),
     )
-  }, [query, person, action, range])
+  }, [events, query, person, action, range])
 
   const filtered =
     query.trim() !== '' || person !== 'all' || action !== 'all' || range !== '365'
@@ -118,7 +128,7 @@ export function AuditTab() {
           }}
         >
           <option value="all">Everyone</option>
-          {AUDIT_PEOPLE.map((p) => (
+          {auditPeople.map((p) => (
             <option key={p}>{p}</option>
           ))}
         </Select>
@@ -131,7 +141,7 @@ export function AuditTab() {
           }}
         >
           <option value="all">All actions</option>
-          {AUDIT_ACTIONS.map((a) => (
+          {auditActions.map((a) => (
             <option key={a}>{a}</option>
           ))}
         </Select>
@@ -150,6 +160,14 @@ export function AuditTab() {
         </Select>
       </Row>
 
+      {auditQ.isError ? (
+        <Box py={6}>
+          <Text tone="text-muted">Couldn’t load the audit log. </Text>
+          <Button variant="secondary" onClick={() => void auditQ.refetch()}>
+            Try again
+          </Button>
+        </Box>
+      ) : null}
       <DataTable
         label="Audit log"
         density="compact"
@@ -159,7 +177,7 @@ export function AuditTab() {
         emptyState={
           <Stack gap={3} align="start">
             <Box py={6}>
-              <Text tone="text-muted">No events match these filters.</Text>
+              <Text tone="text-muted">{events.length === 0 && !filtered ? 'Nothing has been changed yet. Changes made in Servd will appear here.' : 'No events match these filters.'}</Text>
             </Box>
             <Button
               variant="secondary"
@@ -194,7 +212,7 @@ export function AuditTab() {
           <Text size="sm" tone="text-muted" style={{ flex: 1, minWidth: 180 }}>
             {filtered
               ? `Showing ${visible.length} of ${rows.length.toLocaleString('en-NG')} matching events`
-              : `Showing ${visible.length} of ${AUDIT_TOTAL.toLocaleString('en-NG')} events`}
+              : `Showing ${visible.length} of ${events.length.toLocaleString('en-NG')} events`}
           </Text>
           <PageNav page={current} pages={pages} onPage={(p) => setPage(p)} />
         </Row>
