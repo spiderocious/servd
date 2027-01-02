@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
 import { useAuth } from '@servd/api'
+import { Allow } from '@servd/cosmos'
 import { Badge, Box, BrandTile, Button, ListRow, Row, Stack, Text } from '@servd/ui'
 import { LayoutDashboard, Wallet, BarChart2, Settings, Sun, Moon, HelpCircle } from '@icons'
 import { useBusinessProfile, useBranch } from '../../app/shell/api/use-business'
@@ -86,19 +87,25 @@ export function MoreScreen() {
         </Row>
       </Box>
 
+      <Allow anyOf={['nav.owner.menus', 'finance.tab.overview', 'report.summary.view']}>
       <Group label="MANAGE">
+        <Allow perm="nav.owner.menus">
         <ListRow
           leading={<MutedIcon><LayoutDashboard size={20} /></MutedIcon>}
           title="Categories"
           subtitle="Menu groups, categories and add-ons"
           onClick={() => navigate(ROUTES.OWNER.MENU.absPath)}
         />
+        </Allow>
+        <Allow perm="finance.tab.overview">
         <ListRow
           leading={<MutedIcon><Wallet size={20} /></MutedIcon>}
           title="Finance"
           subtitle="Sales, payouts and accounts"
           onClick={() => navigate(ROUTES.OWNER.PAYOUTS.absPath)}
         />
+        </Allow>
+        <Allow perm="report.summary.view">
         <ListRow
           leading={<MutedIcon><BarChart2 size={20} /></MutedIcon>}
           title="Reports"
@@ -106,15 +113,19 @@ export function MoreScreen() {
           status={<Badge variant="brand">New</Badge>}
           onClick={() => navigate(ROUTES.OWNER.REPORTS.absPath)}
         />
+        </Allow>
       </Group>
+      </Allow>
 
       <Group label="ACCOUNT">
+        <Allow perm="settings.tab.profile">
         <ListRow
           leading={<MutedIcon><Settings size={20} /></MutedIcon>}
           title="Settings"
           subtitle="Profile, taxes, staff, billing"
           onClick={() => navigate(ROUTES.OWNER.SETTINGS.absPath)}
         />
+        </Allow>
         <ListRow
           leading={
             theme === 'dark' ? (

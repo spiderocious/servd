@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { formatMoney } from '@servd/core'
+import { Allow } from '@servd/cosmos'
 import { Box, Button, Divider, Flex, Row, Spacer, Stack, Text } from '@servd/ui'
 import { Play, Check, CheckCircle2, Timer, Clock, DiningTable } from '@icons'
 import type { OrderView } from '../types/orders'
@@ -211,44 +212,44 @@ export function OrderBoardCard({
           <Flex direction="row" gap={2} align="center" wrap>
             {order.status === 'incoming' ? (
               <>
-                <Button variant="primary" size="sm" leftIcon={<Play size={16} />} onClick={onStart} loading={busy}>
+                <Allow perm="ticket.start"><Button variant="primary" size="sm" leftIcon={<Play size={16} />} onClick={onStart} loading={busy}>
                   Start preparing
-                </Button>
+                </Button></Allow>
                 <Button variant="secondary" size="sm" onClick={onView} disabled={busy}>
                   View order
                 </Button>
-                <Button variant="danger" size="sm" onClick={onVoid} disabled={busy}>
+                <Allow perm="order.cancel"><Button variant="danger" size="sm" onClick={onVoid} disabled={busy}>
                   Cancel order
-                </Button>
+                </Button></Allow>
               </>
             ) : null}
             {order.status === 'preparing' ? (
               <>
-                <Button variant="primary" size="sm" leftIcon={<CheckCircle2 size={16} />} onClick={onMarkReady} loading={busy}>
+                <Allow perm="ticket.ready"><Button variant="primary" size="sm" leftIcon={<CheckCircle2 size={16} />} onClick={onMarkReady} loading={busy}>
                   Mark as ready
-                </Button>
-                <Button variant="secondary" size="sm" leftIcon={<Clock size={16} />} onClick={onAddTime} disabled={busy}>
+                </Button></Allow>
+                <Allow perm="order.bump-prep"><Button variant="secondary" size="sm" leftIcon={<Clock size={16} />} onClick={onAddTime} disabled={busy}>
                   Add 5 mins
-                </Button>
-                <Button variant="danger" size="sm" onClick={onVoid} disabled={busy}>
+                </Button></Allow>
+                <Allow perm="order.cancel"><Button variant="danger" size="sm" onClick={onVoid} disabled={busy}>
                   Cancel order
-                </Button>
+                </Button></Allow>
               </>
             ) : null}
             {order.status === 'ready' ? (
               <>
-                <Button variant="primary" size="sm" leftIcon={<Check size={16} />} onClick={onMarkServed} loading={busy}>
+                <Allow perm="order.serve"><Button variant="primary" size="sm" leftIcon={<Check size={16} />} onClick={onMarkServed} loading={busy}>
                   Mark as served
-                </Button>
+                </Button></Allow>
                 <Button variant="secondary" size="sm" onClick={onView} disabled={busy}>
                   View order
                 </Button>
               </>
             ) : null}
             {order.paymentState !== 'paid' ? (
-              <Button variant="secondary" size="sm" onClick={onCollectCash} disabled={busy}>
+              <Allow perm="payment.cash.record"><Button variant="secondary" size="sm" onClick={onCollectCash} disabled={busy}>
                 Collect cash
-              </Button>
+              </Button></Allow>
             ) : null}
           </Flex>
         ) : null}

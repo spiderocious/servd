@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ROUTES } from '@servd/core'
 import {
+  Banner,
   Box,
   Button,
   CallWaiterButton,
@@ -252,6 +253,12 @@ export function MenuScreen({ demo = false }: { demo?: boolean } = {}) {
         )}
       </Box>
       {!isDesktop && <AppearanceControl open={themeOpen} isDesktop={false} onClose={() => setThemeOpen(false)} />}
+
+      {menu.table?.paused === true && (
+        <Box style={{ padding: '12px 16px 0' }}>
+          <Banner type="warning" message="This table isn’t taking orders right now. Please ask a member of staff." />
+        </Box>
+      )}
 
       {!welcomed && (
         <WelcomeSheet

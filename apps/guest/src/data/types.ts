@@ -17,6 +17,8 @@ export interface GuestBusiness {
 /** The table this guest scanned (the header's "Table 2" chip). */
 export interface GuestTable {
   label: string
+  /** Ordering is switched off for this table: show a notice up front (server flag). */
+  paused?: boolean
 }
 
 export interface GuestGroup {
