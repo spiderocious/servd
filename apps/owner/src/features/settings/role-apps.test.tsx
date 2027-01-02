@@ -69,23 +69,21 @@ describe('Role apps (A-02)', () => {
     expect(within(apps).getByText('Kitchen only')).toBeInTheDocument()
   })
 
-  it('built-in roles show their apps read-only; Manager can open both', async () => {
+  it('built-in roles show their apps; Manager can open both (built-in roles are editable since D22-14; only Owner is fixed)', async () => {
     renderAt('/owner/settings/roles/role_manager/edit')
-    await screen.findByText('Built-in roles are view-only — create a custom role to change permissions.')
+    await screen.findByText('Role details')
     expect(kitchen()).toBeChecked()
     expect(waiter()).toBeChecked()
-    expect(kitchen()).toBeDisabled()
-    expect(waiter()).toBeDisabled()
   })
 
   it('the Kitchen preset opens only the kitchen, the Waiter preset only the waiter', async () => {
     const { unmount } = renderAt('/owner/settings/roles/role_kitchen/edit')
-    await screen.findByText('Built-in roles are view-only — create a custom role to change permissions.')
+    await screen.findByText('Role details')
     expect(kitchen()).toBeChecked()
     expect(waiter()).not.toBeChecked()
     unmount()
     renderAt('/owner/settings/roles/role_waiter/edit')
-    await screen.findByText('Built-in roles are view-only — create a custom role to change permissions.')
+    await screen.findByText('Role details')
     expect(kitchen()).not.toBeChecked()
     expect(waiter()).toBeChecked()
   })

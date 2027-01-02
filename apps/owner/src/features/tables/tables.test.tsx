@@ -86,7 +86,7 @@ describe('New table — the 3-step flow (note-2 #42)', () => {
     expect(within(sheet).getByText('T8')).toBeInTheDocument()
     expect(within(sheet).getByText('Menu groups on this table')).toBeInTheDocument()
     expect(within(sheet).getByRole('switch', { name: 'Accept orders from this table' })).toBeChecked()
-    expect(within(sheet).getByRole('switch', { name: /Ask for the guest/ })).not.toBeChecked()
+    expect(within(sheet).getByRole('switch', { name: /Ask for guest details/ })).not.toBeChecked()
     await userEvent.click(within(sheet).getByRole('button', { name: 'Continue' }))
 
     // Step 3 — style the code: colour, logo, frame, then create.
